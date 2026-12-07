@@ -1,0 +1,57 @@
+// Request handlers for the PDF worker. Kept apart from worker.ts so tests can
+// call them directly without a real Worker.
+import type * as mupdf from "mupdf";
+import { getPageInfos, openPdf, PdfOpsError, renderPage, savePdf } from "./pdf-ops";
+import type { DocId, EngineMethods, MethodName } from "./protocol";
+
+export class EngineState {
+  private readonly docs = new Map<DocId, mupdf.PDFDocument>();
+  private nextId = 1;
+
+  add(doc: mupdf.PDFDocument): DocId {
+    const id = this.nextId++;
+    this.docs.set(id, doc);
+    return id;
+  }
+
+  get(id: DocId): mupdf.PDFDocument {
+    const doc = this.docs.get(id);
+    if (!doc) throw new PdfOpsError("not-pdf", `Unknown document ${id}`);
+    return doc;
+  }
+
+  remove(id: DocId): void {
+    this.docs.get(id)?.destroy();
+    this.docs.delete(id);
+  }
+}
+
+type Handlers = {
+  [M in MethodName]: (
+    state: EngineState,
+    params: EngineMethods[M]["params"],
+  ) => EngineMethods[M]["result"];
+};
+
+export const handlers: Handlers = {
+  open(state, { bytes }) {
+    const doc = openPdf(bytes);
+    return { docId: state.add(doc), pages: getPageInfos(doc) };
+  },
+  close(state, { docId }) {
+    state.remove(docId);
+    return null;
+  },
+  render(state, { docId, index, scale }) {
+    return renderPage(state.get(docId), index, scale);
+  },
+  save(state, { docId }) {
+    return { bytes: savePdf(state.get(docId)) };
+  },
+};
+
+export function errorInfo(err: unknown): { code: string; message: string } {
+  if (err instanceof PdfOpsError) return { code: err.code, message: err.message };
+  if (err instanceof Error) return { code: "internal", message: err.message };
+  return { code: "internal", message: String(err) };
+}
