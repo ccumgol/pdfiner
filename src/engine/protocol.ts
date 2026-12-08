@@ -21,9 +21,11 @@ export type EngineMethods = {
   };
   /** Content bounding box of one page in page space, or null when blank. */
   detectContent: { params: { docId: DocId; index: number; skew?: number }; result: { rect: PageRect | null } };
-  /** Deskew correction (degrees, clockwise) for one page, or null when unsure. */
-  detectSkew: { params: { docId: DocId; index: number }; result: { degrees: number | null } };
+  /** Deskew correction (degrees, clockwise) for one page shown turned by `rotation`, or null when unsure. */
+  detectSkew: { params: { docId: DocId; index: number; rotation?: Rotation }; result: { degrees: number | null } };
   /** Builds one PDF per group, from pages of any open documents. */
+  /** One page per scanned image (JPEG or PNG), sized by the scan's DPI. */
+  imagesToPdf: { params: { images: Uint8Array[]; dpi: number }; result: { bytes: Uint8Array } };
   compose: { params: { groups: ComposeRef[][]; resaveImages?: boolean }; result: { files: Uint8Array[] } };
 };
 

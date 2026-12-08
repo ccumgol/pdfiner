@@ -52,6 +52,12 @@ export function centerOn(content: CropRect, size: Size, page: Size): CropRect {
 }
 
 /** Moves the rect by (dx, dy), staying inside the page. */
+/** Paper turned to match the page: landscape pages get a landscape frame. */
+export function orientedPaper(size: Size, display: Size): Size {
+  const landscape = display.width > display.height;
+  return landscape === size.width > size.height ? size : { width: size.height, height: size.width };
+}
+
 export function nudge(r: CropRect, dx: number, dy: number, page: Size): CropRect {
   return clampRect({ ...r, x: r.x + dx, y: r.y + dy }, page);
 }

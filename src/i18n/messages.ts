@@ -1,4 +1,6 @@
 // All UI strings live here. Add a key to `en` first; `ko` must match its shape.
+// The scan clean-up wizard keeps its strings in wizard-messages.ts.
+import { wizardEn, wizardKo } from "./wizard-messages";
 
 export const en = {
   appName: "PDFiner",
@@ -57,6 +59,7 @@ export const en = {
   guides: "Grid",
   resaveImages: "When saving, store straightened scans as new images (JPEG 90, 1-bit lossless)",
   cropDone: "Done",
+  ...wizardEn,
   paper: "Paper",
   paperNames: {
     free: "Free",
@@ -154,6 +157,7 @@ export const ko: Messages = {
   guides: "격자 표시",
   resaveImages: "저장할 때 보정한 스캔을 새 이미지로 저장 (JPEG 90, 1비트 무손실)",
   cropDone: "완료",
+  ...wizardKo,
   paper: "용지",
   paperNames: {
     free: "자유",

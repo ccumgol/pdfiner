@@ -2,6 +2,7 @@
 // call them directly without a real Worker.
 import type * as mupdf from "mupdf";
 import { detectSkew } from "./deskew-ops";
+import { imagesToPdf } from "./scan-to-pdf";
 import { composePdf, detectContent, getPageInfos, openPdf, PdfOpsError, renderPage } from "./pdf-ops";
 import type { DocId, EngineMethods, MethodName } from "./protocol";
 
@@ -49,8 +50,11 @@ export const handlers: Handlers = {
   detectContent(state, { docId, index, skew }) {
     return { rect: detectContent(state.get(docId), index, skew) };
   },
-  detectSkew(state, { docId, index }) {
-    return { degrees: detectSkew(state.get(docId), index) };
+  detectSkew(state, { docId, index, rotation }) {
+    return { degrees: detectSkew(state.get(docId), index, rotation) };
+  },
+  imagesToPdf(_state, { images, dpi }) {
+    return { bytes: imagesToPdf(images, dpi) };
   },
   compose(state, { groups, resaveImages }) {
     const files = groups.map((group) =>

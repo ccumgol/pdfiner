@@ -20,6 +20,8 @@ type Props = {
   page: PageRef;
   number: number;
   selected: boolean;
+  /** Short text under the page number, e.g. a measured angle. */
+  note?: string;
 };
 
 /** True when the box is inside its scroll container's visible area right now. */
@@ -31,7 +33,7 @@ function isOnScreen(box: HTMLElement | null): boolean {
   return r.bottom > v.top && r.top < v.bottom;
 }
 
-export function PageThumb({ thumbs, page, number, selected }: Props) {
+export function PageThumb({ thumbs, page, number, selected, note }: Props) {
   const t = useMessages();
   const boxRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -57,7 +59,10 @@ export function PageThumb({ thumbs, page, number, selected }: Props) {
         <PageImage page={page} url={url} widthPx={THUMB_WIDTH_PX} showCrop />
         {failed && <span className="thumb-error">{t.errorRender}</span>}
       </div>
-      <figcaption>{number}</figcaption>
+      <figcaption>
+        {number}
+        {note && <span className="thumb-note">{note}</span>}
+      </figcaption>
     </figure>
   );
 }

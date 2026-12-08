@@ -32,7 +32,7 @@ export function useSkew(ws: Workspace, page: PageRef | undefined) {
   };
 
   const measure = async (p: PageRef): Promise<number | null> => {
-    const { degrees } = await ws.engine().call("detectSkew", { docId: p.docId, index: p.srcIndex });
+    const { degrees } = await ws.engine().call("detectSkew", { docId: p.docId, index: p.srcIndex, rotation: p.rotation });
     return degrees;
   };
 

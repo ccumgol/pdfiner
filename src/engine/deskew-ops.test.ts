@@ -18,6 +18,14 @@ describe("detectSkew", () => {
   });
 });
 
+describe("detectSkew on a turned page", () => {
+  it("measures a landscape sheet scanned upright once it is turned a quarter", () => {
+    const upright = openPdf(composePdf([{ doc: openPdf(makeTiltedPdf(2)), srcIndex: 0, rotation: 90 }]));
+    near(detectSkew(upright, 0, 270), -2);
+    near(detectSkew(upright, 0, 90), -2);
+  });
+});
+
 describe("deskew on save", () => {
   it("straightens the page so detection afterwards finds no tilt", () => {
     const src = openPdf(makeTiltedPdf(-3));

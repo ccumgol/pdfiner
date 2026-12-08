@@ -6,6 +6,7 @@ import * as mupdf from "mupdf";
 import { findContentBounds } from "./content-bounds";
 import { PdfOpsError } from "./errors";
 import { MAX_SKEW_DEG } from "../model/skew";
+import type { Rotation } from "./pdf-ops";
 import { detectTilt } from "./skew-detect";
 /** Resolution for tilt detection: long enough text lines for ~0.1 degree. */
 const TILT_DPI = 150;
@@ -52,11 +53,15 @@ export function skewPageContent(doc: mupdf.PDFDocument, i: number, deg: number):
   pageObj.put("Contents", contents);
 }
 
-/** Renders page `index` in gray at `dpi`, rotated by `deg` about its centre. */
-export function renderGray(doc: mupdf.PDFDocument, index: number, dpi: number, deg = 0): mupdf.Pixmap {
+/**
+ * Renders page `index` in gray at `dpi`, rotated by `deg` about its centre,
+ * then turned by `quarter` (the page's extra rotation, a multiple of 90).
+ */
+export function renderGray(doc: mupdf.PDFDocument, index: number, dpi: number, deg = 0, quarter: Rotation = 0): mupdf.Pixmap {
   const page = doc.loadPage(index);
   const scale = mupdf.Matrix.scale(dpi / 72, dpi / 72);
-  const matrix = deg === 0 ? scale : mupdf.Matrix.concat(rotationAboutCenter(page.getBounds(), deg), scale);
+  const skewed = deg === 0 ? scale : mupdf.Matrix.concat(rotationAboutCenter(page.getBounds(), deg), scale);
+  const matrix = quarter === 0 ? skewed : mupdf.Matrix.concat(skewed, mupdf.Matrix.rotate(quarter));
   return page.toPixmap(matrix, mupdf.ColorSpace.DeviceGray, false, true);
 }
 
@@ -65,11 +70,14 @@ export function renderGray(doc: mupdf.PDFDocument, index: number, dpi: number, d
  * `index`, or null when there is too little text to tell. Only the content
  * area is used, so scanner borders do not count as lines.
  */
-export function detectSkew(doc: mupdf.PDFDocument, index: number): number | null {
+export function detectSkew(doc: mupdf.PDFDocument, index: number, rotation: Rotation = 0): number | null {
   if (!Number.isInteger(index) || index < 0 || index >= doc.countPages()) {
     throw new PdfOpsError("page-out-of-range", `Page ${index} is outside 0..${doc.countPages() - 1}`);
   }
-  const pixmap = renderGray(doc, index, TILT_DPI);
+  // Measured as the page is shown: text of a landscape sheet scanned
+  // upright only runs across once the page is turned. A quarter turn does
+  // not change the correction angle.
+  const pixmap = renderGray(doc, index, TILT_DPI, 0, rotation);
   try {
     const image = {
       pixels: pixmap.getPixels(),

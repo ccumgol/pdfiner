@@ -4,7 +4,7 @@
 // (Shift: 1°); the round handles outside the corners turn it with the
 // mouse. Enter applies both, PageUp/PageDown change page, Escape
 // returns to the grid. Leaving a page keeps the straightening tried on it.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { SKEW_BIG_STEP_DEG, SKEW_STEP_DEG } from "../model/skew";
 import { useCrop, type CropState } from "../state/useCrop";
 import { useSkew, type SkewState } from "../state/useSkew";
@@ -14,6 +14,7 @@ import { CropFrame } from "./CropFrame";
 import { CropPanel } from "./CropPanel";
 import { PageImage } from "./PageImage";
 import { RotateHandles } from "./RotateHandles";
+import { useElementSize } from "./useElementSize";
 import { usePageImage } from "./usePageImage";
 
 /** Room around the page for the rotation handles outside its corners. */
@@ -21,22 +22,6 @@ const VIEW_PADDING_PX = 72;
 const CROP_VIEW_PRIORITY = 2; // above grid thumbnails
 const NUDGE_PT = 1;
 const NUDGE_BIG_PT = 10;
-
-/** Size of the element in CSS pixels, kept current as the window resizes. */
-function useElementSize(ref: React.RefObject<HTMLElement | null>) {
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      setSize({ width, height });
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [ref]);
-  return size;
-}
 
 type Nav = { go: (delta: number) => void; done: () => void };
 

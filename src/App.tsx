@@ -3,6 +3,7 @@ import { CropScreen } from "./components/CropScreen";
 import { PageGrid } from "./components/PageGrid";
 import { SplitDialog } from "./components/SplitDialog";
 import { Toolbar } from "./components/Toolbar";
+import { WizardScreen } from "./components/wizard/WizardScreen";
 import { useMessages } from "./i18n/context";
 import type { Messages } from "./i18n/messages";
 import { confirmDialog, onPdfDropped } from "./platform/files";
@@ -30,12 +31,13 @@ const isTyping = (e: KeyboardEvent) =>
 
 /**
  * Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z (or Ctrl+Y) everywhere; Delete, Cmd/Ctrl+A and
- * Escape only on the page grid (the crop screen has its own keys).
+ * Escape only on the page grid (the crop screen has its own keys). The
+ * wizard handles its own keys.
  */
-function useShortcuts(ws: Workspace, onGrid: boolean) {
+function useShortcuts(ws: Workspace, onGrid: boolean, enabled: boolean) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTyping(e)) return;
+      if (!enabled || isTyping(e)) return;
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
       if (mod && key === "z" && e.shiftKey) void ws.redo();
@@ -49,7 +51,7 @@ function useShortcuts(ws: Workspace, onGrid: boolean) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [ws, onGrid]);
+  }, [ws, onGrid, enabled]);
 }
 
 /** The page the crop screen opens on: the last clicked selected page, else the first. */
@@ -66,8 +68,10 @@ export default function App() {
   const [splitOpen, setSplitOpen] = useState(false);
   const [cropKey, setCropKey] = useState<string | null>(null);
   const busy = io.status.kind === "busy";
+  const [wizardOpen, setWizardOpen] = useState(false);
   const cropping = cropKey !== null && ws.pages.length > 0;
-  useShortcuts(ws, !cropping);
+  const wizard = wizardOpen;
+  useShortcuts(ws, !cropping && !wizard, !wizard);
 
   const { add } = io;
   useEffect(() => {
@@ -96,14 +100,17 @@ export default function App() {
         onExport={io.exportSelection}
         onSplit={() => setSplitOpen(true)}
         onCrop={() => setCropKey(cropStartKey(ws))}
-        cropping={cropping}
+        onWizard={() => setWizardOpen(true)}
+        cropping={cropping || wizard}
       />
       {message && (
         <p className={`status ${io.status.kind === "error" ? "status-error" : ""}`} role="status">
           {message}
         </p>
       )}
-      {cropping ? (
+      {wizard ? (
+        <WizardScreen ws={ws} onOpen={io.openDialog} onSave={io.saveAsNew} onClose={() => setWizardOpen(false)} />
+      ) : cropping ? (
         <CropScreen ws={ws} startKey={cropKey} onDone={() => setCropKey(null)} />
       ) : ws.pages.length > 0 ? (
         <main className="grid-wrap">

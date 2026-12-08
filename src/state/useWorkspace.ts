@@ -17,6 +17,7 @@ import {
 } from "../model/pages";
 import { applyFrame, clearCrop, type CropRect } from "../model/crop";
 import { setSkews } from "../model/skew";
+import { setCrops } from "../model/wizard";
 import {
   clickSelect,
   emptySelection,
@@ -88,7 +89,11 @@ export function useWorkspace() {
     setHistory(next);
   }, []);
 
-  /** Reads and opens files, then appends their pages (merge). */
+  /**
+   * Reads and opens files, then appends their pages (merge). Opening into an
+   * empty workspace starts a new document: it is not an undoable step, so
+   * Undo never makes the document disappear.
+   */
   const addFiles = useCallback(
     async (files: OpenedFile[]) => {
       const opened: Source[] = [];
@@ -100,13 +105,22 @@ export function useWorkspace() {
         added.push(...pagesFromDoc(res.docId, res.pages));
       }
       setSources((s) => [...s, ...opened]);
-      await edit("add", (list) => appendPages(list, added));
+      if (pagesRef.current.length > 0) {
+        await edit("add", (list) => appendPages(list, added));
+        return;
+      }
+      pagesRef.current = added;
+      setPages(added);
+      historyRef.current = emptyHistory;
+      setHistory(emptyHistory);
     },
     [edit, engine],
   );
 
   const keys = selection.keys;
   const rotate = (delta: 90 | -90) => edit("rotate", (l) => rotatePages(l, keys, delta));
+  /** Turns the pages in `targets` by a quarter turn (the paper turns with them). */
+  const rotateKeys = (targets: ReadonlySet<string>, delta: 90 | -90) => edit("rotate", (l) => rotatePages(l, targets, delta));
   const remove = () => edit("delete", (l) => deletePages(l, keys));
   const duplicate = () => edit("duplicate", (l) => duplicatePages(l, keys));
   const move = (moving: ReadonlySet<string>, beforeKey: string | null) =>
@@ -116,6 +130,8 @@ export function useWorkspace() {
   const cropPages = (targets: ReadonlySet<string>, currentKey: string, frame: CropRect, mirror: boolean) =>
     edit("crop", (l) => applyFrame(l, targets, currentKey, frame, mirror));
   const uncropPages = (targets: ReadonlySet<string>) => edit("crop", (l) => clearCrop(l, targets));
+  /** Sets each page's crop (unrotated page space; undefined removes it) as one undoable step. */
+  const setCropMap = (crops: ReadonlyMap<string, CropRect | undefined>) => edit("crop", (l) => setCrops(l, crops));
   /** Sets deskew angles (degrees, clockwise) per page key, as one undoable step. */
   const skewPages = (angles: ReadonlyMap<string, number>) => edit("skew", (l) => setSkews(l, angles));
 
@@ -134,11 +150,15 @@ export function useWorkspace() {
     selection,
     addFiles,
     rotate,
+    rotateKeys,
+    /** Any pure page-list change as one undoable step (used by the wizard). */
+    editPages: edit,
     remove,
     duplicate,
     move,
     cropPages,
     uncropPages,
+    setCropMap,
     skewPages,
     resaveImages,
     setResaveImages,

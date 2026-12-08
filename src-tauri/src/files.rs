@@ -4,7 +4,7 @@
 //! native dialogs run here, and the web side refers to them by numeric ids.
 //! This keeps a compromised page from reading or writing arbitrary files.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -32,6 +32,9 @@ struct Registry {
     opened: HashMap<u32, PathBuf>,
     save_targets: HashMap<u32, PathBuf>,
     folders: HashMap<u32, PathBuf>,
+    /// Opened files that are fresh scans in the temporary scan folder:
+    /// never overwritten, and saved to Documents by default.
+    scanned: HashSet<u32>,
 }
 
 impl Registry {
@@ -101,6 +104,28 @@ fn register_opened(reg: &mut Registry, paths: impl IntoIterator<Item = PathBuf>)
         .collect()
 }
 
+/// Registers a PDF made from a scan (kept in the temporary scan folder).
+pub fn register_scanned(registry: &FileRegistry, path: PathBuf) -> Result<OpenedFile, String> {
+    let mut reg = lock(registry)?;
+    let file = register_opened(&mut reg, [path])
+        .pop()
+        .ok_or("cannot register the scan")?;
+    reg.scanned.insert(file.id);
+    Ok(file)
+}
+
+const SCAN_FALLBACK_NAME: &str = "scan.pdf";
+
+/// The file name the web side suggests for a scan (header `x-file-name`,
+/// URI-encoded), or a plain default when it is missing or unsafe.
+pub fn scan_file_name(request: &Request<'_>) -> String {
+    header(request, "x-file-name")
+        .ok()
+        .and_then(percent_decode)
+        .and_then(|n| sanitize_file_name(&n))
+        .unwrap_or_else(|| SCAN_FALLBACK_NAME.to_string())
+}
+
 /// Called from the window's drag-and-drop event: registers dropped PDFs
 /// (files the user chose by dropping them) and tells the web side.
 pub fn handle_drop(app: &AppHandle, paths: &[PathBuf]) {
@@ -165,17 +190,22 @@ pub async fn pick_save_target(
     app: AppHandle,
     registry: State<'_, FileRegistry>,
 ) -> Result<Option<SaveTarget>, String> {
-    let source = lock(&registry)?
-        .opened
-        .get(&source_id)
-        .cloned()
-        .ok_or_else(|| format!("unknown file id {source_id}"))?;
-    let mut dialog = app
-        .dialog()
-        .file()
-        .add_filter("PDF", &["pdf"])
-        .set_file_name(edited_file_name(&source));
-    if let Some(dir) = source.parent() {
+    let (source, scanned) = {
+        let reg = lock(&registry)?;
+        let source = reg
+            .opened
+            .get(&source_id)
+            .cloned()
+            .ok_or_else(|| format!("unknown file id {source_id}"))?;
+        (source, reg.scanned.contains(&source_id))
+    };
+    let (name, dir) = if scanned {
+        (display_name(&source), app.path().document_dir().ok())
+    } else {
+        (edited_file_name(&source), source.parent().map(Path::to_path_buf))
+    };
+    let mut dialog = app.dialog().file().add_filter("PDF", &["pdf"]).set_file_name(name);
+    if let Some(dir) = dir {
         dialog = dialog.set_directory(dir);
     }
     let Some(chosen) = dialog.blocking_save_file() else {
@@ -195,6 +225,9 @@ pub async fn pick_save_target(
 #[tauri::command]
 pub fn overwrite_target(source_id: u32, registry: State<'_, FileRegistry>) -> Result<SaveTarget, String> {
     let mut reg = lock(&registry)?;
+    if reg.scanned.contains(&source_id) {
+        return Err("a new scan has no file to overwrite; save it as a new file".into());
+    }
     let path = reg
         .opened
         .get(&source_id)
@@ -279,7 +312,7 @@ fn header<'a>(request: &'a Request<'_>, name: &str) -> Result<&'a str, String> {
         .ok_or_else(|| format!("missing {name} header"))
 }
 
-fn pdf_body<'a>(request: &'a Request<'_>) -> Result<&'a [u8], String> {
+pub(crate) fn pdf_body<'a>(request: &'a Request<'_>) -> Result<&'a [u8], String> {
     let InvokeBody::Raw(bytes) = request.body() else {
         return Err("expected raw PDF bytes".into());
     };

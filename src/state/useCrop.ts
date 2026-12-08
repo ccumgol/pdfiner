@@ -7,6 +7,7 @@ import {
   clampRect,
   displayCrop,
   nudge as nudgeRect,
+  orientedPaper,
   pageSize,
   paperSize,
   rotateRect,
@@ -23,12 +24,6 @@ import type { Workspace } from "./useWorkspace";
 /** Breathing room added around detected content for a free frame. */
 const DETECT_MARGIN_PT = 6;
 const DEFAULT_CUSTOM_MM: Size = { width: 182, height: 257 };
-
-/** Paper turned to match the page: landscape pages get a landscape frame. */
-function orientedPaper(size: Size, display: Size): Size {
-  const landscape = display.width > display.height;
-  return landscape === size.width > size.height ? size : { width: size.height, height: size.width };
-}
 
 function centeredFrame(size: Size, display: Size, around: CropRect): CropRect {
   return centerOn(around, orientedPaper(size, display), display);

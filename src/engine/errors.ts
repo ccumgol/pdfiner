@@ -7,7 +7,8 @@ export type PdfOpsErrorCode =
   | "bad-rotation"
   | "bad-crop"
   | "bad-skew"
-  | "empty-output";
+  | "empty-output"
+  | "bad-image";
 
 export class PdfOpsError extends Error {
   readonly code: PdfOpsErrorCode;
