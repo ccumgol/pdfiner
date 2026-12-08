@@ -3,7 +3,8 @@
 import * as mupdf from "mupdf";
 import { findContentBounds } from "./content-bounds";
 import { renderGray, skewPageContent } from "./deskew-ops";
-import { copyWidgets, fillFields, finishForm, type FieldValues } from "./form-ops";
+import { copyAnnotations, detachPages, readLinks, writeLinks, type PendingLink } from "./annots-ops";
+import { fillFields, finishForm, type FieldValues } from "./form-ops";
 import { writeMarks, type AssetBytes } from "./marks-ops";
 import type { Mark } from "../model/marks";
 import { PdfOpsError } from "./errors";
@@ -206,44 +207,72 @@ export type ComposeOptions = {
   password?: string;
 };
 
+/** Each source page's first place in the output, for links between pages. */
+function outPlaces(pages: readonly ComposePage[]) {
+  const places = new Map<mupdf.PDFDocument, Map<number, number>>();
+  pages.forEach(({ doc, srcIndex }, i) => {
+    const byPage = places.get(doc) ?? new Map<number, number>();
+    if (!byPage.has(srcIndex)) byPage.set(srcIndex, i);
+    places.set(doc, byPage);
+  });
+  return (doc: mupdf.PDFDocument, srcIndex: number) => places.get(doc)?.get(srcIndex);
+}
+
+/** Turns page `i` of `out` by `rotation` more. */
+function addRotation(out: mupdf.PDFDocument, i: number, rotation: Rotation): void {
+  if (rotation === 0) return;
+  const pageObj = out.findPage(i);
+  const current = pageObj.getInheritable("Rotate");
+  const base = current.isNumber() ? current.asNumber() : 0;
+  pageObj.put("Rotate", (((base + rotation) % 360) + 360) % 360);
+}
+
+type Shared = {
+  out: mupdf.PDFDocument;
+  /** One graft map per source so shared fonts/images are copied once. */
+  maps: Map<mupdf.PDFDocument, mupdf.PDFGraftMap>;
+  used: Set<number>;
+  links: PendingLink[];
+  options: ComposeOptions;
+};
+
+function addPage(s: Shared, { doc, srcIndex, rotation, crop, skew, marks }: ComposePage, i: number): void {
+  assertPage(doc, srcIndex);
+  if (!isRotation(rotation)) {
+    throw new PdfOpsError("bad-rotation", `Rotation must be 0, 90, 180 or 270`);
+  }
+  const { out, options } = s;
+  const map = s.maps.get(doc) ?? out.newGraftMap();
+  s.maps.set(doc, map);
+  map.graftPage(-1, doc, srcIndex);
+  copyAnnotations(out, map, doc, srcIndex, i, s.used);
+  s.links.push(...readLinks(doc, srcIndex, i));
+  // Order matters: deskew and crop work in the unrotated page space.
+  if (skew) skewPageContent(out, i, skew);
+  if (skew && options.resaveImages) resaveScanPage(out, i); // same page space afterwards
+  // Marks go in before the crop changes the page boxes, so their rects
+  // stay in the source page space they were drawn in.
+  if (marks) writeMarks(out, i, marks, options.assets ?? {}, options.flatten);
+  if (crop) cropPage(out, i, crop);
+  addRotation(out, i, rotation);
+}
+
 export function composePdf(pages: readonly ComposePage[], options: ComposeOptions = {}): Uint8Array {
   if (pages.length === 0) throw new PdfOpsError("empty-output", "No pages to write");
-  const out = new mupdf.PDFDocument();
-  // One graft map per source so shared fonts/images are copied once.
-  const maps = new Map<mupdf.PDFDocument, mupdf.PDFGraftMap>();
+  const s: Shared = { out: new mupdf.PDFDocument(), maps: new Map(), used: new Set(), links: [], options };
+  const restores = [...new Set(pages.map((p) => p.doc))].map(detachPages);
   try {
-    pages.forEach(({ doc, srcIndex, rotation, crop, skew, marks }, i) => {
-      assertPage(doc, srcIndex);
-      if (!isRotation(rotation)) {
-        throw new PdfOpsError("bad-rotation", `Rotation must be 0, 90, 180 or 270`);
-      }
-      let map = maps.get(doc);
-      if (!map) {
-        map = out.newGraftMap();
-        maps.set(doc, map);
-      }
-      map.graftPage(-1, doc, srcIndex);
-      copyWidgets(out, map, doc, srcIndex, i);
-      // Order matters: deskew and crop work in the unrotated page space.
-      if (skew) skewPageContent(out, i, skew);
-      if (skew && options.resaveImages) resaveScanPage(out, i); // same page space afterwards
-      // Marks go in before the crop changes the page boxes, so their rects
-      // stay in the source page space they were drawn in.
-      if (marks) writeMarks(out, i, marks, options.assets ?? {}, options.flatten);
-      if (crop) cropPage(out, i, crop);
-      if (rotation !== 0) {
-        const pageObj = out.findPage(i);
-        const current = pageObj.getInheritable("Rotate");
-        const base = current.isNumber() ? current.asNumber() : 0;
-        pageObj.put("Rotate", (((base + rotation) % 360) + 360) % 360);
-      }
-    });
-    finishForm(out, maps);
-    pages.forEach(({ fields }, i) => fields && fillFields(out, i, fields));
-    if (options.flatten) out.bake(true, false);
-    return savePdf(out, options.password);
+    pages.forEach((page, i) => addPage(s, page, i));
+    restores.forEach((restore) => restore());
+    restores.length = 0;
+    writeLinks(s.out, s.links, outPlaces(pages));
+    finishForm(s.out, s.maps);
+    pages.forEach(({ fields }, i) => fields && fillFields(s.out, i, fields));
+    if (options.flatten) s.out.bake(true, false);
+    return savePdf(s.out, options.password);
   } finally {
-    maps.forEach((m) => m.destroy());
-    out.destroy();
+    restores.forEach((restore) => restore());
+    s.maps.forEach((m) => m.destroy());
+    s.out.destroy();
   }
 }

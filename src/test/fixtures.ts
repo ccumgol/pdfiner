@@ -45,6 +45,41 @@ export function makeTiltedPdf(deg: number, rotate: 0 | 90 = 0): Uint8Array {
   }
 }
 
+/** Writes a hand-made PDF text through mupdf so tests get a clean xref. */
+function cleanPdf(text: string): Uint8Array {
+  const doc = mupdf.Document.openDocument(new TextEncoder().encode(text), "application/pdf").asPDF();
+  if (!doc) throw new Error("fixture is not a PDF");
+  const buffer = doc.saveToBuffer("");
+  try {
+    return buffer.asUint8Array().slice();
+  } finally {
+    buffer.destroy();
+    doc.destroy();
+  }
+}
+
+/**
+ * Three Letter pages. Page 1 carries a sticky note "Hello" with its popup,
+ * a square, a web link (example.com), a link to page 2 (/Dest) and a link
+ * to page 3 (/A GoTo). Pages 2 and 3 are empty.
+ */
+export function makeAnnotatedPdf(): Uint8Array {
+  return cleanPdf(`%PDF-1.7
+1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj
+2 0 obj <</Type/Pages/Kids[3 0 R 4 0 R 5 0 R]/Count 3/MediaBox[0 0 612 792]>> endobj
+3 0 obj <</Type/Page/Parent 2 0 R/Annots[10 0 R 11 0 R 12 0 R 13 0 R 14 0 R 15 0 R]>> endobj
+4 0 obj <</Type/Page/Parent 2 0 R>> endobj
+5 0 obj <</Type/Page/Parent 2 0 R>> endobj
+10 0 obj <</Type/Annot/Subtype/Text/Rect[50 700 70 720]/Contents(Hello)/P 3 0 R/Popup 11 0 R>> endobj
+11 0 obj <</Type/Annot/Subtype/Popup/Rect[80 600 280 700]/Parent 10 0 R/P 3 0 R>> endobj
+12 0 obj <</Type/Annot/Subtype/Square/Rect[100 400 200 500]/C[1 0 0]/P 3 0 R>> endobj
+13 0 obj <</Type/Annot/Subtype/Link/Rect[72 100 172 120]/A<</S/URI/URI(https://example.com/)>>/P 3 0 R>> endobj
+14 0 obj <</Type/Annot/Subtype/Link/Rect[72 140 172 160]/Dest[4 0 R/Fit]/P 3 0 R>> endobj
+15 0 obj <</Type/Annot/Subtype/Link/Rect[72 180 172 200]/A<</S/GoTo/D[5 0 R/XYZ 0 792 0]>>/P 3 0 R>> endobj
+trailer <</Root 1 0 R/Size 16>>
+%%EOF`);
+}
+
 /**
  * A one-page form: text "name" (Kim), checkbox "agree" (on state Yes),
  * radio group "color" (red / blue), combo box "size" (S, M, L; M chosen).
@@ -69,14 +104,5 @@ endstream endobj
 endstream endobj
 trailer <</Root 1 0 R/Size 13>>
 %%EOF`;
-  // Let mupdf write a clean file (real xref) so tests don't log repair warnings.
-  const doc = mupdf.Document.openDocument(new TextEncoder().encode(text), "application/pdf").asPDF();
-  if (!doc) throw new Error("fixture is not a PDF");
-  const buffer = doc.saveToBuffer("");
-  try {
-    return buffer.asUint8Array().slice();
-  } finally {
-    buffer.destroy();
-    doc.destroy();
-  }
+  return cleanPdf(text);
 }

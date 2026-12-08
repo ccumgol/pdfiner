@@ -89,65 +89,6 @@ const topField = (o: mupdf.PDFObject): mupdf.PDFObject => {
   return field;
 };
 
-/**
- * Removes /P (the owning page) from every node of the given field trees and
- * returns a function putting them back. Grafting a widget would otherwise
- * copy its source page, and through the page tree, the whole document.
- */
-function hidePageLinks(widgets: readonly mupdf.PDFObject[]): () => void {
-  const removed: [mupdf.PDFObject, mupdf.PDFObject][] = [];
-  const seen = new Set<number>();
-  const visit = (node: mupdf.PDFObject) => {
-    const id = node.isIndirect() ? node.asIndirect() : -1;
-    if (id >= 0 && seen.has(id)) return;
-    if (id >= 0) seen.add(id);
-    const page = node.get("P");
-    if (!page.isNull()) {
-      removed.push([node, page]);
-      node.delete("P");
-    }
-    const kids = node.get("Kids");
-    if (kids.isArray()) kids.forEach((kid) => visit(kid));
-  };
-  widgets.forEach((w) => visit(topField(w)));
-  return () => removed.forEach(([node, page]) => node.put("P", page));
-}
-
-/**
- * Copies the form widgets of source page `srcIndex` onto page `outIndex` of
- * `out` (graftPage leaves them behind). Fields shared between pages of one
- * source stay shared because they go through the same graft map.
- */
-export function copyWidgets(
-  out: mupdf.PDFDocument,
-  map: mupdf.PDFGraftMap,
-  src: mupdf.PDFDocument,
-  srcIndex: number,
-  outIndex: number,
-): void {
-  const annots = src.findPage(srcIndex).get("Annots");
-  const widgets: mupdf.PDFObject[] = [];
-  if (annots.isArray()) {
-    annots.forEach((a) => {
-      if (a.get("Subtype").isName() && a.get("Subtype").asName() === "Widget") widgets.push(a);
-    });
-  }
-  if (widgets.length === 0) return;
-  const restore = hidePageLinks(widgets);
-  try {
-    const page = out.findPage(outIndex);
-    const copied = out.newArray();
-    for (const w of widgets) {
-      const g = map.graftObject(w);
-      g.put("P", page);
-      copied.push(g);
-    }
-    page.put("Annots", copied);
-  } finally {
-    restore();
-  }
-}
-
 /** Top-level fields of all widgets now on the pages of `out`, each once. */
 function topFields(out: mupdf.PDFDocument): mupdf.PDFObject[] {
   const tops = new Map<number, mupdf.PDFObject>();
