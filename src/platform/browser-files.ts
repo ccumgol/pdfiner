@@ -79,6 +79,19 @@ export async function onPdfDropped(handler: (files: OpenedFile[], at: DropPoint)
   };
 }
 
+export async function onFileDragOver(handler: (at: DropPoint | null) => void): Promise<() => void> {
+  const over = (e: DragEvent) => handler({ x: e.clientX, y: e.clientY });
+  const end = () => handler(null);
+  window.addEventListener("dragover", over);
+  window.addEventListener("dragleave", end);
+  window.addEventListener("drop", end);
+  return () => {
+    window.removeEventListener("dragover", over);
+    window.removeEventListener("dragleave", end);
+    window.removeEventListener("drop", end);
+  };
+}
+
 export async function confirmDialog(message: string): Promise<boolean> {
   return window.confirm(message);
 }

@@ -5,6 +5,7 @@ import { mcpEn, mcpKo } from "./mcp-messages";
 import { marksEn, marksKo } from "./marks-messages";
 import { stampsEn, stampsKo } from "./stamp-messages";
 import { ocrEn, ocrKo } from "./ocr-messages";
+import { viewEn, viewKo } from "./view-messages";
 import { wizardEn, wizardKo } from "./wizard-messages";
 
 export const en = {
@@ -71,6 +72,7 @@ export const en = {
   ...mcpEn,
   ...stampsEn,
   ...ocrEn,
+  ...viewEn,
   paper: "Paper",
   paperNames: {
     free: "Free",
@@ -176,6 +178,7 @@ export const ko: Messages = {
   ...mcpKo,
   ...stampsKo,
   ...ocrKo,
+  ...viewKo,
   paper: "용지",
   paperNames: {
     free: "자유",

@@ -4,22 +4,13 @@
 import { useEffect } from "react";
 import { onPdfDropped, type DropPoint, type OpenedFile } from "../platform/files";
 import { hasWindows, newWindow, setWindowTitle, startFiles } from "../platform/windows";
+import { slotAt } from "../components/thumb-slots";
 import type { Workspace } from "./useWorkspace";
 
 type Add = (files: OpenedFile[], beforeKey?: string | null) => Promise<void>;
 
-/**
- * The page a drop goes before: the thumbnail under the point (its right
- * half means after it), or null for the end of the document.
- */
-export function pageKeyAt({ x, y }: DropPoint): string | null {
-  const thumb = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-page-key]");
-  if (!thumb) return null;
-  const box = thumb.getBoundingClientRect();
-  if (x < box.left + box.width / 2) return thumb.dataset.pageKey ?? null;
-  const next = thumb.nextElementSibling;
-  return next instanceof HTMLElement ? (next.dataset.pageKey ?? null) : null;
-}
+/** The page a drop goes before (where the blue line was), or null for the end. */
+const pageKeyAt = ({ x, y }: DropPoint): string | null => slotAt(x, y)?.beforeKey ?? null;
 
 export function useDocWindow(ws: Workspace, add: Add, appName: string, onError: (err: unknown) => void) {
   useEffect(() => {

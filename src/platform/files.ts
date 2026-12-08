@@ -3,6 +3,7 @@
 // browser-files.ts so the UI can be developed and tested there.
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { ask } from "@tauri-apps/plugin-dialog";
 import * as browser from "./browser-files";
 
@@ -39,6 +40,14 @@ const tauri = {
   onPdfDropped: (handler: (files: OpenedFile[], at: DropPoint) => void) =>
     listen<Dropped>(DROPPED_EVENT, ({ payload }) => handler(payload.files, { x: payload.x, y: payload.y })),
 
+  /** Where files being dragged over this window are (null when they leave or drop). */
+  onFileDragOver: (handler: (at: DropPoint | null) => void) =>
+    getCurrentWebview().onDragDropEvent(({ payload }) => {
+      if (payload.type === "leave" || payload.type === "drop") return handler(null);
+      const ratio = window.devicePixelRatio || 1;
+      handler({ x: payload.position.x / ratio, y: payload.position.y / ratio });
+    }),
+
   confirmDialog: (message: string, title?: string) => ask(message, { title, kind: "warning" }),
 };
 
@@ -53,5 +62,6 @@ export const {
   pickOutputFolder,
   writePdfInFolder,
   onPdfDropped,
+  onFileDragOver,
   confirmDialog,
 } = impl;

@@ -13,13 +13,15 @@ import type { Workspace } from "../state/useWorkspace";
 
 export type DragOutHandlers = {
   readonly start: (keys: ReadonlySet<string>) => void;
-  readonly move: (event: DragMoveEvent) => void;
+  /** True when the pages left the window (the in-window drag is over). */
+  readonly move: (event: DragMoveEvent) => boolean;
   readonly end: () => void;
 };
 
 type Job = { readonly name: string; readonly bytes: Promise<Uint8Array> };
 
-function pointerOf({ activatorEvent, delta }: DragMoveEvent): { x: number; y: number } | null {
+/** Where the pointer is during a dnd-kit drag (window CSS pixels). */
+export function pointerOf({ activatorEvent, delta }: Pick<DragMoveEvent, "activatorEvent" | "delta">): { x: number; y: number } | null {
   if (!(activatorEvent instanceof MouseEvent)) return null;
   return { x: activatorEvent.clientX + delta.x, y: activatorEvent.clientY + delta.y };
 }
@@ -27,9 +29,12 @@ function pointerOf({ activatorEvent, delta }: DragMoveEvent): { x: number; y: nu
 const isOutside = ({ x, y }: { x: number; y: number }) =>
   x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight;
 
-/** Ends dnd-kit's drag the way Escape does (the app's own keys skip synthetic events). */
+/**
+ * Ends dnd-kit's drag the way Escape does. Its pointer sensor listens on the
+ * document, so the key goes there (the app's own keys skip synthetic events).
+ */
 const cancelPointerDrag = () =>
-  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
 
 function fileNameFor(ws: Workspace, keys: ReadonlySet<string>, first: PageRef): string {
   const numbers = ws.pages.flatMap((p, i) => (keys.has(p.key) ? [i + 1] : []));
@@ -61,10 +66,11 @@ export function useDragOut(
     (event: DragMoveEvent) => {
       const current = job.current;
       const at = pointerOf(event);
-      if (!current || !at || !isOutside(at)) return;
+      if (!current || !at || !isOutside(at)) return false;
       job.current = null;
       cancelPointerDrag();
       current.bytes.then((bytes) => dragOut(current.name, bytes)).catch(onError);
+      return true;
     },
     [onError],
   );

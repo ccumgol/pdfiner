@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { CropScreen } from "./components/CropScreen";
 import { AnnotateScreen } from "./components/marks/AnnotateScreen";
 import { AssetsContext } from "./components/marks/assets-context";
-import { PageGrid } from "./components/PageGrid";
+import { DocumentArea } from "./components/DocumentArea";
+import { useView } from "./state/useView";
 import { SplitDialog } from "./components/SplitDialog";
 import { Toolbar } from "./components/Toolbar";
 import { WizardScreen } from "./components/wizard/WizardScreen";
@@ -69,11 +70,11 @@ function useShortcuts(ws: Workspace, onGrid: boolean, enabled: boolean) {
   }, [ws, onGrid, enabled]);
 }
 
-/** The page the crop screen opens on: the last clicked selected page, else the first. */
-function cropStartKey(ws: Workspace): string | null {
+/** The page the crop screen opens on: the last clicked selected page, else the one in view. */
+function cropStartKey(ws: Workspace, inView: string | null): string | null {
   const { anchor, keys } = ws.selection;
   if (anchor && keys.has(anchor)) return anchor;
-  return ws.pages.find((p) => keys.has(p.key))?.key ?? ws.pages[0]?.key ?? null;
+  return ws.pages.find((p) => keys.has(p.key))?.key ?? inView ?? ws.pages[0]?.key ?? null;
 }
 
 export default function App() {
@@ -98,6 +99,7 @@ export default function App() {
   const dragOut = useDragOut(ws, io.composeQuiet, io.reportError);
   const ocr = useOcr(ws, t);
   const recognizing = ocr.state.kind === "running";
+  const views = useView(ws);
 
   const confirmOverwrite = async () => {
     const name = ws.sources[0]?.file.name;
@@ -107,7 +109,6 @@ export default function App() {
   };
 
   const message = statusText(t, io.status);
-  const count = ws.selection.keys.size;
 
   return (
     <AssetsContext.Provider value={ws.assets}>
@@ -120,14 +121,9 @@ export default function App() {
         onNewWindow={hasWindows ? () => void newWindow().catch(io.reportError) : undefined}
         onSave={io.saveAsNew}
         onOverwrite={confirmOverwrite}
-        onExport={io.exportSelection}
-        onSplit={() => setSplitOpen(true)}
-        onCrop={() => setCropKey(cropStartKey(ws))}
+        onCrop={() => setCropKey(cropStartKey(ws, views.currentKey))}
         onWizard={() => setWizardOpen(true)}
-        onAnnotate={() => setAnnotateKey(cropStartKey(ws))}
-        onProtect={() => setProtectOpen(true)}
-        onOcr={hasOcr ? () => void ocr.start() : undefined}
-        ocrBusy={recognizing}
+        onAnnotate={() => setAnnotateKey(cropStartKey(ws, views.currentKey))}
         onMcp={mcp.available ? () => setMcpOpen(true) : undefined}
         mcpOn={mcp.enabled}
         cropping={cropping || wizard || annotating}
@@ -145,13 +141,17 @@ export default function App() {
       ) : annotating ? (
         <AnnotateScreen ws={ws} startKey={annotateKey} onDone={() => setAnnotateKey(null)} />
       ) : ws.pages.length > 0 ? (
-        <main className="grid-wrap">
-          <p className="doc-title">
-            {ws.sources.map((s) => s.file.name).join(" + ")} · {t.pages(ws.pages.length)}
-            {count > 0 && ` · ${t.selectedCount(count)}`}
-          </p>
-          <PageGrid ws={ws} dragOut={hasWindows ? dragOut : undefined} />
-        </main>
+        <DocumentArea
+          ws={ws}
+          views={views}
+          dragOut={hasWindows ? dragOut : undefined}
+          busy={busy}
+          onExport={io.exportSelection}
+          onSplit={() => setSplitOpen(true)}
+          onProtect={() => setProtectOpen(true)}
+          onOcr={hasOcr ? () => void ocr.start() : undefined}
+          ocrBusy={recognizing}
+        />
       ) : (
         <main className="empty">
           <p>{t.empty}</p>

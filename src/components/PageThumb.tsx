@@ -22,6 +22,8 @@ type Props = {
   selected: boolean;
   /** Short text under the page number, e.g. a measured angle. */
   note?: string;
+  /** Thumbnail width in CSS pixels (the sidebar uses smaller ones). */
+  widthPx?: number;
 };
 
 /** True when the box is inside its scroll container's visible area right now. */
@@ -33,12 +35,12 @@ function isOnScreen(box: HTMLElement | null): boolean {
   return r.bottom > v.top && r.top < v.bottom;
 }
 
-export function PageThumb({ thumbs, page, number, selected, note }: Props) {
+export function PageThumb({ thumbs, page, number, selected, note, widthPx = THUMB_WIDTH_PX }: Props) {
   const t = useMessages();
   const boxRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   const area = page.crop ?? page;
-  const pagePx = page.width * pixelsPerPoint(area, page, THUMB_WIDTH_PX);
+  const pagePx = page.width * pixelsPerPoint(area, page, widthPx);
   const priority = () => (isOnScreen(boxRef.current) ? ON_SCREEN_PRIORITY : PRELOAD_PRIORITY);
   const { url, failed } = usePageImage(thumbs, page, pagePx, visible, priority);
 
@@ -56,7 +58,7 @@ export function PageThumb({ thumbs, page, number, selected, note }: Props) {
   return (
     <figure className={`thumb ${selected ? "thumb-selected" : ""}`} aria-label={t.pageLabel(number)}>
       <div ref={boxRef} className="thumb-box">
-        <PageImage page={page} url={url} widthPx={THUMB_WIDTH_PX} showCrop />
+        <PageImage page={page} url={url} widthPx={widthPx} showCrop />
         {failed && <span className="thumb-error">{t.errorRender}</span>}
       </div>
       <figcaption>
