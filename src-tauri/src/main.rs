@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    pdf_toolbox_lib::run()
+    pdfiner_lib::run()
 }
