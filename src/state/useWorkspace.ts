@@ -15,6 +15,7 @@ import {
   rotatePages,
   type PageRef,
 } from "../model/pages";
+import { applyFrame, clearCrop, type CropRect } from "../model/crop";
 import {
   clickSelect,
   emptySelection,
@@ -31,7 +32,7 @@ const MAX_CACHED_THUMBS = 600;
 
 export type Source = { file: OpenedFile; docId: DocId };
 
-export type EditLabel = "add" | "rotate" | "delete" | "duplicate" | "move";
+export type EditLabel = "add" | "rotate" | "delete" | "duplicate" | "move" | "crop";
 
 export function useWorkspace() {
   const engineRef = useRef<PdfEngine | null>(null);
@@ -108,6 +109,11 @@ export function useWorkspace() {
   const move = (moving: ReadonlySet<string>, beforeKey: string | null) =>
     edit("move", (l) => movePages(l, moving, beforeKey));
 
+  /** Applies a crop frame (display space, drawn on `currentKey`) to `targets`. */
+  const cropPages = (targets: ReadonlySet<string>, currentKey: string, frame: CropRect, mirror: boolean) =>
+    edit("crop", (l) => applyFrame(l, targets, currentKey, frame, mirror));
+  const uncropPages = (targets: ReadonlySet<string>) => edit("crop", (l) => clearCrop(l, targets));
+
   const step = useCallback(async (fn: (h: History) => Promise<History>) => {
     const next = await fn(historyRef.current);
     historyRef.current = next;
@@ -126,6 +132,8 @@ export function useWorkspace() {
     remove,
     duplicate,
     move,
+    cropPages,
+    uncropPages,
     click: (key: string, mods: ClickMods) => setSelection((s) => clickSelect(s, order, key, mods)),
     selectAll: () => setSelection(selectAll(order)),
     clearSelection: () => setSelection(emptySelection),

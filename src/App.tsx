@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CropScreen } from "./components/CropScreen";
 import { PageGrid } from "./components/PageGrid";
 import { SplitDialog } from "./components/SplitDialog";
 import { Toolbar } from "./components/Toolbar";
@@ -27,24 +28,35 @@ function statusText(t: Messages, status: Status): string | null {
 const isTyping = (e: KeyboardEvent) =>
   e.target instanceof HTMLElement && ["INPUT", "TEXTAREA"].includes(e.target.tagName);
 
-/** Delete, Cmd/Ctrl+A, Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z (or Ctrl+Y). */
-function useShortcuts(ws: Workspace) {
+/**
+ * Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z (or Ctrl+Y) everywhere; Delete, Cmd/Ctrl+A and
+ * Escape only on the page grid (the crop screen has its own keys).
+ */
+function useShortcuts(ws: Workspace, onGrid: boolean) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e)) return;
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
-      if ((key === "delete" || key === "backspace") && ws.selection.keys.size > 0) void ws.remove();
-      else if (mod && key === "a") ws.selectAll();
-      else if (mod && key === "z" && e.shiftKey) void ws.redo();
+      if (mod && key === "z" && e.shiftKey) void ws.redo();
       else if (mod && (key === "z" || key === "y")) void (key === "z" ? ws.undo() : ws.redo());
+      else if (!onGrid) return;
+      else if ((key === "delete" || key === "backspace") && ws.selection.keys.size > 0) void ws.remove();
+      else if (mod && key === "a") ws.selectAll();
       else if (key === "escape") ws.clearSelection();
       else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [ws]);
+  }, [ws, onGrid]);
+}
+
+/** The page the crop screen opens on: the last clicked selected page, else the first. */
+function cropStartKey(ws: Workspace): string | null {
+  const { anchor, keys } = ws.selection;
+  if (anchor && keys.has(anchor)) return anchor;
+  return ws.pages.find((p) => keys.has(p.key))?.key ?? ws.pages[0]?.key ?? null;
 }
 
 export default function App() {
@@ -52,8 +64,10 @@ export default function App() {
   const ws = useWorkspace();
   const io = useFileActions(ws);
   const [splitOpen, setSplitOpen] = useState(false);
+  const [cropKey, setCropKey] = useState<string | null>(null);
   const busy = io.status.kind === "busy";
-  useShortcuts(ws);
+  const cropping = cropKey !== null && ws.pages.length > 0;
+  useShortcuts(ws, !cropping);
 
   const { add } = io;
   useEffect(() => {
@@ -81,13 +95,17 @@ export default function App() {
         onOverwrite={confirmOverwrite}
         onExport={io.exportSelection}
         onSplit={() => setSplitOpen(true)}
+        onCrop={() => setCropKey(cropStartKey(ws))}
+        cropping={cropping}
       />
       {message && (
         <p className={`status ${io.status.kind === "error" ? "status-error" : ""}`} role="status">
           {message}
         </p>
       )}
-      {ws.pages.length > 0 ? (
+      {cropping ? (
+        <CropScreen ws={ws} startKey={cropKey} onDone={() => setCropKey(null)} />
+      ) : ws.pages.length > 0 ? (
         <main className="grid-wrap">
           <p className="doc-title">
             {ws.sources.map((s) => s.file.name).join(" + ")} · {t.pages(ws.pages.length)}

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { makePdf } from "../test/fixtures";
-import { composePdf, getPageInfos, isPdfBytes, openPdf, PdfOpsError, renderPage, savePdf } from "./pdf-ops";
+import {
+  composePdf,
+  detectContent,
+  getPageInfos,
+  isPdfBytes,
+  openPdf,
+  PdfOpsError,
+  renderPage,
+  savePdf,
+} from "./pdf-ops";
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47];
 
@@ -57,6 +66,18 @@ describe("savePdf", () => {
   });
 });
 
+describe("detectContent", () => {
+  it("finds the text line near the top left and nothing on a blank page", () => {
+    const rect = detectContent(openPdf(makePdf(1)), 0)!;
+    expect(rect.x).toBeGreaterThan(60);
+    expect(rect.x).toBeLessThan(80);
+    expect(rect.y).toBeGreaterThan(60);
+    expect(rect.y + rect.height).toBeLessThan(110);
+    const blank = openPdf(composePdf([{ doc: openPdf(makePdf(1)), srcIndex: 0, rotation: 0, crop: { x: 300, y: 300, width: 100, height: 100 } }]));
+    expect(detectContent(blank, 0)).toBeNull();
+  });
+});
+
 describe("composePdf", () => {
   it("adds rotation on top of an existing /Rotate", () => {
     const once = openPdf(composePdf([{ doc: openPdf(makePdf(1)), srcIndex: 0, rotation: 270 }]));
@@ -72,6 +93,39 @@ describe("composePdf", () => {
       { doc: src, srcIndex: 0, rotation: 0 },
     ]);
     expect(getPageInfos(openPdf(out))).toHaveLength(2);
+  });
+
+  it("crops to CropBox and MediaBox, keeping the content inside", () => {
+    const src = openPdf(makePdf(1));
+    const text = detectContent(src, 0)!;
+    const crop = { x: text.x - 10, y: text.y - 10, width: text.width + 20, height: text.height + 20 };
+    const out = openPdf(composePdf([{ doc: src, srcIndex: 0, rotation: 0, crop }]));
+    const [info] = getPageInfos(out);
+    expect(info.width).toBeCloseTo(crop.width, 3);
+    expect(info.height).toBeCloseTo(crop.height, 3);
+    expect(out.findPage(0).get("MediaBox").toString()).toBe(out.findPage(0).get("CropBox").toString());
+    const inside = detectContent(out, 0)!;
+    expect(inside.x).toBeCloseTo(10, -1);
+    expect(inside.y).toBeCloseTo(10, -1);
+  });
+
+  it("crops in page space even when the source page has /Rotate", () => {
+    const rotated = openPdf(composePdf([{ doc: openPdf(makePdf(1)), srcIndex: 0, rotation: 90 }]));
+    const text = detectContent(rotated, 0)!;
+    expect(text.width).toBeLessThan(text.height); // the text line now runs top to bottom
+    const crop = { x: text.x - 5, y: text.y - 5, width: text.width + 10, height: text.height + 10 };
+    const out = openPdf(composePdf([{ doc: rotated, srcIndex: 0, rotation: 0, crop }]));
+    expect(getPageInfos(out)[0].width).toBeCloseTo(crop.width, 3);
+    expect(detectContent(out, 0)).not.toBeNull();
+    const empty = { x: 0, y: rotated.loadPage(0).getBounds()[3] - 100, width: 100, height: 100 };
+    const blank = openPdf(composePdf([{ doc: rotated, srcIndex: 0, rotation: 0, crop: empty }]));
+    expect(detectContent(blank, 0)).toBeNull();
+  });
+
+  it("rejects an empty crop", () => {
+    const src = openPdf(makePdf(1));
+    const crop = { x: 0, y: 0, width: 0, height: 10 };
+    expect(() => composePdf([{ doc: src, srcIndex: 0, rotation: 0, crop }])).toThrowError(PdfOpsError);
   });
 
   it("refuses to write an empty PDF", () => {

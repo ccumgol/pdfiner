@@ -1,6 +1,7 @@
 // Pure PDF operations on top of mupdf. No DOM or worker code here, so the
 // same functions run inside the Web Worker and in Vitest (Node).
 import * as mupdf from "mupdf";
+import { findContentBounds } from "./content-bounds";
 
 export type PageBox = { x0: number; y0: number; x1: number; y1: number };
 
@@ -9,6 +10,9 @@ export type PageInfo = {
   width: number;
   height: number;
 };
+
+/** A rectangle in page space: points, top-left origin, unrotated (like getBounds). */
+export type PageRect = { x: number; y: number; width: number; height: number };
 
 export type RenderedPage = {
   width: number;
@@ -19,7 +23,13 @@ export type RenderedPage = {
 const PDF_MAGIC = "%PDF-";
 const MAX_RENDER_SCALE = 8;
 
-export type PdfOpsErrorCode = "not-pdf" | "page-out-of-range" | "bad-scale" | "bad-rotation" | "empty-output";
+export type PdfOpsErrorCode =
+  | "not-pdf"
+  | "page-out-of-range"
+  | "bad-scale"
+  | "bad-rotation"
+  | "bad-crop"
+  | "empty-output";
 
 export class PdfOpsError extends Error {
   readonly code: PdfOpsErrorCode;
@@ -104,11 +114,48 @@ export function savePdf(doc: mupdf.PDFDocument): Uint8Array {
   }
 }
 
-export type ComposePage = { doc: mupdf.PDFDocument; srcIndex: number; rotation: Rotation };
+/** Resolution for content detection: enough for margins, cheap to scan. */
+const DETECT_DPI = 50;
+
+/** Bounding box of the printed content (scan borders and dust ignored), or null if blank. */
+export function detectContent(doc: mupdf.PDFDocument, index: number): PageRect | null {
+  assertPage(doc, index);
+  const scale = DETECT_DPI / 72;
+  const pixmap = doc.loadPage(index).toPixmap(mupdf.Matrix.scale(scale, scale), mupdf.ColorSpace.DeviceGray, false, true);
+  try {
+    const found = findContentBounds({
+      pixels: pixmap.getPixels(),
+      width: pixmap.getWidth(),
+      height: pixmap.getHeight(),
+      stride: pixmap.getStride(),
+    });
+    if (!found) return null;
+    return { x: found.x / scale, y: found.y / scale, width: found.width / scale, height: found.height / scale };
+  } finally {
+    pixmap.destroy();
+  }
+}
+
+/** Sets CropBox and MediaBox of page `i` in `doc` to `rect` (given in page space). */
+function cropPage(doc: mupdf.PDFDocument, i: number, rect: PageRect): void {
+  if (!(rect.width > 0 && rect.height > 0)) {
+    throw new PdfOpsError("bad-crop", "Crop must have a positive size");
+  }
+  // Page space -> PDF space through the inverse page transform. Both boxes are
+  // written directly: setPageBox would re-derive the transform after each box.
+  const toPdf = mupdf.Matrix.invert(doc.loadPage(i).getTransform());
+  const box = mupdf.Rect.transform([rect.x, rect.y, rect.x + rect.width, rect.y + rect.height], toPdf);
+  const pageObj = doc.findPage(i);
+  pageObj.put("MediaBox", box);
+  pageObj.put("CropBox", box);
+}
+
+export type ComposePage = { doc: mupdf.PDFDocument; srcIndex: number; rotation: Rotation; crop?: PageRect };
 
 /**
  * Builds a new PDF from pages of one or more documents, in the given order,
- * adding each page's extra rotation to its /Rotate. Used for save, merge and split.
+ * applying each page's crop (CropBox + MediaBox) and adding its extra
+ * rotation to /Rotate. Used for save, merge and split.
  */
 export function composePdf(pages: readonly ComposePage[]): Uint8Array {
   if (pages.length === 0) throw new PdfOpsError("empty-output", "No pages to write");
@@ -116,7 +163,7 @@ export function composePdf(pages: readonly ComposePage[]): Uint8Array {
   // One graft map per source so shared fonts/images are copied once.
   const maps = new Map<mupdf.PDFDocument, mupdf.PDFGraftMap>();
   try {
-    pages.forEach(({ doc, srcIndex, rotation }, i) => {
+    pages.forEach(({ doc, srcIndex, rotation, crop }, i) => {
       assertPage(doc, srcIndex);
       if (!isRotation(rotation)) {
         throw new PdfOpsError("bad-rotation", `Rotation must be 0, 90, 180 or 270`);
@@ -127,6 +174,7 @@ export function composePdf(pages: readonly ComposePage[]): Uint8Array {
         maps.set(doc, map);
       }
       map.graftPage(-1, doc, srcIndex);
+      if (crop) cropPage(out, i, crop); // before rotating: crop is in unrotated space
       if (rotation !== 0) {
         const pageObj = out.findPage(i);
         const current = pageObj.getInheritable("Rotate");

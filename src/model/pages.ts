@@ -2,6 +2,7 @@
 // (merging), and every edit returns a new list (immutable), which makes
 // undo/redo a matter of swapping lists.
 import type { DocId } from "../engine/protocol";
+import type { CropRect } from "./crop";
 
 export type Rotation = 0 | 90 | 180 | 270;
 
@@ -13,8 +14,11 @@ export type PageRef = {
   readonly srcIndex: number;
   /** Extra clockwise rotation applied on top of the source page. */
   readonly rotation: Rotation;
+  /** Source page size in points (unrotated, uncropped). */
   readonly width: number;
   readonly height: number;
+  /** Crop in unrotated page space; undefined means the whole page. */
+  readonly crop?: CropRect;
 };
 
 let keyCounter = 0;
@@ -76,11 +80,10 @@ export function movePages(
   return [...rest.slice(0, at), ...moving, ...rest.slice(at)];
 }
 
-/** Page size as displayed, after the extra rotation. */
+/** Page size as displayed, after the crop and the extra rotation. */
 export function displaySize(p: PageRef): { width: number; height: number } {
-  return p.rotation % 180 === 0
-    ? { width: p.width, height: p.height }
-    : { width: p.height, height: p.width };
+  const { width, height } = p.crop ?? p;
+  return p.rotation % 180 === 0 ? { width, height } : { width: height, height: width };
 }
 
 /**

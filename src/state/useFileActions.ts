@@ -25,7 +25,7 @@ export type Status =
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-const toRef = (p: PageRef): ComposeRef => ({ docId: p.docId, srcIndex: p.srcIndex, rotation: p.rotation });
+const toRef = (p: PageRef): ComposeRef => ({ docId: p.docId, srcIndex: p.srcIndex, rotation: p.rotation, crop: p.crop });
 
 /** "주보.pdf" -> "주보" */
 export const stemOf = (name: string) => name.replace(/\.pdf$/i, "") || "document";

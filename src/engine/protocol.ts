@@ -1,9 +1,9 @@
 // Message contract between the UI thread and the PDF worker.
-import type { PageInfo, RenderedPage, Rotation } from "./pdf-ops";
+import type { PageInfo, PageRect, RenderedPage, Rotation } from "./pdf-ops";
 
 export type DocId = number;
 
-export type ComposeRef = { docId: DocId; srcIndex: number; rotation: Rotation };
+export type ComposeRef = { docId: DocId; srcIndex: number; rotation: Rotation; crop?: PageRect };
 
 export type EngineMethods = {
   open: { params: { bytes: Uint8Array }; result: { docId: DocId; pages: PageInfo[] } };
@@ -12,6 +12,8 @@ export type EngineMethods = {
     params: { docId: DocId; index: number; scale: number; rotation?: Rotation };
     result: RenderedPage;
   };
+  /** Content bounding box of one page in page space, or null when blank. */
+  detectContent: { params: { docId: DocId; index: number }; result: { rect: PageRect | null } };
   /** Builds one PDF per group, from pages of any open documents. */
   compose: { params: { groups: ComposeRef[][] }; result: { files: Uint8Array[] } };
 };
