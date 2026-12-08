@@ -1,7 +1,7 @@
 // Browser stand-ins for the Tauri file commands. Used when the UI runs in a
 // plain browser (development and browser-based E2E tests): files come from a
 // file picker or drag-and-drop, and saving downloads the PDF.
-import type { OpenedFile, SaveTarget } from "./files";
+import type { DropPoint, OpenedFile, SaveTarget } from "./files";
 
 const files = new Map<number, File>();
 let nextId = 1;
@@ -64,12 +64,12 @@ export async function writePdfInFolder(_folder: SaveTarget, fileName: string, by
   return fileName;
 }
 
-export async function onPdfDropped(handler: (files: OpenedFile[]) => void): Promise<() => void> {
+export async function onPdfDropped(handler: (files: OpenedFile[], at: DropPoint) => void): Promise<() => void> {
   const over = (e: DragEvent) => e.preventDefault();
   const drop = (e: DragEvent) => {
     e.preventDefault();
     const opened = register(e.dataTransfer?.files ?? []);
-    if (opened.length > 0) handler(opened);
+    if (opened.length > 0) handler(opened, { x: e.clientX, y: e.clientY });
   };
   window.addEventListener("dragover", over);
   window.addEventListener("drop", drop);

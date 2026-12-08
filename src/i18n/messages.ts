@@ -3,6 +3,8 @@
 import { formsEn, formsKo } from "./form-messages";
 import { mcpEn, mcpKo } from "./mcp-messages";
 import { marksEn, marksKo } from "./marks-messages";
+import { stampsEn, stampsKo } from "./stamp-messages";
+import { ocrEn, ocrKo } from "./ocr-messages";
 import { wizardEn, wizardKo } from "./wizard-messages";
 
 export const en = {
@@ -23,6 +25,7 @@ export const en = {
   errorSave: (msg: string) => `Could not save the file: ${msg}`,
   errorRender: "Could not draw this page.",
   addFiles: "Add PDFs…",
+  newWindow: "New Window",
   rotateLeft: "Rotate left",
   rotateRight: "Rotate right",
   duplicate: "Duplicate",
@@ -66,6 +69,8 @@ export const en = {
   ...marksEn,
   ...formsEn,
   ...mcpEn,
+  ...stampsEn,
+  ...ocrEn,
   paper: "Paper",
   paperNames: {
     free: "Free",
@@ -102,6 +107,7 @@ export const en = {
     delete: "Delete pages",
     duplicate: "Duplicate pages",
     move: "Move pages",
+    ocr: "Recognize text",
   },
 };
 
@@ -124,6 +130,7 @@ export const ko: Messages = {
   errorSave: (msg) => `파일을 저장하지 못했습니다: ${msg}`,
   errorRender: "이 페이지를 그리지 못했습니다.",
   addFiles: "PDF 추가…",
+  newWindow: "새 창",
   rotateLeft: "왼쪽으로 회전",
   rotateRight: "오른쪽으로 회전",
   duplicate: "복제",
@@ -167,6 +174,8 @@ export const ko: Messages = {
   ...marksKo,
   ...formsKo,
   ...mcpKo,
+  ...stampsKo,
+  ...ocrKo,
   paper: "용지",
   paperNames: {
     free: "자유",
@@ -203,6 +212,7 @@ export const ko: Messages = {
     delete: "페이지 삭제",
     duplicate: "페이지 복제",
     move: "페이지 이동",
+    ocr: "텍스트 인식",
   },
 };
 

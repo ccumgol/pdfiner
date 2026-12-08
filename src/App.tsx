@@ -8,7 +8,13 @@ import { Toolbar } from "./components/Toolbar";
 import { WizardScreen } from "./components/wizard/WizardScreen";
 import { useMessages } from "./i18n/context";
 import type { Messages } from "./i18n/messages";
-import { confirmDialog, onPdfDropped } from "./platform/files";
+import { confirmDialog } from "./platform/files";
+import { hasWindows, newWindow } from "./platform/windows";
+import { useDragOut } from "./components/useDragOut";
+import { useDocWindow } from "./state/useDocWindow";
+import { useOcr } from "./state/useOcr";
+import { hasOcr } from "./platform/ocr";
+import { OcrStatus } from "./components/OcrStatus";
 import { useFileActions, type Status } from "./state/useFileActions";
 import { useWorkspace, type Workspace } from "./state/useWorkspace";
 import { ProtectDialog } from "./components/security/ProtectDialog";
@@ -45,7 +51,8 @@ const isTyping = (e: KeyboardEvent) =>
 function useShortcuts(ws: Workspace, onGrid: boolean, enabled: boolean) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!enabled || isTyping(e)) return;
+      // Synthetic keys (ending a page drag that left the window) are not the user's.
+      if (!enabled || isTyping(e) || !e.isTrusted) return;
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
       if (mod && key === "z" && e.shiftKey) void ws.redo();
@@ -87,11 +94,10 @@ export default function App() {
   const wizard = wizardOpen;
   useShortcuts(ws, !cropping && !annotating && !wizard, !wizard);
 
-  const { add } = io;
-  useEffect(() => {
-    const unlisten = onPdfDropped((files) => void add(files));
-    return () => void unlisten.then((fn) => fn());
-  }, [add]);
+  useDocWindow(ws, io.add, t.appName, io.reportError);
+  const dragOut = useDragOut(ws, io.composeQuiet, io.reportError);
+  const ocr = useOcr(ws, t);
+  const recognizing = ocr.state.kind === "running";
 
   const confirmOverwrite = async () => {
     const name = ws.sources[0]?.file.name;
@@ -110,6 +116,8 @@ export default function App() {
         ws={ws}
         busy={busy}
         onOpen={io.openDialog}
+        onOpenNew={io.openInNewWindow}
+        onNewWindow={hasWindows ? () => void newWindow().catch(io.reportError) : undefined}
         onSave={io.saveAsNew}
         onOverwrite={confirmOverwrite}
         onExport={io.exportSelection}
@@ -118,6 +126,8 @@ export default function App() {
         onWizard={() => setWizardOpen(true)}
         onAnnotate={() => setAnnotateKey(cropStartKey(ws))}
         onProtect={() => setProtectOpen(true)}
+        onOcr={hasOcr ? () => void ocr.start() : undefined}
+        ocrBusy={recognizing}
         onMcp={mcp.available ? () => setMcpOpen(true) : undefined}
         mcpOn={mcp.enabled}
         cropping={cropping || wizard || annotating}
@@ -127,6 +137,7 @@ export default function App() {
           {message}
         </p>
       )}
+      <OcrStatus state={ocr.state} onStop={ocr.stop} onDismiss={ocr.dismiss} />
       {wizard ? (
         <WizardScreen ws={ws} onOpen={io.openDialog} onSave={io.saveAsNew} onClose={() => setWizardOpen(false)} />
       ) : cropping ? (
@@ -139,7 +150,7 @@ export default function App() {
             {ws.sources.map((s) => s.file.name).join(" + ")} · {t.pages(ws.pages.length)}
             {count > 0 && ` · ${t.selectedCount(count)}`}
           </p>
-          <PageGrid ws={ws} />
+          <PageGrid ws={ws} dragOut={hasWindows ? dragOut : undefined} />
         </main>
       ) : (
         <main className="empty">

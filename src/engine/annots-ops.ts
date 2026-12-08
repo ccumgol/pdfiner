@@ -19,6 +19,9 @@ function annotsOf(doc: mupdf.PDFDocument, index: number): mupdf.PDFObject[] {
   return list;
 }
 
+/** True when page `index` of `doc` has annotations (or links or form fields). */
+export const hasAnnotations = (doc: mupdf.PDFDocument, index: number) => annotsOf(doc, index).length > 0;
+
 /** True when the entry is a destination array starting with a page object. */
 const namesPage = (dest: mupdf.PDFObject) => dest.isArray() && dest.get(0).isDictionary();
 

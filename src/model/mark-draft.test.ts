@@ -72,3 +72,16 @@ describe("colorGroup", () => {
     expect(colorGroup("select")).toBeNull();
   });
 });
+
+describe("eraser strokes", () => {
+  const path = [{ x: 10, y: 10 }, { x: 30, y: 10 }];
+  const erase = draftMark("erase", "e", path[0], path[1], { ...DEFAULT_STYLE, eraserWidth: 10 }, path) as Mark & { kind: "erase" };
+
+  it("keep the whole rubbed path and the brush size", () => {
+    expect(erase).toEqual({ id: "e", kind: "erase", strokes: [path], width: 10 });
+  });
+
+  it("count a single press as a dot", () => {
+    expect(isUsable({ ...erase, strokes: [[{ x: 5, y: 5 }]] })).toBe(true);
+  });
+});

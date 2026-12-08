@@ -15,10 +15,17 @@ import {
   type TextMark,
 } from "./marks";
 
-export type MarkStyle = { readonly color: Rgb; readonly width: number; readonly fontSize: number; readonly fill: boolean };
-export type DrawTool = "whiteout" | "rect" | "ellipse" | "line" | "arrow" | "highlight" | "ink";
+export type MarkStyle = {
+  readonly color: Rgb;
+  readonly width: number;
+  readonly fontSize: number;
+  readonly fill: boolean;
+  /** Eraser brush width in points. */
+  readonly eraserWidth: number;
+};
+export type DrawTool = "whiteout" | "rect" | "ellipse" | "line" | "arrow" | "highlight" | "ink" | "erase";
 
-export const DEFAULT_STYLE: MarkStyle = { color: [0.85, 0.1, 0.1], width: 2, fontSize: 14, fill: false };
+export const DEFAULT_STYLE: MarkStyle = { color: [0.85, 0.1, 0.1], width: 2, fontSize: 14, fill: false, eraserWidth: 12 };
 export const TEXT_COLOR: Rgb = [0, 0, 0];
 export const HIGHLIGHT_COLOR: Rgb = [1, 0.9, 0.1];
 
@@ -54,6 +61,8 @@ export function draftMark(tool: DrawTool, id: string, a: Point, b: Point, style:
       return { id, kind: "highlight", rect, color: style.color };
     case "ink":
       return { id, kind: "ink", strokes: [path.length > 0 ? path : [a, b]], color: style.color, width: style.width };
+    case "erase":
+      return { id, kind: "erase", strokes: [path.length > 0 ? path : [a, b]], width: style.eraserWidth };
   }
 }
 
@@ -61,6 +70,8 @@ export function draftMark(tool: DrawTool, id: string, a: Point, b: Point, style:
 export function isUsable(m: Mark): boolean {
   const b = markBounds(m);
   if (m.kind === "ink") return m.strokes.some((s) => s.length > 1);
+  // A single press of the eraser wipes a dot.
+  if (m.kind === "erase") return m.strokes.some((s) => s.length > 0);
   if (m.kind === "line" || m.kind === "arrow") return Math.hypot(b.width, b.height) >= MIN_MARK_PT;
   return b.width >= MIN_MARK_PT && b.height >= MIN_MARK_PT;
 }
@@ -104,5 +115,5 @@ export function resizeFromCorner(bounds: CropRect, corner: Point, keepAspect: bo
   return { x: bounds.x, y: bounds.y, width, height };
 }
 
-/** Pictures keep their shape when resized. */
-export const keepsAspect = (m: Mark) => m.kind === "image" || m.kind === "ink";
+/** Pictures, pen strokes and Sign Here flags keep their shape when resized. */
+export const keepsAspect = (m: Mark) => m.kind === "image" || m.kind === "ink" || m.kind === "signhere";

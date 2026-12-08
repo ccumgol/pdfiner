@@ -73,7 +73,8 @@ async fn ask_web(app: &AppHandle, bridge: (&Pending, &Arc<Mutex<u64>>), tool: St
     };
     let (tx, rx) = oneshot::channel();
     pending.lock().map_err(|_| "busy")?.insert(call_id, tx);
-    if app.emit(CALL_EVENT, CallEvent { call_id, tool, args }).is_err() {
+    let window = crate::doc_window::target(app);
+    if app.emit_to(window.as_str(), CALL_EVENT, CallEvent { call_id, tool, args }).is_err() {
         pending.lock().map_err(|_| "busy")?.remove(&call_id);
         return Err("the PDFiner window is not ready".into());
     }

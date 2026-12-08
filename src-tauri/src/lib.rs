@@ -1,5 +1,8 @@
+mod doc_window;
+mod dragout;
 mod files;
 mod mcp;
+mod ocr;
 mod scanner;
 
 use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
@@ -11,15 +14,14 @@ pub fn run() {
         .manage(files::FileRegistry::default())
         .manage(scanner::ScanStore::default())
         .manage(mcp::McpBridge::default())
+        .manage(doc_window::DocWindows::default())
+        .manage(dragout::DragOut::default())
         .setup(|_app| {
             scanner::clean_old_scans();
+            dragout::clean_old_drags();
             Ok(())
         })
-        .on_window_event(|window, event| {
-            if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
-                files::handle_drop(window.app_handle(), paths);
-            }
-        })
+        .on_window_event(on_window_event)
         .invoke_handler(tauri::generate_handler![
             files::open_pdf_dialog,
             files::read_opened,
@@ -37,6 +39,10 @@ pub fn run() {
             mcp::mcp_reply,
             mcp::mcp_open_path,
             mcp::mcp_save_target,
+            doc_window::new_window,
+            doc_window::start_files,
+            dragout::drag_out,
+            ocr::ocr_image,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
@@ -45,6 +51,23 @@ pub fn run() {
                 mcp::shutdown(&app.state::<mcp::McpBridge>());
             }
         });
+}
+
+fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
+    let app = window.app_handle();
+    let label = window.label();
+    match event {
+        WindowEvent::DragDrop(DragDropEvent::Drop { paths, position }) => {
+            if dragout::is_own_drop(&app.state::<dragout::DragOut>(), label, paths) {
+                return;
+            }
+            let scale = window.scale_factor().unwrap_or(1.0);
+            files::handle_drop(app, label, paths, (position.x / scale, position.y / scale));
+        }
+        WindowEvent::Focused(true) => doc_window::focused(&app.state::<doc_window::DocWindows>(), label),
+        WindowEvent::Destroyed => doc_window::closed(app, label),
+        _ => {}
+    }
 }
 
 /// `PDFiner --mcp`: serves MCP on stdin/stdout for an AI assistant and

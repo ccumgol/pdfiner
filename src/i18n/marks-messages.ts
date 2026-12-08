@@ -2,7 +2,7 @@
 // catalogs in messages.ts. Add a key to `marksEn` first; `marksKo` must match it.
 import type { MarkKind } from "../model/marks";
 
-export type MarkTool = "select" | Exclude<MarkKind, "image"> | "image" | "signature" | "form";
+export type MarkTool = "select" | Exclude<MarkKind, "image"> | "image" | "signature" | "stamp" | "form";
 
 export const marksEn = {
   annotate: "Add & annotate…",
@@ -24,9 +24,13 @@ export const marksEn = {
     note: "Note",
     ink: "Pen",
     signature: "Signature",
+    signhere: "Sign Here",
+    stamp: "Stamp",
+    erase: "Eraser",
   } satisfies Record<MarkTool, string>,
   markColor: "Colour",
   markWidth: "Line width",
+  markEraserWidth: "Eraser size",
   markFontSize: "Text size",
   markFill: "Fill",
   markDelete: "Delete",
@@ -44,6 +48,9 @@ export const marksEn = {
     note: "Click where the note goes, then type.",
     ink: "Draw with the mouse or a pen.",
     signature: "Choose or make a signature; it is placed in the middle of the page.",
+    signhere: "Click where the signer should sign to put a yellow \"Sign Here\" flag. It always reads in English.",
+    stamp: "Choose a saved stamp; it is placed in the middle of the page.",
+    erase: "Rub over spots, smudges or marks to paint them white. On save the white becomes part of the page; on a plain scan the picture itself is changed.",
   } satisfies Record<MarkTool, string>,
   flattenOnSave: "Bake marks into the pages when saving",
   flattenHint: "Baked marks look the same everywhere but can no longer be moved or deleted.",
@@ -88,9 +95,13 @@ export const marksKo: MarksMessages = {
     note: "메모",
     ink: "펜",
     signature: "서명",
+    signhere: "서명 위치",
+    stamp: "스탬프",
+    erase: "지우개",
   },
   markColor: "색",
   markWidth: "선 굵기",
+  markEraserWidth: "지우개 크기",
   markFontSize: "글자 크기",
   markFill: "채우기",
   markDelete: "삭제",
@@ -108,6 +119,9 @@ export const marksKo: MarksMessages = {
     note: "메모를 놓을 곳을 누르고 내용을 입력하세요.",
     ink: "마우스나 펜으로 그리세요.",
     signature: "서명을 고르거나 새로 만들면 페이지 가운데에 놓입니다.",
+    signhere: "서명할 곳을 누르면 노란 \"Sign Here\" 표시가 붙습니다. 표시 글자는 항상 영어입니다.",
+    stamp: "보관한 스탬프를 고르면 페이지 가운데에 놓입니다.",
+    erase: "얼룩·점·낙서 위를 문질러 흰색으로 지웁니다. 저장하면 흰색이 페이지의 일부가 되고, 스캔한 페이지는 그림 자체가 고쳐집니다.",
   },
   flattenOnSave: "저장할 때 주석을 페이지에 굽기",
   flattenHint: "구운 주석은 어디서나 똑같이 보이지만 더 이상 옮기거나 지울 수 없습니다.",

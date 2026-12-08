@@ -7,7 +7,7 @@ import { PdfEngine } from "../engine/client";
 import type { DocId } from "../engine/protocol";
 import { ThumbnailStore } from "../engine/thumbnails";
 import {
-  appendPages,
+  insertPages,
   deletePages,
   duplicatePages,
   movePages,
@@ -18,6 +18,7 @@ import {
 import { applyFrame, clearCrop, type CropRect } from "../model/crop";
 import { editMarks, type Mark } from "../model/marks";
 import { setSkews } from "../model/skew";
+import { setOcr, type OcrLine } from "../model/ocr";
 import { setCrops } from "../model/wizard";
 import {
   clickSelect,
@@ -52,7 +53,7 @@ export type Source = {
 /** What opening files found that the user should hear about. */
 export type AddResult = { readonly added: number; readonly xfa: readonly string[]; readonly skipped: readonly string[] };
 
-export type EditLabel = "add" | "rotate" | "delete" | "duplicate" | "move" | "crop" | "skew" | "mark" | "form";
+export type EditLabel = "add" | "rotate" | "delete" | "duplicate" | "move" | "crop" | "skew" | "mark" | "form" | "ocr";
 
 export type { Asset } from "./useAssets";
 
@@ -120,12 +121,13 @@ export function useWorkspace(askPassword: AskPassword = noPassword) {
   }, []);
 
   /**
-   * Reads and opens files, then appends their pages (merge). Opening into an
+   * Reads and opens files, then adds their pages (merge) before the page
+   * `beforeKey`, or at the end. Opening into an
    * empty workspace starts a new document: it is not an undoable step, so
    * Undo never makes the document disappear.
    */
   const addFiles = useCallback(
-    async (files: OpenedFile[]): Promise<AddResult> => {
+    async (files: OpenedFile[], beforeKey: string | null = null): Promise<AddResult> => {
       const opened: Source[] = [];
       const added: PageRef[] = [];
       const skipped: string[] = [];
@@ -143,7 +145,7 @@ export function useWorkspace(askPassword: AskPassword = noPassword) {
       if (added.length === 0) return result;
       setSources((s) => [...s, ...opened]);
       if (pagesRef.current.length > 0) {
-        await edit("add", (list) => appendPages(list, added));
+        await edit("add", (list) => insertPages(list, added, beforeKey));
         return result;
       }
       pagesRef.current = added;
@@ -176,6 +178,9 @@ export function useWorkspace(askPassword: AskPassword = noPassword) {
   /** Sets a form field of document `docId` as one undoable step. */
   const fillField = (docId: DocId, name: string, value: string) =>
     edit("form", (l) => setFieldValue(l, docId, name, value));
+
+  /** Sets recognized text per page key as one undoable step. */
+  const ocrPages = (found: ReadonlyMap<string, readonly OcrLine[]>) => edit("ocr", (l) => setOcr(l, found));
 
   /** Changes the marks of one page as one undoable step. */
   const markPage = (key: string, change: (marks: readonly Mark[]) => readonly Mark[]) =>
@@ -211,6 +216,7 @@ export function useWorkspace(askPassword: AskPassword = noPassword) {
     flattenMarks,
     setFlattenMarks,
     markPage,
+    ocrPages,
     fillField,
     protection,
     setProtection,

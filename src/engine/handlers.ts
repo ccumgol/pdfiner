@@ -4,6 +4,7 @@ import type * as mupdf from "mupdf";
 import { detectSkew } from "./deskew-ops";
 import { hasXfa, readFields } from "./form-ops";
 import { imagesToPdf } from "./scan-to-pdf";
+import { ocrPicture, pageHasText } from "./ocr-picture";
 import { composePdf, detectContent, getPageInfos, openPdf, PdfOpsError, renderPage } from "./pdf-ops";
 import type { DocId, EngineMethods, MethodName } from "./protocol";
 
@@ -53,6 +54,11 @@ export const handlers: Handlers = {
   },
   detectSkew(state, { docId, index, rotation }) {
     return { degrees: detectSkew(state.get(docId), index, rotation) };
+  },
+  ocrPicture(state, { docId, index, dpi, skew }) {
+    const doc = state.get(docId);
+    if (pageHasText(doc, index)) return { hasText: true };
+    return { hasText: false, ...ocrPicture(doc, index, dpi, skew) };
   },
   imagesToPdf(_state, { images, dpi }) {
     return { bytes: imagesToPdf(images, dpi) };

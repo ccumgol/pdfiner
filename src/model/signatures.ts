@@ -4,6 +4,7 @@
 import type { CropRect } from "./crop";
 import { boundsOf, displayToPage, isSideways, newMarkId, type InkMark, type Point, type Rgb } from "./marks";
 import type { Rotation } from "./pages";
+import { loadList, storeList } from "./stored-list";
 
 export type DrawnSignature = {
   readonly id: string;
@@ -64,27 +65,12 @@ const isSignature = (v: unknown): v is Signature => {
 };
 
 /** Saved signatures; unreadable entries are skipped. */
-export function loadSignatures(storage: Pick<Storage, "getItem">): Signature[] {
-  try {
-    const parsed: unknown = JSON.parse(storage.getItem(STORAGE_KEY) ?? "[]");
-    return Array.isArray(parsed) ? parsed.filter(isSignature) : [];
-  } catch (err) {
-    console.warn("saved signatures are unreadable", err);
-    return [];
-  }
-}
+export const loadSignatures = (storage: Pick<Storage, "getItem">): Signature[] => loadList(storage, STORAGE_KEY, isSignature);
 
 /** The list with `sig` first (newest), keeping at most MAX_SAVED. */
 export const withSignature = (list: readonly Signature[], sig: Signature): Signature[] => [sig, ...list].slice(0, MAX_SAVED);
 export const withoutSignature = (list: readonly Signature[], id: string): Signature[] => list.filter((s) => s.id !== id);
 
 /** Saves the list; false when the browser storage refused (usually full). */
-export function storeSignatures(storage: Pick<Storage, "setItem">, list: readonly Signature[]): boolean {
-  try {
-    storage.setItem(STORAGE_KEY, JSON.stringify(list));
-    return true;
-  } catch (err) {
-    console.warn("cannot save signatures", err);
-    return false;
-  }
-}
+export const storeSignatures = (storage: Pick<Storage, "setItem">, list: readonly Signature[]): boolean =>
+  storeList(storage, STORAGE_KEY, list);

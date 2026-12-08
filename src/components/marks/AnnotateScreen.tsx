@@ -15,6 +15,7 @@ import { usePageImage } from "../usePageImage";
 import { AnnotateBar } from "./AnnotateBar";
 import { MarkCanvas } from "./MarkCanvas";
 import { SignatureDialog } from "./SignatureDialog";
+import { StampDialog } from "./StampDialog";
 import { usePlacing } from "./usePlacing";
 import { FormLayer } from "./FormLayer";
 import { fieldsOn } from "../../model/forms";
@@ -73,7 +74,9 @@ export function AnnotateScreen({ ws, startKey, onDone }: Props) {
 
   return (
     <main className="annotate-screen">
-      <AnnotateBar st={st} hasForm={docFields.length > 0} onPicture={() => place.choosePicture("image")} onSignature={() => place.setSigning(true)} />
+      <AnnotateBar st={st} hasForm={docFields.length > 0} onPicture={() => place.choosePicture("image")} onSignature={() => place.setSigning(true)}
+        onStamp={() => place.setStamping(true)}
+      />
       <div className="annotate-nav">
         <button onClick={() => st.go(-1)} disabled={st.index === 0} aria-label={t.annotatePrev}>‹</button>
         <span>{t.annotatePage(st.index + 1, ws.pages.length)}</span>
@@ -115,6 +118,7 @@ export function AnnotateScreen({ ws, startKey, onDone }: Props) {
           e.target.value = "";
         }}
       />
+      <StampDialog open={place.stamping} onClose={() => place.setStamping(false)} onPick={place.placeStamp} />
       <SignatureDialog open={place.signing} onCancel={() => place.setSigning(false)} onPick={place.placeSignature} onPicture={() => place.choosePicture("signature")} />
     </main>
   );

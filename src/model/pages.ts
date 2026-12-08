@@ -5,6 +5,7 @@ import type { DocId } from "../engine/protocol";
 import type { CropRect } from "./crop";
 import type { FieldValues } from "../engine/form-ops";
 import type { Mark } from "./marks";
+import type { OcrLine } from "./ocr";
 
 export type Rotation = 0 | 90 | 180 | 270;
 
@@ -27,6 +28,8 @@ export type PageRef = {
   readonly marks?: readonly Mark[];
   /** Form values the user set, by field name (shared by the document's pages). */
   readonly fields?: FieldValues;
+  /** Recognized text (unrotated page space), saved as invisible text. */
+  readonly ocr?: readonly OcrLine[];
 };
 
 let keyCounter = 0;
@@ -50,6 +53,13 @@ const inSet = (keys: ReadonlySet<string>) => (p: PageRef) => keys.has(p.key);
 
 export function appendPages(list: readonly PageRef[], added: readonly PageRef[]): PageRef[] {
   return [...list, ...added];
+}
+
+/** Puts `added` before the page `beforeKey`, or at the end when it is null or gone. */
+export function insertPages(list: readonly PageRef[], added: readonly PageRef[], beforeKey: string | null): PageRef[] {
+  const at = beforeKey === null ? -1 : list.findIndex((p) => p.key === beforeKey);
+  if (at < 0) return appendPages(list, added);
+  return [...list.slice(0, at), ...added, ...list.slice(at)];
 }
 
 export function rotatePages(

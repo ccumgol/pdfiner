@@ -26,16 +26,21 @@ tokio = { version = "1", features = ["sync", "time", "net", "io-util"] }
 # MCP link: a random token, and the app's data and home folders (versions Tauri already uses).
 getrandom = "0.3"
 dirs = "7"
+# Dragging pages out of a window as a PDF file (Finder, Explorer, other windows).
+drag = "2.1.1"
 
-# Scanner access on macOS (ImageCaptureCore). Versions match what Tauri already uses.
+# Scanner access (ImageCaptureCore) and text recognition (Vision) on macOS. Versions match what Tauri already uses.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.5"
-objc2-foundation = { version = "0.3.2", features = ["NSString", "NSURL", "NSError", "NSIndexSet", "NSGeometry", "NSArray", "NSValue"] }
+objc2-foundation = { version = "0.3.2", features = ["NSString", "NSURL", "NSError", "NSIndexSet", "NSGeometry", "NSArray", "NSValue", "NSData", "NSDictionary"] }
 objc2-image-capture-core = { version = "0.3.2", default-features = false, features = ["std", "ICDevice", "ICDeviceBrowser", "ICScannerDevice", "ICScannerFunctionalUnits"] }
+# Text recognition (OCR) with the Vision framework.
+objc2-vision = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "VNRequest", "VNRequestHandler", "VNRecognizeTextRequest", "VNObservation", "VNTypes"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes"] }
 
-# Scanner access on Windows (Windows.Devices.Scanners over WIA). Versions match what Tauri already uses.
+# Scanner access (Windows.Devices.Scanners over WIA) and text recognition (Windows.Media.Ocr) on Windows. Versions match what Tauri already uses.
 [target.'cfg(target_os = "windows")'.dependencies]
-windows = { version = "0.62.2", features = ["Devices_Enumeration", "Devices_Scanners", "Foundation", "Foundation_Collections", "Storage", "Storage_Search", "Storage_Streams"] }
+windows = { version = "0.62.2", features = ["Devices_Enumeration", "Devices_Scanners", "Foundation", "Foundation_Collections", "Storage", "Storage_Search", "Storage_Streams", "Media_Ocr", "Graphics_Imaging", "Globalization"] }
 windows-future = "0.3.2"
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

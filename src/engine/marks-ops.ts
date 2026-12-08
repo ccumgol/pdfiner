@@ -4,7 +4,8 @@
 // before the page gets its extra rotation or crop.
 import * as mupdf from "mupdf";
 import type { CropRect } from "../model/crop";
-import type { Mark, Point, Rgb } from "../model/marks";
+import type { EraseMark, Mark, Point, Rgb } from "../model/marks";
+import { SIGN_HERE_FILL, SIGN_HERE_INK, SIGN_HERE_TEXT, signHereShape } from "../model/sign-here";
 import { PdfOpsError } from "./errors";
 
 /** Image bytes by asset id. */
@@ -24,6 +25,8 @@ type Ctx = {
   assets: AssetBytes;
   /** The page's own /Rotate (from the source file), before our extra turn. */
   baseRotate: number;
+  /** Resources with the bold font Sign Here flags use (made on first use). */
+  flagResources: () => mupdf.PDFObject;
 };
 
 type Writer<K extends Mark["kind"]> = (page: mupdf.PDFPage, mark: Extract<Mark, { kind: K }>, ctx: Ctx) => mupdf.PDFAnnotation;
@@ -148,7 +151,38 @@ const writeInk: Writer<"ink"> = (page, m) => {
   return a;
 };
 
-function writeOne(page: mupdf.PDFPage, m: Mark, ctx: Ctx): mupdf.PDFAnnotation {
+const num = (n: number) => Number(n.toFixed(3)).toString();
+const rgbOp = (c: Rgb, op: "rg" | "RG") => `${c.map(num).join(" ")} ${op}`;
+
+/** Content stream of a flag `w` x `h` large, in form space (y up). */
+function flagContent(w: number, h: number): string {
+  const shape = signHereShape({ width: w, height: h });
+  const [first, ...rest] = shape.outline.map((p) => `${num(p.x)} ${num(h - p.y)}`);
+  const path = [`${first} m`, ...rest.map((p) => `${p} l`), "h"].join(" ");
+  return [
+    `${rgbOp(SIGN_HERE_FILL, "rg")} ${rgbOp(SIGN_HERE_INK, "RG")} 0.75 w ${path} B`,
+    `${rgbOp(SIGN_HERE_INK, "rg")} BT /F1 ${num(shape.fontSize)} Tf ${num(shape.textX)} ${num(h - shape.baseline)} Td (${SIGN_HERE_TEXT}) Tj ET`,
+  ].join("\n");
+}
+
+const writeSignHere: Writer<"signhere"> = (page, m, ctx) => {
+  const a = page.createAnnotation("Stamp");
+  a.setRect(toRect(m.rect));
+  a.setIcon("SignHere");
+  a.setContents(SIGN_HERE_TEXT);
+  const deg = uprightTurn(ctx, m.turn);
+  const sideways = deg % 180 !== 0;
+  const w = sideways ? m.rect.height : m.rect.width;
+  const h = sideways ? m.rect.width : m.rect.height;
+  // The form is drawn upright and turned back so it reads upright on the turned page.
+  a.setAppearance(null, null, mupdf.Matrix.rotate(deg), [0, 0, w, h], ctx.flagResources(), flagContent(w, h));
+  return a;
+};
+
+/** Marks that become annotations (eraser strokes are painted into the page instead). */
+type AnnotMark = Exclude<Mark, EraseMark>;
+
+function writeOne(page: mupdf.PDFPage, m: AnnotMark, ctx: Ctx): mupdf.PDFAnnotation {
   switch (m.kind) {
     case "text":
       return writeText(page, m, ctx);
@@ -168,6 +202,8 @@ function writeOne(page: mupdf.PDFPage, m: Mark, ctx: Ctx): mupdf.PDFAnnotation {
       return writeNote(page, m, ctx);
     case "ink":
       return writeInk(page, m, ctx);
+    case "signhere":
+      return writeSignHere(page, m, ctx);
   }
 }
 
@@ -194,9 +230,21 @@ export function writeMarks(doc: mupdf.PDFDocument, index: number, marks: readonl
   const page = doc.loadPage(index);
   if (erase) eraseUnderWhiteout(page, marks);
   const rotate = doc.findPage(index).getInheritable("Rotate");
-  const ctx: Ctx = { assets, baseRotate: rotate.isNumber() ? rotate.asNumber() : 0 };
+  let resources: mupdf.PDFObject | null = null;
+  const flagResources = () => {
+    resources ??= doc.newDictionary();
+    if (resources.get("Font").isNull()) {
+      const fonts = doc.newDictionary();
+      fonts.put("F1", doc.addSimpleFont(new mupdf.Font("Helvetica-Bold")));
+      resources.put("Font", fonts);
+    }
+    return resources;
+  };
+  const ctx: Ctx = { assets, baseRotate: rotate.isNumber() ? rotate.asNumber() : 0, flagResources };
   for (const m of marks) {
+    if (m.kind === "erase") continue;
     const annot = writeOne(page, m, ctx);
-    annot.update();
+    // A flag carries its own appearance; update() would redraw it as a plain stamp.
+    if (m.kind !== "signhere") annot.update();
   }
 }

@@ -35,6 +35,8 @@ function restyle(m: Mark, style: Partial<MarkStyle>): Mark {
       return { ...m, color: style.color ?? m.color, width: style.width ?? m.width };
     case "highlight":
       return { ...m, color: style.color ?? m.color };
+    case "erase":
+      return { ...m, width: style.eraserWidth ?? m.width };
     default:
       return m;
   }

@@ -123,3 +123,16 @@ describe("withShownHeight", () => {
     }
   });
 });
+
+describe("eraser marks", () => {
+  const erase = { id: "e", kind: "erase" as const, strokes: [[{ x: 10, y: 10 }, { x: 30, y: 10 }]], width: 10 };
+
+  it("cover the brush around the path", () => {
+    expect(markBounds(erase)).toEqual({ x: 5, y: 5, width: 30, height: 10 });
+  });
+
+  it("move with their strokes and resize to the new bounds", () => {
+    expect(markBounds(moveMark(erase, 5, 5))).toEqual({ x: 10, y: 10, width: 30, height: 10 });
+    expect(markBounds(resizeMark(erase, { x: 5, y: 5, width: 50, height: 10 }))).toEqual({ x: 5, y: 5, width: 50, height: 10 });
+  });
+});

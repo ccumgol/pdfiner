@@ -5,6 +5,7 @@ import {
   displaySize,
   duplicatePages,
   insertBeforeKey,
+  insertPages,
   movePages,
   pagesFromDoc,
   rotatePages,
@@ -59,6 +60,20 @@ describe("page list edits", () => {
     const [p] = make(1);
     expect(displaySize({ ...p, rotation: 90 })).toEqual({ width: 792, height: 612 });
     expect(displaySize({ ...p, rotation: 180 })).toEqual({ width: 612, height: 792 });
+  });
+});
+
+describe("insertPages", () => {
+  it("puts dropped pages before the page under the pointer", () => {
+    const list = make(3);
+    const out = insertPages(list, make(2, 9), list[1].key);
+    expect(out.map((p) => p.docId)).toEqual([1, 9, 9, 1, 1]);
+  });
+
+  it("appends when there is no page under the pointer", () => {
+    const list = make(2);
+    expect(insertPages(list, make(1, 9), null).map((p) => p.docId)).toEqual([1, 1, 9]);
+    expect(insertPages(list, make(1, 9), "gone").map((p) => p.docId)).toEqual([1, 1, 9]);
   });
 });
 

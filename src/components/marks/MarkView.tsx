@@ -3,7 +3,8 @@
 // apply for free. Shapes are SVG; text boxes are HTML so they wrap.
 import type { CSSProperties } from "react";
 import type { CropRect } from "../../model/crop";
-import { isSideways, NOTE_SIZE, rgbToHex, type LineMark, type Mark, type NoteMark } from "../../model/marks";
+import { isSideways, NOTE_SIZE, rgbToHex, type LineMark, type Mark, type NoteMark, type SignHereMark } from "../../model/marks";
+import { SIGN_HERE_FILL, SIGN_HERE_INK, SIGN_HERE_TEXT, signHereShape } from "../../model/sign-here";
 import type { Rotation } from "../../model/pages";
 import { useAssets } from "./assets-context";
 
@@ -71,6 +72,25 @@ function NoteIcon({ m }: { m: NoteMark }) {
   );
 }
 
+/** The yellow flag, drawn upright and turned back with the page. */
+function SignHereFlag({ m }: { m: SignHereMark }) {
+  const size = uprightSize(m.rect, m.turn);
+  const shape = signHereShape(size);
+  const cx = m.rect.x + m.rect.width / 2;
+  const cy = m.rect.y + m.rect.height / 2;
+  const x0 = cx - size.width / 2;
+  const y0 = cy - size.height / 2;
+  const ink = rgbToHex(SIGN_HERE_INK);
+  return (
+    <g transform={`${m.turn ? `rotate(${-m.turn} ${cx} ${cy}) ` : ""}translate(${x0} ${y0})`}>
+      <polygon points={shape.outline.map((p) => `${p.x},${p.y}`).join(" ")} fill={rgbToHex(SIGN_HERE_FILL)} stroke={ink} strokeWidth={0.75} />
+      <text x={shape.textX} y={shape.baseline} fontSize={shape.fontSize} fontWeight="bold" fontFamily={MARK_FONT} fill={ink}>
+        {SIGN_HERE_TEXT}
+      </text>
+    </g>
+  );
+}
+
 function ShapeOf({ m, url }: { m: Mark; url?: string }) {
   switch (m.kind) {
     case "whiteout":
@@ -117,6 +137,16 @@ function ShapeOf({ m, url }: { m: Mark; url?: string }) {
         />
       );
     }
+    case "signhere":
+      return <SignHereFlag m={m} />;
+    case "erase":
+      return (
+        <g stroke="#fff" strokeWidth={m.width} fill="none" strokeLinecap="round" strokeLinejoin="round">
+          {m.strokes.map((s, i) => (
+            <polyline key={i} points={(s.length === 1 ? [s[0], s[0]] : s).map((p) => `${p.x},${p.y}`).join(" ")} />
+          ))}
+        </g>
+      );
     case "text":
       return null;
   }

@@ -23,6 +23,7 @@ const allKinds: Mark[] = [
   { id: "8", kind: "highlight", rect, color: [1, 1, 0] },
   { id: "9", kind: "note", at: { x: 300, y: 300 }, text: "메모" },
   { id: "10", kind: "ink", strokes: [[{ x: 0, y: 0 }, { x: 50, y: 50 }]], color: [0, 0.5, 0], width: 3 },
+  { id: "11", kind: "signhere", rect: { x: 400, y: 600, width: 120, height: 30 } },
 ];
 
 const annotTypes = (bytes: Uint8Array) =>
@@ -36,7 +37,7 @@ function composeWith(marks: Mark[], extra: { crop?: typeof rect; flatten?: boole
 describe("writing marks on save", () => {
   it("turns each mark into a standard annotation", () => {
     expect(annotTypes(composeWith(allKinds))).toEqual([
-      "FreeText", "Stamp", "Square", "Square", "Circle", "Line", "Line", "Highlight", "Text", "Ink",
+      "FreeText", "Stamp", "Square", "Square", "Circle", "Line", "Line", "Highlight", "Text", "Ink", "Stamp",
     ]);
   });
 
@@ -70,6 +71,44 @@ describe("writing marks on save", () => {
     const doc = openPdf(makePdf(1));
     const marks: Mark[] = [{ id: "x", kind: "image", rect, asset: "gone" }];
     expect(() => composePdf([{ doc, srcIndex: 0, rotation: 0, marks }])).toThrowError(PdfOpsError);
+  });
+});
+
+describe("Sign Here flags", () => {
+  const flag: Mark = { id: "s", kind: "signhere", rect: { x: 100, y: 100, width: 120, height: 30 } };
+  /** RGB of the rendered page at a point in page space. */
+  const pixelAt = (bytes: Uint8Array, x: number, y: number) => {
+    const pix = openPdf(bytes).loadPage(0).toPixmap(mupdf.Matrix.identity, mupdf.ColorSpace.DeviceRGB, false, true);
+    const i = (Math.round(y) * pix.getWidth() + Math.round(x)) * 3;
+    return [...pix.getPixels().slice(i, i + 3)];
+  };
+
+  it("is a stamp named SignHere that says Sign Here", () => {
+    const annot = openPdf(composeWith([flag])).loadPage(0).getAnnotations()[0];
+    expect(annot.getType()).toBe("Stamp");
+    expect(annot.getObject().get("Name").asName()).toBe("SignHere");
+    expect(annot.getContents()).toBe("Sign Here");
+  });
+
+  it("is drawn yellow with its tip on the right", () => {
+    const bytes = composeWith([flag]);
+    expect(pixelAt(bytes, 105, 103)[2]).toBeLessThan(100); // yellow: little blue
+    expect(pixelAt(bytes, 218, 103)).toEqual([255, 255, 255]); // cut corner by the tip
+  });
+
+  it("reads upright on a page turned a quarter", () => {
+    const doc = openPdf(makePdf(1));
+    const turned: Mark = { id: "t", kind: "signhere", rect: { x: 100, y: 100, width: 30, height: 120 }, turn: 90 };
+    const bytes = composePdf([{ doc, srcIndex: 0, rotation: 90, marks: [turned] }]);
+    // Page point (px, py) shows at (792 - py, px), so the flag shows at 572..692 x 100..130.
+    const pixels = openPdf(bytes).loadPage(0).toPixmap(mupdf.Matrix.identity, mupdf.ColorSpace.DeviceRGB, false, true);
+    const shown = (x: number, y: number) => {
+      const i = (y * pixels.getWidth() + x) * 3;
+      return [...pixels.getPixels().slice(i, i + 3)];
+    };
+    // Page 612x792 turned: page point (px, py) shows at (792 - py, px).
+    expect(shown(575, 103)[2]).toBeLessThan(100); // left end: yellow body
+    expect(shown(689, 103)).toEqual([255, 255, 255]); // top-right corner, cut by the tip
   });
 });
 

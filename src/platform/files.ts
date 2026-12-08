@@ -8,6 +8,9 @@ import * as browser from "./browser-files";
 
 export type OpenedFile = { id: number; name: string; path: string };
 export type SaveTarget = { id: number; path: string };
+/** Where files were dropped, in CSS pixels of the window. */
+export type DropPoint = { x: number; y: number };
+type Dropped = { files: OpenedFile[]; x: number; y: number };
 
 const DROPPED_EVENT = "pdf-dropped";
 
@@ -32,9 +35,9 @@ const tauri = {
       headers: { "x-folder-id": String(folder.id), "x-file-name": encodeURIComponent(fileName) },
     }),
 
-  /** PDFs dropped onto the window (already registered on the Rust side). */
-  onPdfDropped: (handler: (files: OpenedFile[]) => void) =>
-    listen<OpenedFile[]>(DROPPED_EVENT, (event) => handler(event.payload)),
+  /** PDFs dropped onto this window (already registered on the Rust side). */
+  onPdfDropped: (handler: (files: OpenedFile[], at: DropPoint) => void) =>
+    listen<Dropped>(DROPPED_EVENT, ({ payload }) => handler(payload.files, { x: payload.x, y: payload.y })),
 
   confirmDialog: (message: string, title?: string) => ask(message, { title, kind: "warning" }),
 };

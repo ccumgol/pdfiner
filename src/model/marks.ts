@@ -55,7 +55,36 @@ export type InkMark = Common & {
   readonly width: number;
 };
 
-export type Mark = TextMark | ImageMark | WhiteoutMark | BoxMark | LineMark | HighlightMark | NoteMark | InkMark;
+/**
+ * Eraser strokes: white paint that becomes part of the page when saved
+ * (on a plain scan the picture itself is changed), not an annotation.
+ */
+export type EraseMark = Common & {
+  readonly kind: "erase";
+  readonly strokes: readonly (readonly Point[])[];
+  /** Brush width in points. */
+  readonly width: number;
+};
+
+/** A yellow "Sign Here" flag (see sign-here.ts). */
+export type SignHereMark = Common & {
+  readonly kind: "signhere";
+  readonly rect: CropRect;
+  /** Page rotation it was placed for: it reads upright when the page is turned so. */
+  readonly turn?: Rotation;
+};
+
+export type Mark =
+  | TextMark
+  | ImageMark
+  | WhiteoutMark
+  | BoxMark
+  | LineMark
+  | HighlightMark
+  | NoteMark
+  | InkMark
+  | EraseMark
+  | SignHereMark;
 export type MarkKind = Mark["kind"];
 
 /** Size of a sticky note's icon on the page, in points. */
@@ -94,6 +123,11 @@ export function markBounds(m: Mark): CropRect {
       return { x: m.at.x, y: m.at.y, width: NOTE_SIZE, height: NOTE_SIZE };
     case "ink":
       return boundsOf(m.strokes.flat());
+    case "erase": {
+      const b = boundsOf(m.strokes.flat());
+      const r = m.width / 2;
+      return { x: b.x - r, y: b.y - r, width: b.width + m.width, height: b.height + m.width };
+    }
     default:
       return m.rect;
   }
@@ -111,6 +145,7 @@ export function moveMark(m: Mark, dx: number, dy: number): Mark {
     case "note":
       return { ...m, at: shiftPoint(m.at, dx, dy) };
     case "ink":
+    case "erase":
       return { ...m, strokes: m.strokes.map((s) => s.map((p) => shiftPoint(p, dx, dy))) };
     default:
       return { ...m, rect: shiftRect(m.rect, dx, dy) };
@@ -134,6 +169,13 @@ export function resizeMark(m: Mark, to: CropRect): Mark {
       return { ...m, at: { x: to.x, y: to.y } };
     case "ink":
       return { ...m, strokes: m.strokes.map((s) => s.map((p) => remap(p, from, to))) };
+    case "erase": {
+      // Stretch the strokes' own box (bounds include half the brush).
+      const own = boundsOf(m.strokes.flat());
+      const r = m.width / 2;
+      const inner = { x: to.x + r, y: to.y + r, width: Math.max(0, to.width - m.width), height: Math.max(0, to.height - m.width) };
+      return { ...m, strokes: m.strokes.map((s) => s.map((p) => remap(p, own, inner))) };
+    }
     default:
       return { ...m, rect: to };
   }

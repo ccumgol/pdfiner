@@ -14,12 +14,13 @@ import {
   type DrawTool,
 } from "../../model/mark-draft";
 import { markBounds, moveMark, newMarkId, resizeMark, type Mark, type Point } from "../../model/marks";
+import { newSignHereMark } from "../../model/sign-here";
 import type { AnnotateState } from "../../state/useAnnotate";
 import { MarkShape } from "./MarkView";
 import { TextEditor } from "./TextEditor";
 
 const HANDLE_PX = 10;
-const DRAW_TOOLS: readonly string[] = ["whiteout", "rect", "ellipse", "line", "arrow", "highlight", "ink"];
+const DRAW_TOOLS: readonly string[] = ["whiteout", "rect", "ellipse", "line", "arrow", "highlight", "ink", "erase"];
 
 type Drag =
   | { kind: "draw"; tool: DrawTool; from: Point; path: Point[] }
@@ -79,6 +80,7 @@ export function MarkCanvas({ st, size, scale, toPage }: Props) {
     if (st.tool === "text" || st.tool === "note") e.preventDefault();
     if (st.tool === "text") return st.startEditing(newTextMark(newMarkId(), p, st.style, st.page.crop ?? { x: 0, y: 0, ...size }, st.page.rotation), true);
     if (st.tool === "note") return st.startEditing(newNoteMark(newMarkId(), p), true);
+    if (st.tool === "signhere") return st.add(newSignHereMark(newMarkId(), p, st.page.crop ?? { x: 0, y: 0, ...size }, st.page.rotation));
     drag.current = startDrag(st, p, handle);
     if (drag.current) e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -87,7 +89,7 @@ export function MarkCanvas({ st, size, scale, toPage }: Props) {
     const d = drag.current;
     if (!d) return;
     const p = point(e);
-    if (d.kind === "draw" && d.tool === "ink") d.path.push(p);
+    if (d.kind === "draw" && (d.tool === "ink" || d.tool === "erase")) d.path.push(p);
     setDraft(dragResult(d, p, st, draftId.current));
   };
 

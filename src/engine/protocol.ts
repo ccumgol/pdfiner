@@ -1,5 +1,6 @@
 // Message contract between the UI thread and the PDF worker.
 import type { Mark } from "../model/marks";
+import type { OcrLine } from "../model/ocr";
 import type { FieldInfo, FieldValues } from "./form-ops";
 import type { PageInfo, PageRect, RenderedPage, Rotation } from "./pdf-ops";
 
@@ -16,6 +17,8 @@ export type ComposeRef = {
   marks?: readonly Mark[];
   /** Form values set by the user, by field name. */
   fields?: FieldValues;
+  /** Recognized text in the unrotated page space. */
+  ocr?: readonly OcrLine[];
 };
 
 /** What opening a file tells the UI besides its pages. */
@@ -40,6 +43,14 @@ export type EngineMethods = {
   detectContent: { params: { docId: DocId; index: number; skew?: number }; result: { rect: PageRect | null } };
   /** Deskew correction (degrees, clockwise) for one page shown turned by `rotation`, or null when unsure. */
   detectSkew: { params: { docId: DocId; index: number; rotation?: Rotation }; result: { degrees: number | null } };
+  /**
+   * A picture of one page for OCR, or `hasText` when the page already has
+   * text. `box` is the page area the picture covers (page space).
+   */
+  ocrPicture: {
+    params: { docId: DocId; index: number; dpi: number; skew?: number };
+    result: { hasText: true } | { hasText: false; png: Uint8Array; box: [number, number, number, number] };
+  };
   /** Builds one PDF per group, from pages of any open documents. */
   /** One page per scanned image (JPEG or PNG), sized by the scan's DPI. */
   imagesToPdf: { params: { images: Uint8Array[]; dpi: number }; result: { bytes: Uint8Array } };

@@ -5,7 +5,11 @@ import type { Workspace } from "../state/useWorkspace";
 type Props = {
   ws: Workspace;
   busy: boolean;
+  /** Opens PDFs into this window (adds them when it has a document). */
   onOpen: () => void;
+  /** Opens PDFs in a new window; absent where there is one window (browser). */
+  onOpenNew?: () => void;
+  onNewWindow?: () => void;
   onSave: () => void;
   onOverwrite: () => void;
   onExport: () => void;
@@ -14,6 +18,9 @@ type Props = {
   onWizard: () => void;
   onAnnotate: () => void;
   onProtect: () => void;
+  /** Starts text recognition; absent where there is no OCR engine (browser). */
+  onOcr?: () => void;
+  ocrBusy: boolean;
   /** Opens the AI assistant settings; absent where there is no connection (browser). */
   onMcp?: () => void;
   mcpOn: boolean;
@@ -21,7 +28,7 @@ type Props = {
   cropping: boolean;
 };
 
-export function Toolbar({ ws, busy, onOpen, onSave, onOverwrite, onExport, onSplit, onCrop, onWizard, onAnnotate, onProtect, onMcp, mcpOn, cropping }: Props) {
+export function Toolbar({ ws, busy, onOpen, onOpenNew, onNewWindow, onSave, onOverwrite, onExport, onSplit, onCrop, onWizard, onAnnotate, onProtect, onOcr, ocrBusy, onMcp, mcpOn, cropping }: Props) {
   const t = useMessages();
   const hasPages = ws.pages.length > 0;
   const hasSelection = ws.selection.keys.size > 0;
@@ -29,7 +36,11 @@ export function Toolbar({ ws, busy, onOpen, onSave, onOverwrite, onExport, onSpl
   return (
     <header className="toolbar">
       <strong className="brand">{t.appName}</strong>
-      <button onClick={onOpen} disabled={busy}>{hasPages ? t.addFiles : t.open}</button>
+      {onNewWindow && <button onClick={onNewWindow} title="⌘/Ctrl+N">{t.newWindow}</button>}
+      {(!hasPages || onOpenNew) && (
+        <button onClick={hasPages ? onOpenNew : onOpen} disabled={busy}>{t.open}</button>
+      )}
+      {hasPages && <button onClick={onOpen} disabled={busy}>{t.addFiles}</button>}
       <button onClick={onSave} disabled={!hasPages || busy}>{t.saveAsNew}</button>
       <button onClick={onOverwrite} disabled={!hasPages || busy}>{t.overwrite}</button>
       <button onClick={onProtect} disabled={!hasPages || busy} className={locked ? "active" : ""} aria-pressed={locked}>
@@ -45,6 +56,11 @@ export function Toolbar({ ws, busy, onOpen, onSave, onOverwrite, onExport, onSpl
       <button onClick={onSplit} disabled={!hasPages || busy}>{t.split}</button>
       <button onClick={onCrop} disabled={!hasPages || cropping}>{t.crop}</button>
       <button onClick={onAnnotate} disabled={!hasPages || cropping}>{t.annotate}</button>
+      {onOcr && (
+        <button onClick={onOcr} disabled={!hasPages || cropping || busy || ocrBusy} title={t.ocrHint}>
+          {t.ocrButton}
+        </button>
+      )}
       <button onClick={onWizard} disabled={cropping}>{t.wizard}</button>
       <span className="spacer" />
       {onMcp && (

@@ -105,6 +105,21 @@ fn register_opened(reg: &mut Registry, paths: impl IntoIterator<Item = PathBuf>)
 }
 
 /// Registers a PDF made from a scan (kept in the temporary scan folder).
+/// Files already opened (registered) under `ids`, unknown ids skipped.
+pub fn opened_files(registry: &FileRegistry, ids: &[u32]) -> Result<Vec<OpenedFile>, String> {
+    let reg = lock(registry)?;
+    Ok(ids
+        .iter()
+        .filter_map(|id| {
+            reg.opened.get(id).map(|path| OpenedFile {
+                id: *id,
+                name: display_name(path),
+                path: path.to_string_lossy().into_owned(),
+            })
+        })
+        .collect())
+}
+
 pub fn register_scanned(registry: &FileRegistry, path: PathBuf) -> Result<OpenedFile, String> {
     let mut reg = lock(registry)?;
     let file = register_opened(&mut reg, [path])
@@ -134,19 +149,32 @@ pub fn register_checked_target(registry: &FileRegistry, path: PathBuf) -> Result
 
 const SCAN_FALLBACK_NAME: &str = "scan.pdf";
 
-/// The file name the web side suggests for a scan (header `x-file-name`,
-/// URI-encoded), or a plain default when it is missing or unsafe.
-pub fn scan_file_name(request: &Request<'_>) -> String {
+/// The file name the web side suggests (header `x-file-name`, URI-encoded),
+/// or `fallback` when it is missing or unsafe.
+pub fn requested_file_name(request: &Request<'_>, fallback: &str) -> String {
     header(request, "x-file-name")
         .ok()
         .and_then(percent_decode)
         .and_then(|n| sanitize_file_name(&n))
-        .unwrap_or_else(|| SCAN_FALLBACK_NAME.to_string())
+        .unwrap_or_else(|| fallback.to_string())
 }
 
-/// Called from the window's drag-and-drop event: registers dropped PDFs
-/// (files the user chose by dropping them) and tells the web side.
-pub fn handle_drop(app: &AppHandle, paths: &[PathBuf]) {
+/// The file name the web side suggests for a scan, or a plain default.
+pub fn scan_file_name(request: &Request<'_>) -> String {
+    requested_file_name(request, SCAN_FALLBACK_NAME)
+}
+
+/// Dropped PDFs and where they landed (CSS pixels in the window).
+#[derive(Serialize, Clone)]
+pub struct Dropped {
+    files: Vec<OpenedFile>,
+    x: f64,
+    y: f64,
+}
+
+/// Called from a window's drag-and-drop event: registers dropped PDFs
+/// (files the user chose by dropping them) and tells that window.
+pub fn handle_drop(app: &AppHandle, label: &str, paths: &[PathBuf], at: (f64, f64)) {
     let pdfs: Vec<PathBuf> = paths.iter().filter(|p| is_pdf_path(p)).cloned().collect();
     if pdfs.is_empty() {
         return;
@@ -159,7 +187,8 @@ pub fn handle_drop(app: &AppHandle, paths: &[PathBuf]) {
             return;
         }
     };
-    if let Err(e) = app.emit(DROPPED_EVENT, opened) {
+    let dropped = Dropped { files: opened, x: at.0, y: at.1 };
+    if let Err(e) = app.emit_to(label, DROPPED_EVENT, dropped) {
         eprintln!("cannot send drop event: {e}");
     }
 }

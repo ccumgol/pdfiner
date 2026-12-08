@@ -8,9 +8,10 @@ import type { AnnotateState } from "../../state/useAnnotate";
 
 const TOOLS: readonly MarkTool[] = [
   "form",
-  "select", "text", "image", "signature", "whiteout", "highlight", "rect", "ellipse", "line", "arrow", "ink", "note",
+  "select", "text", "image", "signature", "stamp", "signhere", "whiteout", "erase", "highlight", "rect", "ellipse", "line", "arrow", "ink", "note",
 ];
 const WIDTHS = [1, 2, 3, 5, 8];
+const ERASER_WIDTHS = [4, 8, 12, 20, 32, 48];
 const FONT_SIZES = [8, 10, 12, 14, 18, 24, 32, 48];
 
 /**
@@ -36,24 +37,27 @@ function ColorField({ value, onPick }: { value: string; onPick: (hex: string) =>
 
 type Props = {
   st: AnnotateState;
-  /** Picture and signature tools open a chooser instead of drawing. */
+  /** Picture, signature and stamp tools open a chooser instead of drawing. */
   onPicture: () => void;
   onSignature: () => void;
+  onStamp: () => void;
   /** The page's document has form fields (shows the form tool). */
   hasForm: boolean;
 };
 
-export function AnnotateBar({ st, onPicture, onSignature, hasForm }: Props) {
+export function AnnotateBar({ st, onPicture, onSignature, onStamp, hasForm }: Props) {
   const t = useMessages();
   const pick = (tool: MarkTool) => {
     if (tool === "image") onPicture();
     else if (tool === "signature") onSignature();
+    else if (tool === "stamp") onStamp();
     else st.setTool(tool);
   };
   const kind = st.selected?.kind;
   const usesColor = colorGroup(st.tool) !== null || (kind !== undefined && colorGroup(kind) !== null);
   const usesText = st.tool === "text" || kind === "text";
   const usesWidth = ["rect", "ellipse", "line", "arrow", "ink"].some((k) => st.tool === k || kind === k);
+  const usesEraser = st.tool === "erase" || kind === "erase";
   const usesFill = ["rect", "ellipse"].some((k) => st.tool === k || kind === k);
 
   return (
@@ -75,6 +79,14 @@ export function AnnotateBar({ st, onPicture, onSignature, hasForm }: Props) {
           {t.markWidth}
           <select value={st.style.width} onChange={(e) => st.setStyle({ width: Number(e.target.value) })}>
             {WIDTHS.map((w) => <option key={w} value={w}>{w} pt</option>)}
+          </select>
+        </label>
+      )}
+      {usesEraser && (
+        <label className="annotate-field">
+          {t.markEraserWidth}
+          <select value={st.style.eraserWidth} onChange={(e) => st.setStyle({ eraserWidth: Number(e.target.value) })}>
+            {ERASER_WIDTHS.map((w) => <option key={w} value={w}>{w} pt</option>)}
           </select>
         </label>
       )}

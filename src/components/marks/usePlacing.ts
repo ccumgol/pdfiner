@@ -1,10 +1,11 @@
-// Places pictures and signatures on the annotate screen's page: centred,
+// Places pictures, signatures and stamps on the annotate screen's page: centred,
 // sized to a share of the page, upright as the page is shown, and selected.
 import { useRef, useState } from "react";
 import type { Messages } from "../../i18n/messages";
 import { fitCentered, isSideways, newMarkId } from "../../model/marks";
 import type { CropRect } from "../../model/crop";
 import { inkMarkFor, loadSignatures, storeSignatures, withSignature, type Signature } from "../../model/signatures";
+import type { Stamp } from "../../model/stamps";
 import type { AnnotateState } from "../../state/useAnnotate";
 import type { Workspace } from "../../state/useWorkspace";
 import { readPicture, type Picture } from "./read-picture";
@@ -12,6 +13,7 @@ import { readPicture, type Picture } from "./read-picture";
 /** New pictures take at most this share of the page; signatures less. */
 const PICTURE_SHARE = 0.5;
 const SIGNATURE_SHARE = 0.3;
+const STAMP_SHARE = 0.25;
 
 type Size = { width: number; height: number };
 
@@ -19,6 +21,7 @@ export function usePlacing(ws: Workspace, st: AnnotateState, area: CropRect, t: 
   const fileRef = useRef<HTMLInputElement>(null);
   const pictureFor = useRef<"image" | "signature">("image");
   const [signing, setSigning] = useState(false);
+  const [stamping, setStamping] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { rotation } = st.page;
 
@@ -50,6 +53,16 @@ export function usePlacing(ws: Workspace, st: AnnotateState, area: CropRect, t: 
     st.select(mark.id);
   };
 
+  const placeStamp = (stamp: Stamp) => {
+    setStamping(false);
+    void readPicture(stamp.dataUrl)
+      .then((pic) => {
+        placePicture(pic, STAMP_SHARE);
+        setError(null);
+      })
+      .catch((e: unknown) => setError(t.pictureError(e instanceof Error ? e.message : String(e))));
+  };
+
   /** A picture chosen in the file dialog, as a picture or a new signature. */
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -75,5 +88,5 @@ export function usePlacing(ws: Workspace, st: AnnotateState, area: CropRect, t: 
     fileRef.current?.click();
   };
 
-  return { fileRef, signing, setSigning, error, placeSignature, onFile, choosePicture };
+  return { fileRef, signing, setSigning, stamping, setStamping, error, placeSignature, placeStamp, onFile, choosePicture };
 }

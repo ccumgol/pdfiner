@@ -1,9 +1,12 @@
 // Pure PDF operations on top of mupdf. No DOM or worker code here, so the
 // same functions run inside the Web Worker and in Vitest (Node).
 import * as mupdf from "mupdf";
+import type { OcrLine } from "../model/ocr";
+import { writeTextLayer } from "./text-layer";
 import { findContentBounds } from "./content-bounds";
 import { renderGray, skewPageContent } from "./deskew-ops";
-import { copyAnnotations, detachPages, readLinks, writeLinks, type PendingLink } from "./annots-ops";
+import { copyAnnotations, detachPages, hasAnnotations, readLinks, writeLinks, type PendingLink } from "./annots-ops";
+import { isErase, paintErased } from "./erase-ops";
 import { fillFields, finishForm, type FieldValues } from "./form-ops";
 import { writeMarks, type AssetBytes } from "./marks-ops";
 import type { Mark } from "../model/marks";
@@ -189,6 +192,8 @@ export type ComposePage = {
   marks?: readonly Mark[];
   /** Form values set by the user, by field name. */
   fields?: FieldValues;
+  /** Recognized text, in the unrotated page space; saved as invisible text. */
+  ocr?: readonly OcrLine[];
 };
 
 /**
@@ -236,7 +241,7 @@ type Shared = {
   options: ComposeOptions;
 };
 
-function addPage(s: Shared, { doc, srcIndex, rotation, crop, skew, marks }: ComposePage, i: number): void {
+function addPage(s: Shared, { doc, srcIndex, rotation, crop, skew, marks, ocr }: ComposePage, i: number): void {
   assertPage(doc, srcIndex);
   if (!isRotation(rotation)) {
     throw new PdfOpsError("bad-rotation", `Rotation must be 0, 90, 180 or 270`);
@@ -245,11 +250,16 @@ function addPage(s: Shared, { doc, srcIndex, rotation, crop, skew, marks }: Comp
   const map = s.maps.get(doc) ?? out.newGraftMap();
   s.maps.set(doc, map);
   map.graftPage(-1, doc, srcIndex);
-  copyAnnotations(out, map, doc, srcIndex, i, s.used);
-  s.links.push(...readLinks(doc, srcIndex, i));
   // Order matters: deskew and crop work in the unrotated page space.
   if (skew) skewPageContent(out, i, skew);
-  if (skew && options.resaveImages) resaveScanPage(out, i); // same page space afterwards
+  const erased = marks?.filter(isErase) ?? [];
+  paintErased(out, i, erased);
+  // Re-saving keeps the page space; pages with annotations are left as they are.
+  const resave = erased.length > 0 || (skew && options.resaveImages);
+  if (resave && !hasAnnotations(doc, srcIndex)) resaveScanPage(out, i);
+  if (ocr) writeTextLayer(out, i, ocr);
+  copyAnnotations(out, map, doc, srcIndex, i, s.used);
+  s.links.push(...readLinks(doc, srcIndex, i));
   // Marks go in before the crop changes the page boxes, so their rects
   // stay in the source page space they were drawn in.
   if (marks) writeMarks(out, i, marks, options.assets ?? {}, options.flatten);

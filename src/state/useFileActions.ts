@@ -18,6 +18,7 @@ import {
   type OpenedFile,
   type SaveTarget,
 } from "../platform/files";
+import { hasWindows, newWindow } from "../platform/windows";
 import type { Workspace } from "./useWorkspace";
 
 export type Status =
@@ -39,6 +40,7 @@ const toRef = (p: PageRef): ComposeRef => ({
   skew: p.skew,
   marks: p.marks,
   fields: p.fields,
+  ocr: p.ocr,
 });
 
 /** Bytes of the pictures the pages' marks use, by asset id. */
@@ -63,10 +65,11 @@ export function useFileActions(ws: Workspace, t: Messages) {
    * unless marks are baked anyway, saving one asks whether to bake.
    */
   const compose = useCallback(
-    async (groups: readonly PageRef[][]) => {
+    async (groups: readonly PageRef[][], quiet = false) => {
       const all = groups.flat();
-      const flatten =
-        ws.flattenMarks || (hasWhiteout(all) && (await confirmDialog(t.whiteoutWarning, t.whiteoutWarningTitle)));
+      // Without asking (dragging pages out), whiteouts are baked to be safe.
+      const bake = () => quiet || confirmDialog(t.whiteoutWarning, t.whiteoutWarningTitle);
+      const flatten = ws.flattenMarks || (hasWhiteout(all) && (await bake()));
       const { files } = await ws.engine().call("compose", {
         groups: groups.map((g) => g.map(toRef)),
         resaveImages: ws.resaveImages,
@@ -89,10 +92,10 @@ export function useFileActions(ws: Workspace, t: Messages) {
   }, []);
 
   const add = useCallback(
-    (files: OpenedFile[]) =>
+    (files: OpenedFile[], beforeKey: string | null = null) =>
       run("open", async () => {
         if (files.length === 0) return null;
-        const { xfa, skipped } = await ws.addFiles(files);
+        const { xfa, skipped } = await ws.addFiles(files, beforeKey);
         const notes = [
           ...(xfa.length > 0 ? [t.xfaNotice(xfa.join(", "))] : []),
           ...(skipped.length > 0 ? [t.skippedProtected(skipped.join(", "))] : []),
@@ -109,6 +112,27 @@ export function useFileActions(ws: Workspace, t: Messages) {
       setStatus({ kind: "error", action: "open", message: messageOf(err) });
     }
   }, [add]);
+
+  /** Shows an error from window and drag actions in the status line. */
+  const reportError = useCallback((err: unknown) => {
+    setStatus({ kind: "error", action: "open", message: messageOf(err) });
+  }, []);
+
+  /** Opens chosen files in a new window (this one already has a document). */
+  const openInNewWindow = useCallback(async () => {
+    try {
+      const files = await openPdfDialog();
+      if (files.length > 0) await newWindow(files.map((f) => f.id));
+    } catch (err) {
+      setStatus({ kind: "error", action: "open", message: messageOf(err) });
+    }
+  }, []);
+
+  /** One PDF of `pages` without any question (for dragging pages out). */
+  const composeQuiet = useCallback(
+    async (pages: readonly PageRef[]) => (await compose([[...pages]], true))[0],
+    [compose],
+  );
 
   const writeOne = useCallback(
     (pages: PageRef[], getTarget: (sourceId: number) => Promise<SaveTarget | null>) =>
@@ -164,6 +188,10 @@ export function useFileActions(ws: Workspace, t: Messages) {
   return {
     status,
     openDialog,
+    /** Absent where there is only one window (browser). */
+    openInNewWindow: hasWindows ? openInNewWindow : undefined,
+    composeQuiet,
+    reportError,
     add,
     saveAsNew: () => writeOne(ws.pages, pickSaveTarget),
     overwrite: () => writeOne(ws.pages, overwriteTarget),
