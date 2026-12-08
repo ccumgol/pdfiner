@@ -9,13 +9,12 @@ type WorkerScope = {
 };
 const scope = self as unknown as WorkerScope;
 
+/** Byte arrays in results are copies out of WASM memory, so they can be transferred. */
 function transferablesOf(result: unknown): Transferable[] {
-  if (result && typeof result === "object") {
-    const r = result as { bytes?: Uint8Array; png?: Uint8Array };
-    const buf = r.bytes ?? r.png;
-    if (buf) return [buf.buffer as ArrayBuffer];
-  }
-  return [];
+  if (!result || typeof result !== "object") return [];
+  const r = result as { png?: Uint8Array; files?: Uint8Array[] };
+  const arrays = [...(r.png ? [r.png] : []), ...(r.files ?? [])];
+  return arrays.map((a) => a.buffer as ArrayBuffer);
 }
 
 scope.onmessage = (event) => {

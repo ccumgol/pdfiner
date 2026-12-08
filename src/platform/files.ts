@@ -1,26 +1,54 @@
-// Thin wrappers over the Rust file commands (src-tauri/src/files.rs).
-import { invoke } from "@tauri-apps/api/core";
+// File access for the UI. In the app this calls the Rust commands
+// (src-tauri/src/files.rs); in a plain browser it falls back to
+// browser-files.ts so the UI can be developed and tested there.
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { ask } from "@tauri-apps/plugin-dialog";
+import * as browser from "./browser-files";
 
 export type OpenedFile = { id: number; name: string; path: string };
 export type SaveTarget = { id: number; path: string };
 
-export function openPdfDialog(): Promise<OpenedFile[]> {
-  return invoke<OpenedFile[]>("open_pdf_dialog");
-}
+const DROPPED_EVENT = "pdf-dropped";
 
-export async function readOpened(id: number): Promise<Uint8Array> {
-  const buf = await invoke<ArrayBuffer>("read_opened", { id });
-  return new Uint8Array(buf);
-}
+const tauri = {
+  openPdfDialog: () => invoke<OpenedFile[]>("open_pdf_dialog"),
 
-export function pickSaveTarget(sourceId: number): Promise<SaveTarget | null> {
-  return invoke<SaveTarget | null>("pick_save_target", { sourceId });
-}
+  readOpened: async (id: number): Promise<Uint8Array> =>
+    new Uint8Array(await invoke<ArrayBuffer>("read_opened", { id })),
 
-export function overwriteTarget(sourceId: number): Promise<SaveTarget> {
-  return invoke<SaveTarget>("overwrite_target", { sourceId });
-}
+  pickSaveTarget: (sourceId: number) => invoke<SaveTarget | null>("pick_save_target", { sourceId }),
 
-export function writePdf(target: SaveTarget, bytes: Uint8Array): Promise<void> {
-  return invoke("write_pdf", bytes, { headers: { "x-target-id": String(target.id) } });
-}
+  overwriteTarget: (sourceId: number) => invoke<SaveTarget | null>("overwrite_target", { sourceId }),
+
+  writePdf: (target: SaveTarget, bytes: Uint8Array) =>
+    invoke<void>("write_pdf", bytes, { headers: { "x-target-id": String(target.id) } }),
+
+  pickOutputFolder: (sourceId: number) => invoke<SaveTarget | null>("pick_output_folder", { sourceId }),
+
+  /** Writes a split file into the folder; never overwrites. Returns the final path. */
+  writePdfInFolder: (folder: SaveTarget, fileName: string, bytes: Uint8Array) =>
+    invoke<string>("write_pdf_in_folder", bytes, {
+      headers: { "x-folder-id": String(folder.id), "x-file-name": encodeURIComponent(fileName) },
+    }),
+
+  /** PDFs dropped onto the window (already registered on the Rust side). */
+  onPdfDropped: (handler: (files: OpenedFile[]) => void) =>
+    listen<OpenedFile[]>(DROPPED_EVENT, (event) => handler(event.payload)),
+
+  confirmDialog: (message: string, title?: string) => ask(message, { title, kind: "warning" }),
+};
+
+const impl: typeof tauri = isTauri() ? tauri : browser;
+
+export const {
+  openPdfDialog,
+  readOpened,
+  pickSaveTarget,
+  overwriteTarget,
+  writePdf,
+  pickOutputFolder,
+  writePdfInFolder,
+  onPdfDropped,
+  confirmDialog,
+} = impl;

@@ -1,7 +1,7 @@
 // Request handlers for the PDF worker. Kept apart from worker.ts so tests can
 // call them directly without a real Worker.
 import type * as mupdf from "mupdf";
-import { getPageInfos, openPdf, PdfOpsError, renderPage, savePdf } from "./pdf-ops";
+import { composePdf, getPageInfos, openPdf, PdfOpsError, renderPage } from "./pdf-ops";
 import type { DocId, EngineMethods, MethodName } from "./protocol";
 
 export class EngineState {
@@ -42,11 +42,14 @@ export const handlers: Handlers = {
     state.remove(docId);
     return null;
   },
-  render(state, { docId, index, scale }) {
-    return renderPage(state.get(docId), index, scale);
+  render(state, { docId, index, scale, rotation = 0 }) {
+    return renderPage(state.get(docId), index, scale, rotation);
   },
-  save(state, { docId }) {
-    return { bytes: savePdf(state.get(docId)) };
+  compose(state, { groups }) {
+    const files = groups.map((group) =>
+      composePdf(group.map((ref) => ({ doc: state.get(ref.docId), srcIndex: ref.srcIndex, rotation: ref.rotation }))),
+    );
+    return { files };
   },
 };
 

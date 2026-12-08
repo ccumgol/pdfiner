@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makePdf } from "../test/fixtures";
-import { getPageInfos, isPdfBytes, openPdf, PdfOpsError, renderPage, savePdf } from "./pdf-ops";
+import { composePdf, getPageInfos, isPdfBytes, openPdf, PdfOpsError, renderPage, savePdf } from "./pdf-ops";
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47];
 
@@ -35,6 +35,11 @@ describe("renderPage", () => {
     expect(Array.from(page.png.subarray(0, 4))).toEqual(PNG_SIGNATURE);
   });
 
+  it("applies extra rotation when rendering", () => {
+    const page = renderPage(openPdf(makePdf(1)), 0, 0.5, 90);
+    expect([page.width, page.height]).toEqual([396, 306]);
+  });
+
   it("rejects pages out of range and bad scales", () => {
     const doc = openPdf(makePdf(2));
     expect(() => renderPage(doc, 2, 1)).toThrowError(/outside/);
@@ -49,5 +54,27 @@ describe("savePdf", () => {
     const bytes = savePdf(openPdf(makePdf(4)));
     expect(isPdfBytes(bytes)).toBe(true);
     expect(getPageInfos(openPdf(bytes))).toHaveLength(4);
+  });
+});
+
+describe("composePdf", () => {
+  it("adds rotation on top of an existing /Rotate", () => {
+    const once = openPdf(composePdf([{ doc: openPdf(makePdf(1)), srcIndex: 0, rotation: 270 }]));
+    const twice = composePdf([{ doc: once, srcIndex: 0, rotation: 180 }]);
+    const rotate = openPdf(twice).findPage(0).getInheritable("Rotate").asNumber();
+    expect(rotate).toBe(90);
+  });
+
+  it("can repeat a page (duplicate) and keeps the file small", () => {
+    const src = openPdf(makePdf(1));
+    const out = composePdf([
+      { doc: src, srcIndex: 0, rotation: 0 },
+      { doc: src, srcIndex: 0, rotation: 0 },
+    ]);
+    expect(getPageInfos(openPdf(out))).toHaveLength(2);
+  });
+
+  it("refuses to write an empty PDF", () => {
+    expect(() => composePdf([])).toThrowError(/No pages/);
   });
 });

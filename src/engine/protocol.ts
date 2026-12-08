@@ -1,13 +1,19 @@
 // Message contract between the UI thread and the PDF worker.
-import type { PageInfo, RenderedPage } from "./pdf-ops";
+import type { PageInfo, RenderedPage, Rotation } from "./pdf-ops";
 
 export type DocId = number;
+
+export type ComposeRef = { docId: DocId; srcIndex: number; rotation: Rotation };
 
 export type EngineMethods = {
   open: { params: { bytes: Uint8Array }; result: { docId: DocId; pages: PageInfo[] } };
   close: { params: { docId: DocId }; result: null };
-  render: { params: { docId: DocId; index: number; scale: number }; result: RenderedPage };
-  save: { params: { docId: DocId }; result: { bytes: Uint8Array } };
+  render: {
+    params: { docId: DocId; index: number; scale: number; rotation?: Rotation };
+    result: RenderedPage;
+  };
+  /** Builds one PDF per group, from pages of any open documents. */
+  compose: { params: { groups: ComposeRef[][] }; result: { files: Uint8Array[] } };
 };
 
 export type MethodName = keyof EngineMethods;

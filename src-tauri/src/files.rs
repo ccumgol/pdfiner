@@ -11,12 +11,15 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use tauri::ipc::{InvokeBody, Request, Response};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 const PDF_MAGIC: &[u8] = b"%PDF-";
 const HEADER_SEARCH_LIMIT: usize = 1024;
 const EDITED_SUFFIX: &str = "_edited";
+const MAX_FILE_NAME_CHARS: usize = 200;
+const MAX_NAME_ATTEMPTS: u32 = 1000;
+pub const DROPPED_EVENT: &str = "pdf-dropped";
 
 #[derive(Default)]
 pub struct FileRegistry {
@@ -28,6 +31,7 @@ struct Registry {
     next_id: u32,
     opened: HashMap<u32, PathBuf>,
     save_targets: HashMap<u32, PathBuf>,
+    folders: HashMap<u32, PathBuf>,
 }
 
 impl Registry {
@@ -37,7 +41,7 @@ impl Registry {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedFile {
     id: u32,
@@ -45,7 +49,7 @@ pub struct OpenedFile {
     path: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveTarget {
     id: u32,
@@ -76,6 +80,47 @@ fn display_name(path: &Path) -> String {
         .unwrap_or_default()
 }
 
+fn is_pdf_path(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
+}
+
+fn register_opened(reg: &mut Registry, paths: impl IntoIterator<Item = PathBuf>) -> Vec<OpenedFile> {
+    paths
+        .into_iter()
+        .map(|path| {
+            let id = reg.next();
+            let file = OpenedFile {
+                id,
+                name: display_name(&path),
+                path: path.to_string_lossy().into_owned(),
+            };
+            reg.opened.insert(id, path);
+            file
+        })
+        .collect()
+}
+
+/// Called from the window's drag-and-drop event: registers dropped PDFs
+/// (files the user chose by dropping them) and tells the web side.
+pub fn handle_drop(app: &AppHandle, paths: &[PathBuf]) {
+    let pdfs: Vec<PathBuf> = paths.iter().filter(|p| is_pdf_path(p)).cloned().collect();
+    if pdfs.is_empty() {
+        return;
+    }
+    let registry = app.state::<FileRegistry>();
+    let opened = match lock(&registry) {
+        Ok(mut reg) => register_opened(&mut reg, pdfs),
+        Err(e) => {
+            eprintln!("drop ignored: {e}");
+            return;
+        }
+    };
+    if let Err(e) = app.emit(DROPPED_EVENT, opened) {
+        eprintln!("cannot send drop event: {e}");
+    }
+}
+
 /// Shows the native open dialog (multiple PDFs) and registers the choices.
 #[tauri::command]
 pub async fn open_pdf_dialog(
@@ -90,19 +135,12 @@ pub async fn open_pdf_dialog(
     let Some(picked) = picked else {
         return Ok(Vec::new());
     };
+    let paths = picked
+        .into_iter()
+        .map(|f| f.into_path().map_err(|e| format!("invalid path: {e}")))
+        .collect::<Result<Vec<_>, _>>()?;
     let mut reg = lock(&registry)?;
-    let mut opened = Vec::with_capacity(picked.len());
-    for file in picked {
-        let path = file.into_path().map_err(|e| format!("invalid path: {e}"))?;
-        let id = reg.next();
-        opened.push(OpenedFile {
-            id,
-            name: display_name(&path),
-            path: path.to_string_lossy().into_owned(),
-        });
-        reg.opened.insert(id, path);
-    }
-    Ok(opened)
+    Ok(register_opened(&mut reg, paths))
 }
 
 /// Returns the bytes of a file chosen earlier, as a raw binary response.
@@ -170,33 +208,139 @@ pub fn overwrite_target(source_id: u32, registry: State<'_, FileRegistry>) -> Re
     })
 }
 
-/// Writes raw PDF bytes (request body) to a save target (header `x-target-id`).
-/// A target can be used once.
+/// Shows a folder picker for split output, starting next to the source file.
 #[tauri::command]
-pub fn write_pdf(request: Request<'_>, registry: State<'_, FileRegistry>) -> Result<(), String> {
-    let target_id: u32 = request
+pub async fn pick_output_folder(
+    source_id: u32,
+    app: AppHandle,
+    registry: State<'_, FileRegistry>,
+) -> Result<Option<SaveTarget>, String> {
+    let source = lock(&registry)?.opened.get(&source_id).cloned();
+    let mut dialog = app.dialog().file();
+    if let Some(dir) = source.as_deref().and_then(Path::parent) {
+        dialog = dialog.set_directory(dir);
+    }
+    let Some(chosen) = dialog.blocking_pick_folder() else {
+        return Ok(None);
+    };
+    let path = chosen.into_path().map_err(|e| format!("invalid path: {e}"))?;
+    let mut reg = lock(&registry)?;
+    let id = reg.next();
+    reg.folders.insert(id, path.clone());
+    Ok(Some(SaveTarget {
+        id,
+        path: path.to_string_lossy().into_owned(),
+    }))
+}
+
+/// Accepts only a plain file name ending in .pdf: no folders, no "..", no control chars.
+pub fn sanitize_file_name(name: &str) -> Option<String> {
+    let name = name.trim();
+    let forbidden = |c: char| c.is_control() || matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|');
+    if name.is_empty()
+        || name.chars().count() > MAX_FILE_NAME_CHARS
+        || name.starts_with('.')
+        || name.chars().any(forbidden)
+        || !name.to_lowercase().ends_with(".pdf")
+    {
+        return None;
+    }
+    Some(name.to_string())
+}
+
+/// `dir/name.pdf`, or `dir/name (2).pdf` etc. if taken. Never overwrites.
+fn free_path(dir: &Path, name: &str) -> Result<PathBuf, String> {
+    let first = dir.join(name);
+    if !first.exists() {
+        return Ok(first);
+    }
+    let stem = name.strip_suffix(".pdf").or_else(|| name.strip_suffix(".PDF")).unwrap_or(name);
+    (2..MAX_NAME_ATTEMPTS)
+        .map(|n| dir.join(format!("{stem} ({n}).pdf")))
+        .find(|p| !p.exists())
+        .ok_or_else(|| format!("too many files named {name}"))
+}
+
+fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    // Write to a temp file first, then rename, so a crash never leaves half a PDF.
+    let tmp = path.with_extension("pdf.tmp");
+    fs::write(&tmp, bytes).map_err(|e| format!("cannot write {}: {e}", display_name(path)))?;
+    fs::rename(&tmp, path).map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        format!("cannot replace {}: {e}", display_name(path))
+    })
+}
+
+fn header<'a>(request: &'a Request<'_>, name: &str) -> Result<&'a str, String> {
+    request
         .headers()
-        .get("x-target-id")
+        .get(name)
         .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.parse().ok())
-        .ok_or("missing x-target-id header")?;
+        .ok_or_else(|| format!("missing {name} header"))
+}
+
+fn pdf_body<'a>(request: &'a Request<'_>) -> Result<&'a [u8], String> {
     let InvokeBody::Raw(bytes) = request.body() else {
         return Err("expected raw PDF bytes".into());
     };
     if !looks_like_pdf(bytes) {
         return Err("refusing to write data that is not a PDF".into());
     }
+    Ok(bytes)
+}
+
+/// Writes one split file into a chosen folder.
+/// Headers: `x-folder-id`, `x-file-name` (URI-encoded). Returns the written path.
+#[tauri::command]
+pub fn write_pdf_in_folder(request: Request<'_>, registry: State<'_, FileRegistry>) -> Result<String, String> {
+    let folder_id: u32 = header(&request, "x-folder-id")?
+        .parse()
+        .map_err(|_| "bad x-folder-id header")?;
+    let raw_name = header(&request, "x-file-name")?;
+    let decoded = percent_decode(raw_name).ok_or("bad x-file-name encoding")?;
+    let name = sanitize_file_name(&decoded).ok_or("invalid file name")?;
+    let bytes = pdf_body(&request)?;
+    let dir = lock(&registry)?
+        .folders
+        .get(&folder_id)
+        .cloned()
+        .ok_or_else(|| format!("unknown folder {folder_id}"))?;
+    let path = free_path(&dir, &name)?;
+    write_atomic(&path, bytes)?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+/// Minimal %XX decoder for the file-name header (headers must be ASCII).
+fn percent_decode(s: &str) -> Option<String> {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            let hex = s.get(i + 1..i + 3)?;
+            out.push(u8::from_str_radix(hex, 16).ok()?);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
+/// Writes raw PDF bytes (request body) to a save target (header `x-target-id`).
+/// A target can be used once.
+#[tauri::command]
+pub fn write_pdf(request: Request<'_>, registry: State<'_, FileRegistry>) -> Result<(), String> {
+    let target_id: u32 = header(&request, "x-target-id")?
+        .parse()
+        .map_err(|_| "bad x-target-id header")?;
+    let bytes = pdf_body(&request)?;
     let path = lock(&registry)?
         .save_targets
         .remove(&target_id)
         .ok_or_else(|| format!("unknown save target {target_id}"))?;
-    // Write to a temp file first, then rename, so a crash never leaves half a PDF.
-    let tmp = path.with_extension("pdf.tmp");
-    fs::write(&tmp, bytes).map_err(|e| format!("cannot write {}: {e}", display_name(&path)))?;
-    fs::rename(&tmp, &path).map_err(|e| {
-        let _ = fs::remove_file(&tmp);
-        format!("cannot replace {}: {e}", display_name(&path))
-    })
+    write_atomic(&path, bytes)
 }
 
 #[cfg(test)]
@@ -211,6 +355,40 @@ mod tests {
     #[test]
     fn edited_name_handles_korean_and_dots() {
         assert_eq!(edited_file_name(Path::new("주보.2026.12.pdf")), "주보.2026.12_edited.pdf");
+    }
+
+    #[test]
+    fn sanitizes_file_names() {
+        assert_eq!(sanitize_file_name("주보_1-3.pdf").as_deref(), Some("주보_1-3.pdf"));
+        assert_eq!(sanitize_file_name(" a.PDF ").as_deref(), Some("a.PDF"));
+        for bad in ["../x.pdf", "a/b.pdf", "a\\b.pdf", ".hidden.pdf", "x.txt", "", "a:b.pdf", "a\nb.pdf"] {
+            assert_eq!(sanitize_file_name(bad), None, "{bad:?} should be rejected");
+        }
+        assert_eq!(sanitize_file_name(&format!("{}.pdf", "a".repeat(300))), None);
+    }
+
+    #[test]
+    fn decodes_percent_encoding() {
+        assert_eq!(percent_decode("%EC%A3%BC%EB%B3%B4.pdf").as_deref(), Some("주보.pdf"));
+        assert_eq!(percent_decode("a%2"), None);
+        assert_eq!(percent_decode("%ZZ"), None);
+    }
+
+    #[test]
+    fn free_path_never_overwrites() {
+        let dir = std::env::temp_dir().join(format!("scantrim-test-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("a.pdf"), b"%PDF-").unwrap();
+        fs::write(dir.join("a (2).pdf"), b"%PDF-").unwrap();
+        assert_eq!(free_path(&dir, "a.pdf").unwrap(), dir.join("a (3).pdf"));
+        assert_eq!(free_path(&dir, "b.pdf").unwrap(), dir.join("b.pdf"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn recognizes_pdf_paths() {
+        assert!(is_pdf_path(Path::new("/x/Scan.PDF")));
+        assert!(!is_pdf_path(Path::new("/x/scan.png")));
     }
 
     #[test]
