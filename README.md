@@ -1,4 +1,4 @@
-# ScanTrim
+# PDF Toolbox
 
 A free, open-source PDF editor for macOS and Windows. Its main job is cleaning up
 flatbed scans: straighten tilted pages, then crop odd and even pages to a real paper
@@ -41,5 +41,5 @@ pnpm typecheck
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE). ScanTrim uses [MuPDF](https://mupdf.com/) (AGPL) through
+[AGPL-3.0-or-later](LICENSE). PDF Toolbox uses [MuPDF](https://mupdf.com/) (AGPL) through
 [mupdf.js](https://github.com/ArtifexSoftware/mupdf.js).

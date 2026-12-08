@@ -1,7 +1,7 @@
 // All UI strings live here. Add a key to `en` first; `ko` must match its shape.
 
 export const en = {
-  appName: "ScanTrim",
+  appName: "PDF Toolbox",
   open: "Open PDF…",
   saveAsNew: "Save as new file…",
   overwrite: "Overwrite original",
@@ -99,7 +99,7 @@ export const en = {
 export type Messages = typeof en;
 
 export const ko: Messages = {
-  appName: "ScanTrim",
+  appName: "PDF Toolbox",
   open: "PDF 열기…",
   saveAsNew: "새 파일로 저장…",
   overwrite: "원본에 덮어쓰기",

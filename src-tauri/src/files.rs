@@ -376,7 +376,7 @@ mod tests {
 
     #[test]
     fn free_path_never_overwrites() {
-        let dir = std::env::temp_dir().join(format!("scantrim-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("pdf-toolbox-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("a.pdf"), b"%PDF-").unwrap();
         fs::write(dir.join("a (2).pdf"), b"%PDF-").unwrap();
