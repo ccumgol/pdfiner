@@ -1,0 +1,10 @@
+{
+  "seed": 1984074337,
+  "prompt": "A polished app icon illustration in a soft 3D style: a white paper document page with a red label tab on its upper left edge showing the letters PDF, the page itself has only two short navy lines and no other text, thick cobalt blue L-shaped crop corner marks sitting on the four page corners. Objects are stacked in layers with gentle overlap: a rounded cobalt blue backing card sits slightly behind the main object, the main object is bright bluish-white paper or light material, and the front object overlaps the main object's edge. The group fills about 70 percent of the frame, centered. Bold symbols on the main object are dark navy. Smooth matte plastic and paper materials, rounded edges everywhere, no outlines. One warm complementary accent (orange or golden yellow). Gentle top lighting, soft ambient occlusion shadows, subtle same-hue gradients. Straight-on view from slightly above, no perspective distortion. The artwork fills the entire square canvas on a plain cool neutral light gray background, not cream, not beige, no rounded tile, no border, no frame.",
+  "preset_id": "soft-3d-light",
+  "preset_version": 1,
+  "subject": "a white paper document page with a red label tab on its upper left edge showing the letters PDF, the page itself has only two short navy lines and no other text",
+  "favicon": false,
+  "file": "2c-crop-clean-soft-3d-light-v1-s1984074337.png",
+  "created_at": "2026-12-08T04:28:46+00:00"
+}
