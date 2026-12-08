@@ -1,6 +1,6 @@
 //! Scanning from the scan clean-up wizard.
 //!
-//! The platform part (`mac`, later `windows`) talks to the scanner and
+//! The platform part (`mac` or `win`) talks to the scanner and
 //! writes one image file per page into a fresh folder under the app's
 //! temporary scan folder. The web side reads the pages back by index (never
 //! by path), turns them into a PDF with the PDF engine, and hands the PDF to
@@ -9,6 +9,12 @@
 
 #[cfg(target_os = "macos")]
 mod mac;
+#[cfg(target_os = "macos")]
+use mac as platform;
+#[cfg(target_os = "windows")]
+mod win;
+#[cfg(target_os = "windows")]
+use win as platform;
 
 use std::fs;
 use std::path::PathBuf;
@@ -106,9 +112,9 @@ fn lock(store: &ScanStore) -> Result<std::sync::MutexGuard<'_, Option<ScanSessio
 /// Scanners the system can reach (USB and network).
 #[tauri::command]
 pub async fn list_scanners(app: AppHandle) -> Result<Vec<ScannerInfo>, String> {
-    #[cfg(target_os = "macos")]
-    return mac::list(&app).await;
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    return platform::list(&app).await;
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         let _ = app;
         Err("unsupported".into())
@@ -122,9 +128,9 @@ pub async fn scan(app: AppHandle, options: ScanOptions, store: State<'_, ScanSto
     let dpi = options.dpi.clamp(MIN_DPI, MAX_DPI);
     let options = ScanOptions { dpi, ..options };
     let dir = new_session_dir()?;
-    #[cfg(target_os = "macos")]
-    let mac::ScanOutput { pages, dpi } = mac::scan(&app, options, dir.clone()).await?;
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    let platform::ScanOutput { pages, dpi } = platform::scan(&app, options, dir.clone()).await?;
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     let (pages, dpi): (Vec<PathBuf>, u32) = {
         let _ = (&app, options, dpi);
         return Err("unsupported".into());
@@ -136,9 +142,9 @@ pub async fn scan(app: AppHandle, options: ScanOptions, store: State<'_, ScanSto
 
 #[tauri::command]
 pub fn cancel_scan(app: AppHandle) {
-    #[cfg(target_os = "macos")]
-    mac::cancel(&app);
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    platform::cancel(&app);
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     let _ = app;
 }
 

@@ -30,6 +30,10 @@ objc2 = "0.6.5"
 objc2-foundation = { version = "0.3.2", features = ["NSString", "NSURL", "NSError", "NSIndexSet", "NSGeometry", "NSArray", "NSValue"] }
 objc2-image-capture-core = { version = "0.3.2", default-features = false, features = ["std", "ICDevice", "ICDeviceBrowser", "ICScannerDevice", "ICScannerFunctionalUnits"] }
 
+# Scanner access on Windows (Windows.Devices.Scanners over WIA). Versions match what Tauri already uses.
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.62.2", features = ["Devices_Enumeration", "Devices_Scanners", "Foundation", "Foundation_Collections", "Storage", "Storage_Search", "Storage_Streams"] }
+windows-future = "0.3.2"
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
