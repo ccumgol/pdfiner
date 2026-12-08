@@ -51,9 +51,11 @@ export type EngineMethods = {
     params: { docId: DocId; index: number; dpi: number; skew?: number };
     result: { hasText: true } | { hasText: false; png: Uint8Array; box: [number, number, number, number] };
   };
-  /** Builds one PDF per group, from pages of any open documents. */
+  /** Text lines the page itself carries (page space); empty for a plain scan. */
+  pageText: { params: { docId: DocId; index: number }; result: { lines: OcrLine[] } };
   /** One page per scanned image (JPEG or PNG), sized by the scan's DPI. */
   imagesToPdf: { params: { images: Uint8Array[]; dpi: number }; result: { bytes: Uint8Array } };
+  /** Builds one PDF per group, from pages of any open documents. */
   compose: {
     params: {
       groups: ComposeRef[][];

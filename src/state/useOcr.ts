@@ -22,7 +22,7 @@ type Found = { lines: Map<string, readonly OcrLine[]>; skipped: number; missingK
 const dpiFor = (p: PageRef) => Math.min(OCR_DPI, (MAX_SIDE_PX * 72) / Math.max(p.width, p.height));
 
 /** Recognizes one page; null when it already has text. */
-async function recognizePage(ws: Workspace, page: PageRef) {
+export async function recognizePage(ws: Workspace, page: PageRef) {
   const picture = await ws.engine().call("ocrPicture", {
     docId: page.docId,
     index: page.srcIndex,

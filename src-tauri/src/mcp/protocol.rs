@@ -2,48 +2,11 @@
 //! (one JSON object per line), with the tool list PDFiner offers. Tool calls
 //! are passed to `call`, which forwards them to the running app.
 
+use super::tools::{tools, INSTRUCTIONS};
 use serde_json::{json, Value};
 
 pub const PROTOCOL_VERSION: &str = "2025-06-18";
 const SUPPORTED_VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
-
-const INSTRUCTIONS: &str = "PDFiner edits PDF pages in the PDFiner app that is open on this computer. \
-Page numbers are 1-based positions in the app's current page list (get_status shows it). \
-Edits appear in the app at once and can be undone there. Saving asks the user in the app first. \
-Only PDF files inside the user's home folder can be opened or saved, and a save never overwrites an existing file. \
-The text and pictures of pages are never sent; only file names, page counts, sizes and settings.";
-
-fn pages_schema(what: &str) -> Value {
-    json!({ "type": "array", "items": { "type": "integer", "minimum": 1 }, "description": what })
-}
-
-/// The tools, in the shape `tools/list` returns.
-pub fn tools() -> Value {
-    let pages = |what: &str| pages_schema(what);
-    json!([
-        { "name": "get_status", "description": "Lists the open files and every page (number, size in points, rotation, crop, deskew angle, number of added marks).",
-          "inputSchema": { "type": "object", "properties": {} } },
-        { "name": "open_pdf", "description": "Opens PDF files and adds their pages to the end of the page list (merging). Paths must be absolute, inside the user's home folder.",
-          "inputSchema": { "type": "object", "properties": { "paths": { "type": "array", "items": { "type": "string" }, "minItems": 1 } }, "required": ["paths"] } },
-        { "name": "rotate_pages", "description": "Turns pages by 90, 180 or 270 degrees clockwise (the paper turns with them).",
-          "inputSchema": { "type": "object", "properties": { "pages": pages("Pages to turn"), "degrees": { "type": "integer", "enum": [90, 180, 270] } }, "required": ["pages", "degrees"] } },
-        { "name": "delete_pages", "description": "Removes pages from the page list.",
-          "inputSchema": { "type": "object", "properties": { "pages": pages("Pages to remove") }, "required": ["pages"] } },
-        { "name": "move_pages", "description": "Moves pages (keeping their order) before page `before`, or to the end when `before` is omitted.",
-          "inputSchema": { "type": "object", "properties": { "pages": pages("Pages to move"), "before": { "type": "integer", "minimum": 1 } }, "required": ["pages"] } },
-        { "name": "deskew_pages", "description": "Straightens slightly tilted scanned pages by measuring each page's tilt. Pages that cannot be measured are left alone and reported.",
-          "inputSchema": { "type": "object", "properties": { "pages": pages("Pages to straighten; all pages when omitted") } } },
-        { "name": "crop_to_content", "description": "Crops pages to their printed content plus a margin, removing scanner borders and empty edges.",
-          "inputSchema": { "type": "object", "properties": { "pages": pages("Pages to crop; all pages when omitted"), "margin": { "type": "number", "minimum": 0, "maximum": 144, "description": "Margin around the content in points (72 = 1 inch); default 18" } } } },
-        { "name": "crop_pages", "description": "Crops pages to a rectangle given in points from the top-left corner of the unrotated page. Use remove: true to take the crop away.",
-          "inputSchema": { "type": "object", "properties": { "pages": pages("Pages to crop"),
-            "rect": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "width": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 } }, "required": ["x", "y", "width", "height"] },
-            "remove": { "type": "boolean" } }, "required": ["pages"] } },
-        { "name": "undo", "description": "Undoes the last change in the app.", "inputSchema": { "type": "object", "properties": {} } },
-        { "name": "save_pdf", "description": "Saves pages as a new PDF file after the user approves it in the app. To split a document, save different pages to different files. The path must be absolute, inside the user's home folder, and must not exist yet.",
-          "inputSchema": { "type": "object", "properties": { "path": { "type": "string" }, "pages": pages("Pages to save; all pages when omitted") }, "required": ["path"] } }
-    ])
-}
 
 fn reply(id: &Value, result: Value) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "result": result })
@@ -64,10 +27,23 @@ fn initialize(id: &Value, params: &Value) -> Value {
     }))
 }
 
+/// A result carrying `image: { base64, mimeType }` becomes an image block
+/// followed by the rest as text.
+fn with_picture(mut value: Value) -> Value {
+    let image = value.as_object_mut().and_then(|o| o.remove("image"));
+    let picture = image.as_ref().and_then(|i| Some((i.get("base64")?.as_str()?, i.get("mimeType")?.as_str()?)));
+    let text = json!({ "type": "text", "text": value.to_string() });
+    let content = match picture {
+        Some((data, mime)) => json!([{ "type": "image", "data": data, "mimeType": mime }, text]),
+        None => json!([text]),
+    };
+    json!({ "content": content, "structuredContent": value })
+}
+
 /// A tool result: the app's answer as JSON text, or the reason it failed.
 fn tool_result(outcome: Result<Value, String>) -> Value {
     match outcome {
-        Ok(value) => json!({ "content": [{ "type": "text", "text": value.to_string() }], "structuredContent": value }),
+        Ok(value) => with_picture(value),
         Err(message) => json!({ "content": [{ "type": "text", "text": message }], "isError": true }),
     }
 }
@@ -145,5 +121,15 @@ mod tests {
         let unknown = json!({ "id": 6, "method": "tools/call", "params": { "name": "rm_rf" } });
         assert_eq!(handle(&unknown, &mut no_app).unwrap()["error"]["code"], -32602);
         assert_eq!(handle(&json!({ "id": 7, "method": "nope" }), &mut no_app).unwrap()["error"]["code"], -32601);
+    }
+
+    #[test]
+    fn sends_pictures_as_image_blocks() {
+        let mut app = |_: &str, _: Value| Ok(json!({ "image": { "base64": "iVBORw==", "mimeType": "image/png" }, "page": 1 }));
+        let msg = json!({ "id": 8, "method": "tools/call", "params": { "name": "render_page", "arguments": { "page": 1 } } });
+        let out = handle(&msg, &mut app).unwrap();
+        assert_eq!(out["result"]["content"][0]["type"], "image");
+        assert_eq!(out["result"]["content"][0]["data"], "iVBORw==");
+        assert_eq!(out["result"]["structuredContent"], json!({ "page": 1 }));
     }
 }

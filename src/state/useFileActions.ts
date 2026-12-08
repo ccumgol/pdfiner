@@ -32,7 +32,7 @@ export type Status =
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-const toRef = (p: PageRef): ComposeRef => ({
+export const toRef = (p: PageRef): ComposeRef => ({
   docId: p.docId,
   srcIndex: p.srcIndex,
   rotation: p.rotation,
@@ -44,7 +44,7 @@ const toRef = (p: PageRef): ComposeRef => ({
 });
 
 /** Bytes of the pictures the pages' marks use, by asset id. */
-function assetsFor(ws: Workspace, pages: readonly PageRef[]): Record<string, Uint8Array> {
+export function assetsFor(ws: Workspace, pages: readonly PageRef[]): Record<string, Uint8Array> {
   const out: Record<string, Uint8Array> = {};
   for (const id of usedAssets(pages)) {
     const asset = ws.assets.get(id);
@@ -65,7 +65,7 @@ export function useFileActions(ws: Workspace, t: Messages) {
    * unless marks are baked anyway, saving one asks whether to bake.
    */
   const compose = useCallback(
-    async (groups: readonly PageRef[][], quiet = false) => {
+    async (groups: readonly PageRef[][], quiet = false, password?: string) => {
       const all = groups.flat();
       // Without asking (dragging pages out), whiteouts are baked to be safe.
       const bake = () => quiet || confirmDialog(t.whiteoutWarning, t.whiteoutWarningTitle);
@@ -74,7 +74,7 @@ export function useFileActions(ws: Workspace, t: Messages) {
         groups: groups.map((g) => g.map(toRef)),
         resaveImages: ws.resaveImages,
         assets: assetsFor(ws, all),
-        password: savePassword(ws.protection, ws.sources),
+        password: password ?? savePassword(ws.protection, ws.sources),
         flatten,
       });
       return files;
@@ -152,10 +152,10 @@ export function useFileActions(ws: Workspace, t: Messages) {
    * saves). Unlike the toolbar actions, failures are thrown to the caller.
    */
   const saveTo = useCallback(
-    async (pages: readonly PageRef[], target: SaveTarget) => {
+    async (pages: readonly PageRef[], target: SaveTarget, password?: string) => {
       setStatus({ kind: "busy" });
       try {
-        const files = await compose([[...pages]]);
+        const files = await compose([[...pages]], false, password);
         await writePdf(target, files[0]);
         setStatus({ kind: "saved", path: target.path });
       } catch (err) {

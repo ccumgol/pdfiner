@@ -1,39 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { deletePages, movePages, rotatePages, type PageRef } from "../model/pages";
-import { setSkews } from "../model/skew";
-import { setCrops } from "../model/wizard";
-import { runTool, ToolError, withMargin, type McpContext } from "./tools";
-
-const page = (key: string, srcIndex: number): PageRef => ({ key, docId: 1, srcIndex, rotation: 0, width: 600, height: 800 });
-
-/** A workspace kept in a variable, with the same pure edits the app uses. */
-function fake(count = 3, answers: { save?: boolean; skew?: (p: PageRef) => number | null } = {}) {
-  let pages: PageRef[] = Array.from({ length: count }, (_, i) => page(`k${i + 1}`, i));
-  const saved: string[] = [];
-  const ctx: McpContext = {
-    pages: () => pages,
-    fileName: () => "scan.pdf",
-    open: async (paths) => {
-      const added = paths.map((_, i) => page(`n${i}`, i));
-      pages = [...pages, ...added];
-      return { added: added.length, skipped: [] };
-    },
-    rotate: async (keys, delta) => void (pages = rotatePages(pages, keys, delta)),
-    remove: async (keys) => void (pages = deletePages(pages, keys)),
-    move: async (keys, before) => void (pages = movePages(pages, keys, before)),
-    setSkews: async (angles) => void (pages = setSkews(pages, angles)),
-    setCrops: async (crops) => void (pages = setCrops(pages, crops)),
-    detectSkew: async (p) => (answers.skew ? answers.skew(p) : 1.5),
-    detectContent: async (p) => (p.srcIndex === 2 ? null : { x: 50, y: 60, width: 400, height: 500 }),
-    undo: async () => undefined,
-    save: async (path) => {
-      if (answers.save === false) return null;
-      saved.push(path);
-      return path;
-    },
-  };
-  return { ctx, get: () => pages, saved };
-}
+import rustTools from "../../src-tauri/src/mcp/tools.rs?raw";
+import { fake } from "./tools.test-kit";
+import { runTool, TOOL_NAMES, ToolError, withMargin } from "./tools";
 
 describe("MCP tools", () => {
   it("reports pages without their content", async () => {
@@ -78,7 +46,7 @@ describe("MCP tools", () => {
 
   it("saves only what the user allows", async () => {
     const yes = fake(3);
-    expect(await runTool(yes.ctx, "save_pdf", { path: "/Users/me/a.pdf", pages: [2, 3] })).toEqual({ saved: "/Users/me/a.pdf", pages: 2 });
+    expect(await runTool(yes.ctx, "save_pdf", { path: "/Users/me/a.pdf", pages: [2, 3] })).toEqual({ saved: "/Users/me/a.pdf", pages: 2, protected: false });
     const no = fake(3, { save: false });
     await expect(runTool(no.ctx, "save_pdf", { path: "/Users/me/a.pdf" })).rejects.toThrow("did not allow");
   });
@@ -94,5 +62,12 @@ describe("MCP tools", () => {
 describe("withMargin", () => {
   it("stays inside the page", () => {
     expect(withMargin({ x: 5, y: 5, width: 590, height: 790 }, 20, { width: 600, height: 800 })).toEqual({ x: 0, y: 0, width: 600, height: 800 });
+  });
+});
+
+describe("the tool list", () => {
+  it("matches the tools the Rust side announces", () => {
+    const announced = [...rustTools.matchAll(/tool\("([a-z_]+)"/g)].map((m) => m[1]);
+    expect([...announced].sort()).toEqual([...TOOL_NAMES].sort());
   });
 });

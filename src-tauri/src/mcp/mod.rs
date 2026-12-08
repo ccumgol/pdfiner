@@ -1,6 +1,6 @@
 //! AI assistant connection (MCP). Off until the user turns it on in the app.
 //! When on, the app listens on 127.0.0.1 for the `PDFiner --mcp` process
-//! (started by Claude Desktop / Claude Code), checks its token, and hands
+//! (started by an MCP app such as Claude, Cursor, Gemini CLI or Codex), checks its token, and hands
 //! each tool call to the web side ("mcp-call" event), which does it on the
 //! open workspace and answers with `mcp_reply`.
 
@@ -8,6 +8,7 @@ mod link;
 pub mod paths;
 mod protocol;
 pub mod stdio;
+mod tools;
 
 use crate::files::{self, FileRegistry, OpenedFile, SaveTarget};
 use link::{new_token, remove_link, same_token, write_link, Link};

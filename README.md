@@ -17,29 +17,49 @@ ask for them.
 
 ## AI assistant (MCP)
 
-PDFiner can let an AI assistant such as Claude Desktop or Claude Code use it through
-the [Model Context Protocol](https://modelcontextprotocol.io). It is **off by default**:
-turn it on with **AI assistant… → Allow an AI assistant to use PDFiner**. The same dialog
-shows the exact settings to copy.
+PDFiner can let an AI assistant on this computer use it through the
+[Model Context Protocol](https://modelcontextprotocol.io): Claude Desktop, Claude Code,
+Cursor, Gemini CLI, Antigravity, Codex CLI and other apps that run local (stdio) MCP
+servers. It is **off by default**: turn it on with **AI assistant… → Allow an AI assistant
+to use PDFiner**. The same dialog shows the exact settings to copy.
 
-- Claude Desktop: add to `claude_desktop_config.json` (Settings → Developer → Edit Config)
+- Claude Desktop, Cursor (`~/.cursor/mcp.json`), Gemini CLI (`~/.gemini/settings.json`),
+  Antigravity (MCP servers → raw config):
 
   ```json
   { "mcpServers": { "pdfiner": { "command": "/Applications/PDFiner.app/Contents/MacOS/pdfiner", "args": ["--mcp"] } } }
   ```
 
 - Claude Code: `claude mcp add pdfiner -- "/Applications/PDFiner.app/Contents/MacOS/pdfiner" --mcp`
+- Codex CLI (`~/.codex/config.toml`):
+
+  ```toml
+  [mcp_servers.pdfiner]
+  command = '/Applications/PDFiner.app/Contents/MacOS/pdfiner'
+  args = ["--mcp"]
+  ```
+
+ChatGPT accepts only MCP servers on the internet, so it cannot reach PDFiner.
 
 The assistant starts `PDFiner --mcp`, which talks to the running app over 127.0.0.1 with a
-random token (stored in the app's data folder, readable only by you). Tools: `get_status`,
-`open_pdf`, `rotate_pages`, `delete_pages`, `move_pages`, `deskew_pages`, `crop_to_content`,
-`crop_pages`, `undo`, `save_pdf`. Edits show in the app and can be undone; **every save asks
-you in the app first**; only PDFs inside your home folder can be opened or saved, and
-existing files are never overwritten. The assistant gets file names, page counts, sizes and
-settings, never page text or pictures — but what it gets may go to its cloud model.
+random token (stored in the app's data folder, readable only by you). Tools:
 
-AI 도우미 연결은 기본으로 꺼져 있고, 앱의 'AI 연결…'에서 켭니다. 저장은 매번 앱에서 허락을 묻고,
-페이지의 글자·그림은 보내지 않습니다.
+- Pages: `get_status`, `open_pdf` (merge), `rotate_pages`, `delete_pages`, `duplicate_pages`,
+  `move_pages`, `deskew_pages`, `crop_to_content`, `crop_pages`, `undo`, `save_pdf`
+  (split by saving parts; optional password)
+- Content: `get_page_text`, `find_text`, `render_page` (PNG picture), `run_ocr`,
+  `get_form_fields`, `fill_form`
+- Marks: `add_marks` (text, highlight, note, rectangle, ellipse, line, arrow, whiteout,
+  Sign Here), `list_marks`, `remove_marks`, `list_stamps`, `place_stamp`
+
+Edits show in the app and can be undone; **every save asks you in the app first**; only PDFs
+inside your home folder can be opened or saved, and existing files are never overwritten.
+Page text, pictures, form values and mark text are sent only after you also turn on
+**Let the assistant read page text and pictures**; otherwise the assistant gets file names,
+page counts, sizes and settings. What it gets may go to its cloud model.
+
+AI 도우미 연결은 기본으로 꺼져 있고, 앱의 'AI 연결…'에서 켭니다. 저장은 매번 앱에서 허락을 묻습니다.
+페이지 글자·그림·양식 값은 'AI 도우미가 페이지 글자와 그림도 읽도록 허용'을 따로 켰을 때만 보냅니다.
 
 ## Development
 

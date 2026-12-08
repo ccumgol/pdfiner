@@ -7,6 +7,7 @@ import { imagesToPdf } from "./scan-to-pdf";
 import { ocrPicture, pageHasText } from "./ocr-picture";
 import { composePdf, detectContent, getPageInfos, openPdf, PdfOpsError, renderPage } from "./pdf-ops";
 import type { DocId, EngineMethods, MethodName } from "./protocol";
+import { pageTextLines } from "./text-ops";
 
 export class EngineState {
   private readonly docs = new Map<DocId, mupdf.PDFDocument>();
@@ -59,6 +60,9 @@ export const handlers: Handlers = {
     const doc = state.get(docId);
     if (pageHasText(doc, index)) return { hasText: true };
     return { hasText: false, ...ocrPicture(doc, index, dpi, skew) };
+  },
+  pageText(state, { docId, index }) {
+    return { lines: pageTextLines(state.get(docId), index) };
   },
   imagesToPdf(_state, { images, dpi }) {
     return { bytes: imagesToPdf(images, dpi) };
