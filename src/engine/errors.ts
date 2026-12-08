@@ -8,7 +8,10 @@ export type PdfOpsErrorCode =
   | "bad-crop"
   | "bad-skew"
   | "empty-output"
-  | "bad-image";
+  | "bad-image"
+  | "needs-password"
+  | "wrong-password"
+  | "bad-password";
 
 export class PdfOpsError extends Error {
   readonly code: PdfOpsErrorCode;

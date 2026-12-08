@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { CropScreen } from "./components/CropScreen";
+import { AnnotateScreen } from "./components/marks/AnnotateScreen";
+import { AssetsContext } from "./components/marks/assets-context";
 import { PageGrid } from "./components/PageGrid";
 import { SplitDialog } from "./components/SplitDialog";
 import { Toolbar } from "./components/Toolbar";
@@ -9,6 +11,10 @@ import type { Messages } from "./i18n/messages";
 import { confirmDialog, onPdfDropped } from "./platform/files";
 import { useFileActions, type Status } from "./state/useFileActions";
 import { useWorkspace, type Workspace } from "./state/useWorkspace";
+import { ProtectDialog } from "./components/security/ProtectDialog";
+import { usePasswordPrompt } from "./components/security/PasswordPrompt";
+import { McpDialog } from "./components/McpDialog";
+import { useMcp } from "./mcp/useMcp";
 import "./App.css";
 
 function statusText(t: Messages, status: Status): string | null {
@@ -19,6 +25,8 @@ function statusText(t: Messages, status: Status): string | null {
       return t.saved(status.path);
     case "savedMany":
       return t.savedMany(status.count, status.folder);
+    case "notice":
+      return status.message;
     case "error":
       return status.action === "open" ? t.errorOpen(status.message) : t.errorSave(status.message);
     default:
@@ -63,15 +71,21 @@ function cropStartKey(ws: Workspace): string | null {
 
 export default function App() {
   const t = useMessages();
-  const ws = useWorkspace();
-  const io = useFileActions(ws);
+  const passwordPrompt = usePasswordPrompt();
+  const ws = useWorkspace(passwordPrompt.ask);
+  const io = useFileActions(ws, t);
+  const mcp = useMcp(ws, io, t);
+  const [mcpOpen, setMcpOpen] = useState(false);
   const [splitOpen, setSplitOpen] = useState(false);
+  const [protectOpen, setProtectOpen] = useState(false);
   const [cropKey, setCropKey] = useState<string | null>(null);
+  const [annotateKey, setAnnotateKey] = useState<string | null>(null);
   const busy = io.status.kind === "busy";
   const [wizardOpen, setWizardOpen] = useState(false);
   const cropping = cropKey !== null && ws.pages.length > 0;
+  const annotating = annotateKey !== null && ws.pages.length > 0;
   const wizard = wizardOpen;
-  useShortcuts(ws, !cropping && !wizard, !wizard);
+  useShortcuts(ws, !cropping && !annotating && !wizard, !wizard);
 
   const { add } = io;
   useEffect(() => {
@@ -90,6 +104,7 @@ export default function App() {
   const count = ws.selection.keys.size;
 
   return (
+    <AssetsContext.Provider value={ws.assets}>
     <div className="app">
       <Toolbar
         ws={ws}
@@ -101,7 +116,11 @@ export default function App() {
         onSplit={() => setSplitOpen(true)}
         onCrop={() => setCropKey(cropStartKey(ws))}
         onWizard={() => setWizardOpen(true)}
-        cropping={cropping || wizard}
+        onAnnotate={() => setAnnotateKey(cropStartKey(ws))}
+        onProtect={() => setProtectOpen(true)}
+        onMcp={mcp.available ? () => setMcpOpen(true) : undefined}
+        mcpOn={mcp.enabled}
+        cropping={cropping || wizard || annotating}
       />
       {message && (
         <p className={`status ${io.status.kind === "error" ? "status-error" : ""}`} role="status">
@@ -112,6 +131,8 @@ export default function App() {
         <WizardScreen ws={ws} onOpen={io.openDialog} onSave={io.saveAsNew} onClose={() => setWizardOpen(false)} />
       ) : cropping ? (
         <CropScreen ws={ws} startKey={cropKey} onDone={() => setCropKey(null)} />
+      ) : annotating ? (
+        <AnnotateScreen ws={ws} startKey={annotateKey} onDone={() => setAnnotateKey(null)} />
       ) : ws.pages.length > 0 ? (
         <main className="grid-wrap">
           <p className="doc-title">
@@ -126,6 +147,18 @@ export default function App() {
           <p className="muted">{t.dropHint}</p>
         </main>
       )}
+      <ProtectDialog
+        key={protectOpen ? "open" : "closed"}
+        open={protectOpen}
+        protection={ws.protection}
+        opened={ws.sources}
+        onDone={(next) => {
+          setProtectOpen(false);
+          if (next) ws.setProtection(next);
+        }}
+      />
+      {passwordPrompt.dialog}
+      <McpDialog open={mcpOpen} mcp={mcp} onClose={() => setMcpOpen(false)} />
       <SplitDialog
         open={splitOpen}
         pageCount={ws.pages.length}
@@ -136,5 +169,6 @@ export default function App() {
         }}
       />
     </div>
+    </AssetsContext.Provider>
   );
 }

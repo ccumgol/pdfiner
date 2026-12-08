@@ -1,8 +1,10 @@
 // Shows a page image (rendered unrotated, uncropped and not deskewed) as the
 // page is displayed: deskewed about the page centre, clipped to its crop and
 // turned by its extra rotation, all with CSS, so these edits never need a
-// new render. Corners uncovered by the deskew show the white page.
+// new render. Corners uncovered by the deskew show the white page. Marks
+// are drawn in a page-space layer inside the same turned box.
 import type { CSSProperties, ReactNode } from "react";
+import { MarkView } from "./marks/MarkView";
 import { rotatedSize, type CropRect } from "../model/crop";
 import type { PageRef } from "../model/pages";
 
@@ -14,7 +16,10 @@ type Props = {
   /** Show only the crop (thumbnails) or the whole page (crop screen). */
   showCrop: boolean;
   className?: string;
+  /** Overlays in display space (crop frame, guides). */
   children?: ReactNode;
+  /** Replaces the read-only marks with an editing layer in page space (points). */
+  pageLayer?: ReactNode;
 };
 
 /** CSS pixels per point when `area` (unrotated) is shown `widthPx` wide after rotation. */
@@ -22,7 +27,7 @@ export function pixelsPerPoint(area: { width: number; height: number }, page: Pa
   return widthPx / rotatedSize(area, page.rotation).width;
 }
 
-export function PageImage({ page, url, widthPx, showCrop, className, children }: Props) {
+export function PageImage({ page, url, widthPx, showCrop, className, children, pageLayer }: Props) {
   const area: CropRect = (showCrop && page.crop) || { x: 0, y: 0, width: page.width, height: page.height };
   const s = pixelsPerPoint(area, page, widthPx);
   const shown = rotatedSize(area, page.rotation);
@@ -48,9 +53,30 @@ export function PageImage({ page, url, widthPx, showCrop, className, children }:
     transform: page.skew ? `rotate(${page.skew}deg)` : undefined,
   };
 
+  // One unit is one point; the deskew is not applied: marks are drawn on
+  // the straightened page.
+  const layer: CSSProperties = {
+    position: "absolute",
+    left: -area.x * s,
+    top: -area.y * s,
+    width: page.width,
+    height: page.height,
+    transform: `scale(${s})`,
+    transformOrigin: "0 0",
+  };
+  const size = { width: page.width, height: page.height };
+  const marks = pageLayer ?? (page.marks && <MarkView marks={page.marks} size={size} />);
+
   return (
     <div className={className} style={box}>
-      <div style={turner}>{url && <img src={url} alt="" draggable={false} style={img} />}</div>
+      <div style={turner}>
+        {url && <img src={url} alt="" draggable={false} style={img} />}
+        {marks && (
+          <div className="mark-layer" style={layer}>
+            {marks}
+          </div>
+        )}
+      </div>
       {children}
     </div>
   );

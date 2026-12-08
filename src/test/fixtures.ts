@@ -44,3 +44,39 @@ export function makeTiltedPdf(deg: number, rotate: 0 | 90 = 0): Uint8Array {
     doc.destroy();
   }
 }
+
+/**
+ * A one-page form: text "name" (Kim), checkbox "agree" (on state Yes),
+ * radio group "color" (red / blue), combo box "size" (S, M, L; M chosen).
+ * `xfa` adds an (empty) XFA packet like Adobe LiveCycle forms have.
+ */
+export function makeFormPdf(xfa = false): Uint8Array {
+  const xfaEntry = xfa ? "/XFA 12 0 R" : "";
+  const text = `%PDF-1.7
+1 0 obj <</Type/Catalog/Pages 2 0 R/AcroForm <</Fields[4 0 R 5 0 R 6 0 R 9 0 R]/DA(/Helv 0 Tf 0 g)/DR<</Font<</Helv 10 0 R>>>>${xfaEntry}>> >> endobj
+2 0 obj <</Type/Pages/Kids[3 0 R]/Count 1>> endobj
+3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Annots[4 0 R 5 0 R 7 0 R 8 0 R 9 0 R]>> endobj
+4 0 obj <</Type/Annot/Subtype/Widget/FT/Tx/T(name)/V(Kim)/Rect[100 700 300 720]/P 3 0 R/DA(/Helv 12 Tf 0 g)>> endobj
+5 0 obj <</Type/Annot/Subtype/Widget/FT/Btn/T(agree)/V/Off/AS/Off/Rect[100 650 115 665]/P 3 0 R/AP<</N<</Yes 11 0 R/Off 11 0 R>>>>>> endobj
+6 0 obj <</FT/Btn/Ff 49152/T(color)/V/Off/Kids[7 0 R 8 0 R]>> endobj
+7 0 obj <</Type/Annot/Subtype/Widget/Parent 6 0 R/AS/Off/Rect[100 600 115 615]/P 3 0 R/AP<</N<</red 11 0 R/Off 11 0 R>>>>>> endobj
+8 0 obj <</Type/Annot/Subtype/Widget/Parent 6 0 R/AS/Off/Rect[130 600 145 615]/P 3 0 R/AP<</N<</blue 11 0 R/Off 11 0 R>>>>>> endobj
+9 0 obj <</Type/Annot/Subtype/Widget/FT/Ch/Ff 131072/T(size)/V(M)/Opt[(S)(M)(L)]/Rect[100 550 200 570]/P 3 0 R/DA(/Helv 12 Tf 0 g)>> endobj
+10 0 obj <</Type/Font/Subtype/Type1/BaseFont/Helvetica>> endobj
+11 0 obj <</Type/XObject/Subtype/Form/BBox[0 0 15 15]/Length 0>> stream
+endstream endobj
+12 0 obj <</Length 0>> stream
+endstream endobj
+trailer <</Root 1 0 R/Size 13>>
+%%EOF`;
+  // Let mupdf write a clean file (real xref) so tests don't log repair warnings.
+  const doc = mupdf.Document.openDocument(new TextEncoder().encode(text), "application/pdf").asPDF();
+  if (!doc) throw new Error("fixture is not a PDF");
+  const buffer = doc.saveToBuffer("");
+  try {
+    return buffer.asUint8Array().slice();
+  } finally {
+    buffer.destroy();
+    doc.destroy();
+  }
+}

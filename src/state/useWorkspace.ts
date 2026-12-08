@@ -16,6 +16,7 @@ import {
   type PageRef,
 } from "../model/pages";
 import { applyFrame, clearCrop, type CropRect } from "../model/crop";
+import { editMarks, type Mark } from "../model/marks";
 import { setSkews } from "../model/skew";
 import { setCrops } from "../model/wizard";
 import {
@@ -26,17 +27,39 @@ import {
   type ClickMods,
   type Selection,
 } from "../model/selection";
-import { readOpened, type OpenedFile } from "../platform/files";
+import type { OpenedFile } from "../platform/files";
+import type { FieldInfo } from "../engine/form-ops";
+import { setFieldValue } from "../model/forms";
+import { KEEP, type Protection } from "../model/protection";
+import { openFile, type AskPassword } from "./open-file";
+import { useAssets } from "./useAssets";
 
 const RENDER_CONCURRENCY = 2;
 // ~2 thumbnails per page of a 300-page document; each is a small PNG.
 const MAX_CACHED_THUMBS = 600;
 
-export type Source = { file: OpenedFile; docId: DocId };
+export type Source = {
+  readonly file: OpenedFile;
+  readonly docId: DocId;
+  /** Form widgets of the file (empty for most files). */
+  readonly fields: readonly FieldInfo[];
+  /** The file has an XFA form, which cannot be shown or filled. */
+  readonly xfa: boolean;
+  /** The password that opened it, kept in memory only (to protect the saved file the same way). */
+  readonly password?: string;
+};
 
-export type EditLabel = "add" | "rotate" | "delete" | "duplicate" | "move" | "crop" | "skew";
+/** What opening files found that the user should hear about. */
+export type AddResult = { readonly added: number; readonly xfa: readonly string[]; readonly skipped: readonly string[] };
 
-export function useWorkspace() {
+export type EditLabel = "add" | "rotate" | "delete" | "duplicate" | "move" | "crop" | "skew" | "mark" | "form";
+
+export type { Asset } from "./useAssets";
+
+/** Without a way to ask, protected files are skipped. */
+const noPassword: AskPassword = async () => null;
+
+export function useWorkspace(askPassword: AskPassword = noPassword) {
   const engineRef = useRef<PdfEngine | null>(null);
   const [sources, setSources] = useState<Source[]>([]);
   const [pages, setPages] = useState<PageRef[]>([]);
@@ -44,6 +67,11 @@ export function useWorkspace() {
   const [history, setHistory] = useState<History>(emptyHistory);
   // Save option (not an edit): deskewed scans get a new straight image.
   const [resaveImages, setResaveImages] = useState(false);
+  // Save option: bake marks into the page instead of keeping annotations.
+  const [flattenMarks, setFlattenMarks] = useState(false);
+  const { assets, addAsset } = useAssets();
+  // Save option: which password the saved file gets (not an edit).
+  const [protection, setProtection] = useState<Protection>(KEEP);
   // Refs let async commands read the latest values without stale closures.
   const pagesRef = useRef(pages);
   const historyRef = useRef(history);
@@ -80,6 +108,8 @@ export function useWorkspace() {
     const before = pagesRef.current;
     const after = change(before);
     if (after.length === before.length && after.every((p, i) => p === before[i])) return;
+    // Another edit in the same tick must start from this result.
+    pagesRef.current = after;
     const next = await execute(historyRef.current, {
       label,
       apply: async () => setPages(after),
@@ -95,26 +125,34 @@ export function useWorkspace() {
    * Undo never makes the document disappear.
    */
   const addFiles = useCallback(
-    async (files: OpenedFile[]) => {
+    async (files: OpenedFile[]): Promise<AddResult> => {
       const opened: Source[] = [];
       const added: PageRef[] = [];
+      const skipped: string[] = [];
       for (const file of files) {
-        const bytes = await readOpened(file.id);
-        const res = await engine().call("open", { bytes }, [bytes.buffer as ArrayBuffer]);
-        opened.push({ file, docId: res.docId });
-        added.push(...pagesFromDoc(res.docId, res.pages));
+        const res = await openFile(engine(), file, askPassword);
+        if (!res) {
+          skipped.push(file.name);
+          continue;
+        }
+        const { doc, password } = res;
+        opened.push({ file, docId: doc.docId, fields: doc.fields, xfa: doc.xfa, ...(password === undefined ? {} : { password }) });
+        added.push(...pagesFromDoc(doc.docId, doc.pages));
       }
+      const result = { added: added.length, xfa: opened.filter((s) => s.xfa).map((s) => s.file.name), skipped };
+      if (added.length === 0) return result;
       setSources((s) => [...s, ...opened]);
       if (pagesRef.current.length > 0) {
         await edit("add", (list) => appendPages(list, added));
-        return;
+        return result;
       }
       pagesRef.current = added;
       setPages(added);
       historyRef.current = emptyHistory;
       setHistory(emptyHistory);
+      return result;
     },
-    [edit, engine],
+    [askPassword, edit, engine],
   );
 
   const keys = selection.keys;
@@ -134,6 +172,14 @@ export function useWorkspace() {
   const setCropMap = (crops: ReadonlyMap<string, CropRect | undefined>) => edit("crop", (l) => setCrops(l, crops));
   /** Sets deskew angles (degrees, clockwise) per page key, as one undoable step. */
   const skewPages = (angles: ReadonlyMap<string, number>) => edit("skew", (l) => setSkews(l, angles));
+
+  /** Sets a form field of document `docId` as one undoable step. */
+  const fillField = (docId: DocId, name: string, value: string) =>
+    edit("form", (l) => setFieldValue(l, docId, name, value));
+
+  /** Changes the marks of one page as one undoable step. */
+  const markPage = (key: string, change: (marks: readonly Mark[]) => readonly Mark[]) =>
+    edit("mark", (l) => editMarks(l, key, change));
 
   const step = useCallback(async (fn: (h: History) => Promise<History>) => {
     const next = await fn(historyRef.current);
@@ -162,6 +208,14 @@ export function useWorkspace() {
     skewPages,
     resaveImages,
     setResaveImages,
+    flattenMarks,
+    setFlattenMarks,
+    markPage,
+    fillField,
+    protection,
+    setProtection,
+    assets,
+    addAsset,
     click: (key: string, mods: ClickMods) => setSelection((s) => clickSelect(s, order, key, mods)),
     selectAll: () => setSelection(selectAll(order)),
     clearSelection: () => setSelection(emptySelection),

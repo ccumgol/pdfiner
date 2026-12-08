@@ -3,6 +3,8 @@
 // undo/redo a matter of swapping lists.
 import type { DocId } from "../engine/protocol";
 import type { CropRect } from "./crop";
+import type { FieldValues } from "../engine/form-ops";
+import type { Mark } from "./marks";
 
 export type Rotation = 0 | 90 | 180 | 270;
 
@@ -21,6 +23,10 @@ export type PageRef = {
   readonly crop?: CropRect;
   /** Deskew correction in degrees, clockwise; undefined means none. */
   readonly skew?: number;
+  /** Things added on top of the page (unrotated page space); undefined means none. */
+  readonly marks?: readonly Mark[];
+  /** Form values the user set, by field name (shared by the document's pages). */
+  readonly fields?: FieldValues;
 };
 
 let keyCounter = 0;

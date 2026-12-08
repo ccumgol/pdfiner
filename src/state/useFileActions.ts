@@ -2,9 +2,13 @@
 // output PDFs via the engine and writes them through the Rust side.
 import { useCallback, useState } from "react";
 import type { ComposeRef } from "../engine/protocol";
+import { hasWhiteout, usedAssets } from "../model/marks";
+import { savePassword } from "../model/protection";
 import type { PageRef } from "../model/pages";
+import type { Messages } from "../i18n/messages";
 import type { RangeGroup } from "../model/ranges";
 import {
+  confirmDialog,
   openPdfDialog,
   overwriteTarget,
   pickOutputFolder,
@@ -21,7 +25,9 @@ export type Status =
   | { kind: "busy" }
   | { kind: "saved"; path: string }
   | { kind: "savedMany"; count: number; folder: string }
-  | { kind: "error"; action: "open" | "save"; message: string };
+  | { kind: "error"; action: "open" | "save"; message: string }
+  /** Something the user should know that is not an error (e.g. an XFA form). */
+  | { kind: "notice"; message: string };
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -31,14 +37,47 @@ const toRef = (p: PageRef): ComposeRef => ({
   rotation: p.rotation,
   crop: p.crop,
   skew: p.skew,
+  marks: p.marks,
+  fields: p.fields,
 });
+
+/** Bytes of the pictures the pages' marks use, by asset id. */
+function assetsFor(ws: Workspace, pages: readonly PageRef[]): Record<string, Uint8Array> {
+  const out: Record<string, Uint8Array> = {};
+  for (const id of usedAssets(pages)) {
+    const asset = ws.assets.get(id);
+    if (asset) out[id] = asset.bytes;
+  }
+  return out;
+}
 
 /** "주보.pdf" -> "주보" */
 export const stemOf = (name: string) => name.replace(/\.pdf$/i, "") || "document";
 
-export function useFileActions(ws: Workspace) {
+export function useFileActions(ws: Workspace, t: Messages) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const first = ws.sources[0];
+
+  /**
+   * Builds one PDF per group. A whiteout only covers what is under it, so
+   * unless marks are baked anyway, saving one asks whether to bake.
+   */
+  const compose = useCallback(
+    async (groups: readonly PageRef[][]) => {
+      const all = groups.flat();
+      const flatten =
+        ws.flattenMarks || (hasWhiteout(all) && (await confirmDialog(t.whiteoutWarning, t.whiteoutWarningTitle)));
+      const { files } = await ws.engine().call("compose", {
+        groups: groups.map((g) => g.map(toRef)),
+        resaveImages: ws.resaveImages,
+        assets: assetsFor(ws, all),
+        password: savePassword(ws.protection, ws.sources),
+        flatten,
+      });
+      return files;
+    },
+    [t, ws],
+  );
 
   const run = useCallback(async (action: "open" | "save", body: () => Promise<Status | null>) => {
     try {
@@ -52,10 +91,15 @@ export function useFileActions(ws: Workspace) {
   const add = useCallback(
     (files: OpenedFile[]) =>
       run("open", async () => {
-        if (files.length > 0) await ws.addFiles(files);
-        return null;
+        if (files.length === 0) return null;
+        const { xfa, skipped } = await ws.addFiles(files);
+        const notes = [
+          ...(xfa.length > 0 ? [t.xfaNotice(xfa.join(", "))] : []),
+          ...(skipped.length > 0 ? [t.skippedProtected(skipped.join(", "))] : []),
+        ];
+        return notes.length > 0 ? { kind: "notice", message: notes.join(" ") } : null;
       }),
-    [run, ws],
+    [run, t, ws],
   );
 
   const openDialog = useCallback(async () => {
@@ -72,11 +116,30 @@ export function useFileActions(ws: Workspace) {
         if (!first || pages.length === 0) return null;
         const target = await getTarget(first.file.id);
         if (!target) return null;
-        const { files } = await ws.engine().call("compose", { groups: [pages.map(toRef)], resaveImages: ws.resaveImages });
+        const files = await compose([pages]);
         await writePdf(target, files[0]);
         return { kind: "saved", path: target.path };
       }),
-    [first, run, ws],
+    [compose, first, run],
+  );
+
+  /**
+   * Writes `pages` to a target already approved by the user (AI assistant
+   * saves). Unlike the toolbar actions, failures are thrown to the caller.
+   */
+  const saveTo = useCallback(
+    async (pages: readonly PageRef[], target: SaveTarget) => {
+      setStatus({ kind: "busy" });
+      try {
+        const files = await compose([[...pages]]);
+        await writePdf(target, files[0]);
+        setStatus({ kind: "saved", path: target.path });
+      } catch (err) {
+        setStatus({ kind: "error", action: "save", message: messageOf(err) });
+        throw err;
+      }
+    },
+    [compose],
   );
 
   /** Writes each group of page positions as its own file in a chosen folder. */
@@ -86,15 +149,14 @@ export function useFileActions(ws: Workspace) {
         if (!first || groups.length === 0) return null;
         const folder = await pickOutputFolder(first.file.id);
         if (!folder) return null;
-        const refs = groups.map((g) => g.indices.map((i) => toRef(ws.pages[i])));
-        const { files } = await ws.engine().call("compose", { groups: refs, resaveImages: ws.resaveImages });
+        const files = await compose(groups.map((g) => g.indices.map((i) => ws.pages[i])));
         const stem = stemOf(first.file.name);
         for (const [i, bytes] of files.entries()) {
           await writePdfInFolder(folder, `${stem}_${groups[i].label}.pdf`, bytes);
         }
         return { kind: "savedMany", count: files.length, folder: folder.path };
       }),
-    [first, run, ws],
+    [compose, first, run, ws.pages],
   );
 
   const selectedPages = ws.pages.filter((p) => ws.selection.keys.has(p.key));
@@ -107,5 +169,6 @@ export function useFileActions(ws: Workspace) {
     overwrite: () => writeOne(ws.pages, overwriteTarget),
     exportSelection: () => writeOne(selectedPages, pickSaveTarget),
     split,
+    saveTo,
   };
 }

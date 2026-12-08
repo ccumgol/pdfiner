@@ -1,5 +1,8 @@
 // All UI strings live here. Add a key to `en` first; `ko` must match its shape.
 // The scan clean-up wizard keeps its strings in wizard-messages.ts.
+import { formsEn, formsKo } from "./form-messages";
+import { mcpEn, mcpKo } from "./mcp-messages";
+import { marksEn, marksKo } from "./marks-messages";
 import { wizardEn, wizardKo } from "./wizard-messages";
 
 export const en = {
@@ -60,6 +63,9 @@ export const en = {
   resaveImages: "When saving, store straightened scans as new images (JPEG 90, 1-bit lossless)",
   cropDone: "Done",
   ...wizardEn,
+  ...marksEn,
+  ...formsEn,
+  ...mcpEn,
   paper: "Paper",
   paperNames: {
     free: "Free",
@@ -158,6 +164,9 @@ export const ko: Messages = {
   resaveImages: "저장할 때 보정한 스캔을 새 이미지로 저장 (JPEG 90, 1비트 무손실)",
   cropDone: "완료",
   ...wizardKo,
+  ...marksKo,
+  ...formsKo,
+  ...mcpKo,
   paper: "용지",
   paperNames: {
     free: "자유",

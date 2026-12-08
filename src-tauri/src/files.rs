@@ -114,6 +114,24 @@ pub fn register_scanned(registry: &FileRegistry, path: PathBuf) -> Result<Opened
     Ok(file)
 }
 
+/// Registers a PDF an AI assistant asked to open (the path was checked by `mcp::paths`).
+pub fn register_checked_open(registry: &FileRegistry, path: PathBuf) -> Result<OpenedFile, String> {
+    let mut reg = lock(registry)?;
+    register_opened(&mut reg, [path]).pop().ok_or_else(|| "cannot register the file".to_string())
+}
+
+/// Registers a new file an AI assistant may write, after the user approved it
+/// in the app (the path was checked by `mcp::paths`).
+pub fn register_checked_target(registry: &FileRegistry, path: PathBuf) -> Result<SaveTarget, String> {
+    let mut reg = lock(registry)?;
+    let id = reg.next();
+    reg.save_targets.insert(id, path.clone());
+    Ok(SaveTarget {
+        id,
+        path: path.to_string_lossy().into_owned(),
+    })
+}
+
 const SCAN_FALLBACK_NAME: &str = "scan.pdf";
 
 /// The file name the web side suggests for a scan (header `x-file-name`,

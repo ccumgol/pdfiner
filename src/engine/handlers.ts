@@ -2,6 +2,7 @@
 // call them directly without a real Worker.
 import type * as mupdf from "mupdf";
 import { detectSkew } from "./deskew-ops";
+import { hasXfa, readFields } from "./form-ops";
 import { imagesToPdf } from "./scan-to-pdf";
 import { composePdf, detectContent, getPageInfos, openPdf, PdfOpsError, renderPage } from "./pdf-ops";
 import type { DocId, EngineMethods, MethodName } from "./protocol";
@@ -36,9 +37,9 @@ type Handlers = {
 };
 
 export const handlers: Handlers = {
-  open(state, { bytes }) {
-    const doc = openPdf(bytes);
-    return { docId: state.add(doc), pages: getPageInfos(doc) };
+  open(state, { bytes, password }) {
+    const doc = openPdf(bytes, password);
+    return { docId: state.add(doc), pages: getPageInfos(doc), fields: readFields(doc), xfa: hasXfa(doc) };
   },
   close(state, { docId }) {
     state.remove(docId);
@@ -56,11 +57,11 @@ export const handlers: Handlers = {
   imagesToPdf(_state, { images, dpi }) {
     return { bytes: imagesToPdf(images, dpi) };
   },
-  compose(state, { groups, resaveImages }) {
+  compose(state, { groups, resaveImages, assets, flatten, password }) {
     const files = groups.map((group) =>
       composePdf(
         group.map(({ docId, srcIndex, ...edits }) => ({ doc: state.get(docId), srcIndex, ...edits })),
-        { resaveImages },
+        { resaveImages, assets, flatten, password },
       ),
     );
     return { files };

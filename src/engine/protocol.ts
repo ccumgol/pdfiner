@@ -1,4 +1,6 @@
 // Message contract between the UI thread and the PDF worker.
+import type { Mark } from "../model/marks";
+import type { FieldInfo, FieldValues } from "./form-ops";
 import type { PageInfo, PageRect, RenderedPage, Rotation } from "./pdf-ops";
 
 export type DocId = number;
@@ -10,10 +12,25 @@ export type ComposeRef = {
   crop?: PageRect;
   /** Deskew correction in degrees, clockwise. */
   skew?: number;
+  /** Added marks (text boxes, shapes, …) in the unrotated page space. */
+  marks?: readonly Mark[];
+  /** Form values set by the user, by field name. */
+  fields?: FieldValues;
+};
+
+/** What opening a file tells the UI besides its pages. */
+export type OpenedDoc = {
+  docId: DocId;
+  pages: PageInfo[];
+  /** Form widgets of all pages (empty for most files). */
+  fields: FieldInfo[];
+  /** The file has an XFA form, which cannot be shown or filled. */
+  xfa: boolean;
 };
 
 export type EngineMethods = {
-  open: { params: { bytes: Uint8Array }; result: { docId: DocId; pages: PageInfo[] } };
+  /** Opens a PDF; a protected one fails with needs-password / wrong-password until `password` is right. */
+  open: { params: { bytes: Uint8Array; password?: string }; result: OpenedDoc };
   close: { params: { docId: DocId }; result: null };
   render: {
     params: { docId: DocId; index: number; scale: number; rotation?: Rotation };
@@ -26,7 +43,17 @@ export type EngineMethods = {
   /** Builds one PDF per group, from pages of any open documents. */
   /** One page per scanned image (JPEG or PNG), sized by the scan's DPI. */
   imagesToPdf: { params: { images: Uint8Array[]; dpi: number }; result: { bytes: Uint8Array } };
-  compose: { params: { groups: ComposeRef[][]; resaveImages?: boolean }; result: { files: Uint8Array[] } };
+  compose: {
+    params: {
+      groups: ComposeRef[][];
+      resaveImages?: boolean;
+      assets?: Record<string, Uint8Array>;
+      flatten?: boolean;
+      /** Encrypts every file with this password. */
+      password?: string;
+    };
+    result: { files: Uint8Array[] };
+  };
 };
 
 export type MethodName = keyof EngineMethods;

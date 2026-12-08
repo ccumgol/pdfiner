@@ -1,0 +1,122 @@
+// State of the annotate screen: which page, which tool, the current style,
+// the selected mark and the text being typed. Every finished change goes
+// to the workspace as one undoable step.
+import { useCallback, useMemo, useState } from "react";
+import type { MarkTool } from "../i18n/marks-messages";
+import { colorGroup, DEFAULT_STYLE, DEFAULT_TOOL_COLORS, type MarkStyle, type ToolColors } from "../model/mark-draft";
+import { addMark, isSideways, removeMark, replaceMark, withShownHeight, type Mark } from "../model/marks";
+import type { Workspace } from "./useWorkspace";
+
+/** A text box or note being typed; `isNew` marks are added only when done. */
+export type Editing = { readonly mark: Mark & { kind: "text" | "note" }; readonly isNew: boolean };
+
+/** A text box made tall enough (as shown) for what was typed into it. */
+function grown<M extends Editing["mark"]>(mark: M, shownHeight?: number): M {
+  if (mark.kind !== "text" || !shownHeight) return mark;
+  const turn = mark.turn ?? 0;
+  const current = isSideways(turn) ? mark.rect.width : mark.rect.height;
+  return shownHeight > current ? { ...mark, rect: withShownHeight(mark.rect, turn, shownHeight) } : mark;
+}
+
+/** Applies the style to a mark that has the matching property. */
+function restyle(m: Mark, style: Partial<MarkStyle>): Mark {
+  switch (m.kind) {
+    case "text":
+      return { ...m, color: style.color ?? m.color, size: style.fontSize ?? m.size };
+    case "rect":
+    case "ellipse": {
+      const color = style.color ?? m.color;
+      const fill = style.fill === undefined ? m.fill && color : style.fill ? color : null;
+      return { ...m, color, width: style.width ?? m.width, fill };
+    }
+    case "line":
+    case "arrow":
+    case "ink":
+      return { ...m, color: style.color ?? m.color, width: style.width ?? m.width };
+    case "highlight":
+      return { ...m, color: style.color ?? m.color };
+    default:
+      return m;
+  }
+}
+
+export function useAnnotate(ws: Workspace, startKey: string, firstTool: MarkTool = "select") {
+  const [key, setKey] = useState(startKey);
+  const [tool, setToolState] = useState<MarkTool>(firstTool);
+  const [style, setStyleState] = useState<MarkStyle>(DEFAULT_STYLE);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [colors, setColors] = useState<ToolColors>(DEFAULT_TOOL_COLORS);
+  const [editing, setEditing] = useState<Editing | null>(null);
+
+  const index = Math.max(0, ws.pages.findIndex((p) => p.key === key));
+  const page = ws.pages[index] ?? ws.pages[0];
+  const marks = useMemo(() => page?.marks ?? [], [page]);
+  const selected = marks.find((m) => m.id === selectedId) ?? null;
+
+  const change = useCallback((fn: (marks: readonly Mark[]) => readonly Mark[]) => {
+    if (page) void ws.markPage(page.key, fn);
+  }, [page, ws]);
+
+  /** Finishes typing: new empty marks are dropped, empty old ones removed. */
+  const finishEditing = useCallback((text?: string, shownHeight?: number) => {
+    if (!editing) return;
+    const mark = grown({ ...editing.mark, text: text ?? editing.mark.text }, shownHeight);
+    const empty = mark.text.trim() === "";
+    if (editing.isNew && !empty) change(addMark(mark));
+    else if (!editing.isNew && empty) change(removeMark(mark.id));
+    else if (!editing.isNew && mark.text !== editing.mark.text) change(replaceMark(mark));
+    setEditing(null);
+    setSelectedId(empty ? null : mark.id);
+  }, [change, editing]);
+
+  const go = (delta: number) => {
+    finishEditing();
+    const next = ws.pages[index + delta];
+    if (!next) return;
+    setKey(next.key);
+    setSelectedId(null);
+  };
+
+  /** Each tool takes the colour last used with its kind of mark. */
+  const setTool = (next: MarkTool) => {
+    finishEditing();
+    setToolState(next);
+    if (next !== "select") setSelectedId(null);
+    const group = colorGroup(next);
+    if (group) setStyleState((s) => ({ ...s, color: colors[group] }));
+  };
+
+  /** Changes the style for new marks and for the selected one. */
+  const setStyle = (partial: Partial<MarkStyle>) => {
+    setStyleState((s) => ({ ...s, ...partial }));
+    const group = colorGroup(tool === "select" && selected ? selected.kind : tool);
+    const color = partial.color;
+    if (color && group) setColors((c) => ({ ...c, [group]: color }));
+    if (selected) change(replaceMark(restyle(selected, partial)));
+  };
+
+  return {
+    page,
+    index,
+    marks,
+    tool,
+    setTool,
+    style,
+    setStyle,
+    selected,
+    select: setSelectedId,
+    editing,
+    startEditing: (mark: Editing["mark"], isNew: boolean) => setEditing({ mark, isNew }),
+    finishEditing,
+    add: (m: Mark) => change(addMark(m)),
+    replace: (m: Mark) => change(replaceMark(m)),
+    removeSelected: () => {
+      if (!selected) return;
+      change(removeMark(selected.id));
+      setSelectedId(null);
+    },
+    go,
+  };
+}
+
+export type AnnotateState = ReturnType<typeof useAnnotate>;

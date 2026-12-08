@@ -3,6 +3,9 @@
 import * as mupdf from "mupdf";
 import { findContentBounds } from "./content-bounds";
 import { renderGray, skewPageContent } from "./deskew-ops";
+import { copyWidgets, fillFields, finishForm, type FieldValues } from "./form-ops";
+import { writeMarks, type AssetBytes } from "./marks-ops";
+import type { Mark } from "../model/marks";
 import { PdfOpsError } from "./errors";
 import { resaveScanPage } from "./resave";
 
@@ -35,14 +38,23 @@ export function isPdfBytes(bytes: Uint8Array): boolean {
   return head.includes(PDF_MAGIC);
 }
 
-export function openPdf(bytes: Uint8Array): mupdf.PDFDocument {
+/** Opens a PDF; a protected one needs its `password` (user or owner). */
+export function openPdf(bytes: Uint8Array, password?: string): mupdf.PDFDocument {
   if (!isPdfBytes(bytes)) {
     throw new PdfOpsError("not-pdf", "File does not look like a PDF");
   }
   const doc = mupdf.Document.openDocument(bytes, "application/pdf");
   const pdf = doc.asPDF();
   if (!pdf) {
+    doc.destroy();
     throw new PdfOpsError("not-pdf", "Document is not a PDF");
+  }
+  if (pdf.needsPassword()) {
+    const code = password === undefined ? "needs-password" : pdf.authenticatePassword(password) === 0 ? "wrong-password" : null;
+    if (code) {
+      pdf.destroy();
+      throw new PdfOpsError(code, code === "needs-password" ? "The PDF is protected by a password" : "The password is not right");
+    }
   }
   return pdf;
 }
@@ -91,8 +103,24 @@ export function renderPage(
   };
 }
 
-export function savePdf(doc: mupdf.PDFDocument): Uint8Array {
-  const buffer = doc.saveToBuffer("garbage,compress");
+/**
+ * mupdf's save options are "key=value" pairs split at commas, so a comma
+ * would cut the password short.
+ */
+export function checkPassword(password: string): void {
+  if (password === "" || password.includes(",")) {
+    throw new PdfOpsError("bad-password", "A password must not be empty or contain a comma");
+  }
+}
+
+/** Saves `doc`; with a `password`, the file is AES-256 encrypted and needs it to open. */
+export function savePdf(doc: mupdf.PDFDocument, password?: string): Uint8Array {
+  let options = "garbage,compress";
+  if (password !== undefined) {
+    checkPassword(password);
+    options += `,encrypt=aes-256,user-password=${password},owner-password=${password}`;
+  }
+  const buffer = doc.saveToBuffer(options);
   try {
     // slice() copies out of WASM memory so the result survives buffer reuse.
     return buffer.asUint8Array().slice();
@@ -156,6 +184,10 @@ export type ComposePage = {
   crop?: PageRect;
   /** Deskew correction in degrees, clockwise. */
   skew?: number;
+  /** Added marks, in the unrotated page space. */
+  marks?: readonly Mark[];
+  /** Form values set by the user, by field name. */
+  fields?: FieldValues;
 };
 
 /**
@@ -166,6 +198,12 @@ export type ComposePage = {
 export type ComposeOptions = {
   /** Deskewed scan pages get a new straightened image instead of a rotation. */
   resaveImages?: boolean;
+  /** Image bytes for picture marks, by asset id. */
+  assets?: AssetBytes;
+  /** Bake all annotations into the page content (they can no longer be moved). */
+  flatten?: boolean;
+  /** Encrypt the file with this password (AES-256); none means no password. */
+  password?: string;
 };
 
 export function composePdf(pages: readonly ComposePage[], options: ComposeOptions = {}): Uint8Array {
@@ -174,7 +212,7 @@ export function composePdf(pages: readonly ComposePage[], options: ComposeOption
   // One graft map per source so shared fonts/images are copied once.
   const maps = new Map<mupdf.PDFDocument, mupdf.PDFGraftMap>();
   try {
-    pages.forEach(({ doc, srcIndex, rotation, crop, skew }, i) => {
+    pages.forEach(({ doc, srcIndex, rotation, crop, skew, marks }, i) => {
       assertPage(doc, srcIndex);
       if (!isRotation(rotation)) {
         throw new PdfOpsError("bad-rotation", `Rotation must be 0, 90, 180 or 270`);
@@ -185,9 +223,13 @@ export function composePdf(pages: readonly ComposePage[], options: ComposeOption
         maps.set(doc, map);
       }
       map.graftPage(-1, doc, srcIndex);
+      copyWidgets(out, map, doc, srcIndex, i);
       // Order matters: deskew and crop work in the unrotated page space.
       if (skew) skewPageContent(out, i, skew);
       if (skew && options.resaveImages) resaveScanPage(out, i); // same page space afterwards
+      // Marks go in before the crop changes the page boxes, so their rects
+      // stay in the source page space they were drawn in.
+      if (marks) writeMarks(out, i, marks, options.assets ?? {}, options.flatten);
       if (crop) cropPage(out, i, crop);
       if (rotation !== 0) {
         const pageObj = out.findPage(i);
@@ -196,7 +238,10 @@ export function composePdf(pages: readonly ComposePage[], options: ComposeOption
         pageObj.put("Rotate", (((base + rotation) % 360) + 360) % 360);
       }
     });
-    return savePdf(out);
+    finishForm(out, maps);
+    pages.forEach(({ fields }, i) => fields && fillFields(out, i, fields));
+    if (options.flatten) out.bake(true, false);
+    return savePdf(out, options.password);
   } finally {
     maps.forEach((m) => m.destroy());
     out.destroy();
