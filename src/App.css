@@ -120,3 +120,35 @@ button.primary { background: #0071e3; color: #fff; border-color: #0071e3; }
     repeating-linear-gradient(to bottom, transparent 0 39px, var(--grid-line) 39px 40px),
     repeating-linear-gradient(to right, transparent 0 39px, var(--grid-line) 39px 40px);
 }
+
+/* Rotation handles outside the page corners on the adjust screen */
+.rotate-box { position: relative; }
+.rotate-handle {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #007aff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  cursor: grab;
+  touch-action: none;
+}
+.rotate-handle:active { cursor: grabbing; background: #007aff; }
+.rotate-handle-nw { left: -26px; top: -26px; }
+.rotate-handle-ne { right: -26px; top: -26px; }
+.rotate-handle-se { right: -26px; bottom: -26px; }
+.rotate-handle-sw { left: -26px; bottom: -26px; }
+.rotate-badge {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.75);
+  color: #fff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}

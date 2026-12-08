@@ -1,19 +1,23 @@
 // The adjust screen: the current page as large as fits (turned by the
 // straightening being tried), the crop frame over it, and the control panel.
 // Keyboard: arrows nudge the frame (Shift: 10 pt), [ and ] turn the page
-// (Shift: 1°), Enter applies both, PageUp/PageDown change page, Escape
+// (Shift: 1°); the round handles outside the corners turn it with the
+// mouse. Enter applies both, PageUp/PageDown change page, Escape
 // returns to the grid. Leaving a page keeps the straightening tried on it.
 import { useEffect, useRef, useState } from "react";
 import { SKEW_BIG_STEP_DEG, SKEW_STEP_DEG } from "../model/skew";
 import { useCrop, type CropState } from "../state/useCrop";
 import { useSkew, type SkewState } from "../state/useSkew";
 import type { Workspace } from "../state/useWorkspace";
+import { useMessages } from "../i18n/context";
 import { CropFrame } from "./CropFrame";
 import { CropPanel } from "./CropPanel";
 import { PageImage } from "./PageImage";
+import { RotateHandles } from "./RotateHandles";
 import { usePageImage } from "./usePageImage";
 
-const VIEW_PADDING_PX = 24;
+/** Room around the page for the rotation handles outside its corners. */
+const VIEW_PADDING_PX = 72;
 const CROP_VIEW_PRIORITY = 2; // above grid thumbnails
 const NUDGE_PT = 1;
 const NUDGE_BIG_PT = 10;
@@ -67,6 +71,7 @@ function useCropKeys(crop: CropState, skew: SkewState, nav: Nav) {
 type Props = { ws: Workspace; startKey: string; onDone: () => void };
 
 export function CropScreen({ ws, startKey, onDone }: Props) {
+  const t = useMessages();
   const crop = useCrop(ws, startKey);
   const skew = useSkew(ws, crop.page);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -91,6 +96,7 @@ export function CropScreen({ ws, startKey, onDone }: Props) {
     <main className="crop-screen">
       <div ref={viewRef} className="crop-view">
         {ready && (
+          <RotateHandles deg={skew.draft} onTurn={skew.setDraft} label={t.rotateHandle}>
           <PageImage page={preview ?? page} url={url} widthPx={display.width * scale} showCrop={false} className="crop-page">
             <CropFrame
               frame={crop.draft}
@@ -101,6 +107,7 @@ export function CropScreen({ ws, startKey, onDone }: Props) {
             />
             {skew.guides && <div className="grid-guides" aria-hidden />}
           </PageImage>
+          </RotateHandles>
         )}
       </div>
       <CropPanel crop={crop} skew={skew} ws={ws} onGo={nav.go} onDone={nav.done} />

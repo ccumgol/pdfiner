@@ -49,6 +49,7 @@ export const en = {
   skewTurn: (deg: string) => `Turn ${deg}`,
   skewAuto: "Detect",
   skewApply: "Apply to this page",
+  rotateHandle: "Drag to turn the page",
   skewAutoScope: "Straighten pages in scope",
   skewProgress: (n: number, total: number) => `Straightening ${n}/${total}…`,
   skewDone: (n: number) => `Straightened ${n} ${n === 1 ? "page" : "pages"}`,
@@ -82,7 +83,7 @@ export const en = {
   prevPage: "Previous page",
   nextPage: "Next page",
   pageOf: (n: number, total: number) => `Page ${n} of ${total}`,
-  cropHint: "Drag the frame. Arrow keys move it (Shift: 10 pt), [ and ] turn the page (Shift: 1°), Enter applies.",
+  cropHint: "Drag the frame. Drag a round corner handle, or press [ and ] (Shift: 1°), to turn the page. Arrow keys move the frame (Shift: 10 pt). Enter applies.",
   detectNone: "No content found on this page.",
   editLabels: {
     crop: "Crop",
@@ -145,6 +146,7 @@ export const ko: Messages = {
   skewTurn: (deg) => `${deg} 돌리기`,
   skewAuto: "자동 감지",
   skewApply: "이 페이지에 적용",
+  rotateHandle: "끌어서 페이지 돌리기",
   skewAutoScope: "범위 페이지 자동 보정",
   skewProgress: (n, total) => `자동 보정 중 ${n}/${total}…`,
   skewDone: (n) => `${n}페이지를 보정했습니다`,
@@ -178,7 +180,7 @@ export const ko: Messages = {
   prevPage: "이전 페이지",
   nextPage: "다음 페이지",
   pageOf: (n, total) => `${total}페이지 중 ${n}`,
-  cropHint: "틀을 끌어 옮기세요. 화살표 키로 틀 이동(Shift는 10pt), [ ]로 기울기(Shift는 1°), Enter로 적용합니다.",
+  cropHint: "틀을 끌어 옮기세요. 모퉁이 밖 동그란 핸들을 끌거나 [ ] 키(Shift는 1°)로 페이지를 돌립니다. 화살표 키로 틀 이동(Shift는 10pt), Enter로 적용합니다.",
   detectNone: "이 페이지에서 내용을 찾지 못했습니다.",
   editLabels: {
     crop: "크롭",
