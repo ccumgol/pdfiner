@@ -80,7 +80,46 @@ function PositionFields({ place }: { place: WizardPlace }) {
         <input type="checkbox" checked={o.mode === "mirror"} onChange={(e) => set({ mode: e.target.checked ? "mirror" : "content" })} />
         {t.placeMirror}
       </label>
+      <label className="crop-radio">
+        <input type="checkbox" checked={o.beyondPage} onChange={(e) => set({ beyondPage: e.target.checked })} />
+        {t.placeBeyond}
+      </label>
     </>
+  );
+}
+
+const MOVE_MM = 1;
+const MOVE_BIG_MM = 5;
+const MOVES = [
+  { dir: "left", label: "←", dx: -1, dy: 0 },
+  { dir: "up", label: "↑", dx: 0, dy: -1 },
+  { dir: "down", label: "↓", dx: 0, dy: 1 },
+  { dir: "right", label: "→", dx: 1, dy: 0 },
+] as const;
+
+/** Moves the picked page's frame by hand, e.g. when the sheet lay off-centre on the scanner. */
+function MoveFields({ place, page, number }: { place: WizardPlace; page: PageRef; number: number }) {
+  const t = useMessages();
+  return (
+    <fieldset className="crop-field" disabled={!place.contents}>
+      <legend>{t.placeMove(number)}</legend>
+      <div className="skew-turns">
+        {MOVES.map((m) => (
+          <button
+            key={m.dir}
+            aria-label={t.placeMoveDirs[m.dir]}
+            onClick={(e) => {
+              const step = (e.shiftKey ? MOVE_BIG_MM : MOVE_MM) * MM_TO_PT;
+              place.nudge(page.key, m.dx * step, m.dy * step);
+            }}
+          >
+            {m.label}
+          </button>
+        ))}
+        <button onClick={() => place.resetMove(page.key)} disabled={!place.moved(page.key)}>{t.placeMoveReset}</button>
+      </div>
+      <p className="muted crop-notice">{t.placeMoveHint}</p>
+    </fieldset>
   );
 }
 
@@ -145,6 +184,7 @@ export function PlaceStep({ wiz, ws, selected, onSelect, nav }: Props) {
               <PositionFields place={place} />
               <RunButton measure={measure} label={t.placeDetect} onRun={() => void place.detect(wiz.preview)} disabled={!place.paperReady} />
               {!place.contents && <p className="muted crop-notice">{t.placeNeedsDetect}</p>}
+              {selected && place.contents && <MoveFields place={place} page={selected} number={index + 1} />}
             </>
           )}
           <Approval

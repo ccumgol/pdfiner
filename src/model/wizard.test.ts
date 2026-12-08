@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { CropRect } from "./crop";
 import type { PageRef, Rotation } from "./pages";
-import { cropsOf, DEFAULT_PLACE, placeFrames, reviewReasons, setCrops, skewOutliers, skewsOf, type PlaceOptions } from "./wizard";
+import {
+  cropsOf,
+  DEFAULT_PLACE,
+  placeFrames,
+  reviewReasons,
+  setCrops,
+  shiftCrop,
+  skewOutliers,
+  skewsOf,
+  type PlaceOptions,
+} from "./wizard";
 
 const B5 = { width: 516, height: 729 }; // B5 JIS in points, rounded
 const page = (key: string, rotation: Rotation = 0, extra: Partial<PageRef> = {}): PageRef => ({
@@ -23,11 +33,18 @@ describe("placeFrames", () => {
       ["a", content(60, 80)],
       ["b", content(200, 100)],
     ]);
-    const crops = placeFrames(pages, contents, B5, DEFAULT_PLACE);
+    const kept = { ...DEFAULT_PLACE, beyondPage: false };
+    const crops = placeFrames(pages, contents, B5, kept);
     expect(crops.get("a")).toMatchObject({ width: B5.width, height: B5.height });
     expect(centre(crops.get("a")!).x).toBeCloseTo(260, 0);
     // b's content is further right, so its frame is clamped at the right edge.
     expect(crops.get("b")!.x + B5.width).toBeCloseTo(612, 5);
+  });
+
+  it("lets the frame reach past the page so off-centre content stays centred", () => {
+    const crops = placeFrames([page("b")], new Map([["b", content(200, 100)]]), B5, DEFAULT_PLACE);
+    expect(centre(crops.get("b")!).x).toBeCloseTo(400, 5); // 200 + 400 / 2
+    expect(crops.get("b")!.x + B5.width).toBeGreaterThan(612);
   });
 
   it("centres a page without content on the page itself", () => {
@@ -123,5 +140,14 @@ describe("setCrops, cropsOf and skewsOf", () => {
   it("returns the same page objects when nothing changes", () => {
     const pages = [page("a")];
     expect(setCrops(pages, new Map())[0]).toBe(pages[0]);
+  });
+});
+
+describe("shiftCrop", () => {
+  it("moves the frame as seen on screen, also on turned pages", () => {
+    const crop = { x: 10, y: 20, width: 100, height: 200 };
+    expect(shiftCrop(page("a"), crop, 5, -3)).toEqual({ x: 15, y: 17, width: 100, height: 200 });
+    // Turned 90° clockwise: moving right on screen moves the crop up in page space.
+    expect(shiftCrop(page("r", 90), crop, 5, 0)).toEqual({ x: 10, y: 15, width: 100, height: 200 });
   });
 });

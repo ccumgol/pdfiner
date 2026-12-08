@@ -3,7 +3,6 @@
 // at, and snapshots of the crops and skews a step changes so the step can be
 // undone on its own.
 import {
-  centerOn,
   clampRect,
   mirrorX,
   orientedPaper,
@@ -26,7 +25,10 @@ export type WizardStep = (typeof WIZARD_STEPS)[number];
  * frame; same-parity pages reuse it and the others get it mirrored.
  * Horizontally the frame is centred on the content or keeps a binding
  * margin (left on odd pages, right on even ones); vertically it is centred
- * or keeps a top margin above the content.
+ * or keeps a top margin above the content. With `beyondPage`, the frame
+ * may reach past the scan's edge (the saved page gets white there), so a
+ * sheet scanned off-centre still ends up centred; otherwise it is kept on
+ * the page.
  */
 export type PlaceOptions = {
   readonly mode: "content" | "mirror";
@@ -36,9 +38,17 @@ export type PlaceOptions = {
   readonly gutterPt: number;
   /** Top margin, points. */
   readonly topPt: number;
+  readonly beyondPage: boolean;
 };
 
-export const DEFAULT_PLACE: PlaceOptions = { mode: "content", horizontal: "center", vertical: "center", gutterPt: 0, topPt: 0 };
+export const DEFAULT_PLACE: PlaceOptions = {
+  mode: "content",
+  horizontal: "center",
+  vertical: "center",
+  gutterPt: 0,
+  topPt: 0,
+  beyondPage: true,
+};
 
 /** Content rects (unrotated page space) by page key; null where none was found. */
 export type Contents = ReadonlyMap<string, CropRect | null>;
@@ -51,7 +61,8 @@ function displayOf(p: PageRef): Size {
 function frameFor(p: PageRef, index: number, content: CropRect | null | undefined, paper: Size, opts: PlaceOptions): CropRect {
   const display = displayOf(p);
   const size = orientedPaper(paper, display);
-  if (!content) return centerOn({ x: 0, y: 0, ...display }, size, display);
+  const fit = (r: CropRect) => (opts.beyondPage ? r : clampRect(r, display));
+  if (!content) return fit({ x: (display.width - size.width) / 2, y: (display.height - size.height) / 2, ...size });
   const c = rotateRect(content, p.rotation, pageSize(p));
   const bindingLeft = index % 2 === 0; // odd page numbers bind on the left
   const x =
@@ -61,15 +72,16 @@ function frameFor(p: PageRef, index: number, content: CropRect | null | undefine
         ? c.x - opts.gutterPt
         : c.x + c.width + opts.gutterPt - size.width;
   const y = opts.vertical === "center" ? c.y + (c.height - size.height) / 2 : c.y - opts.topPt;
-  return clampRect({ x, y, ...size }, display);
+  return fit({ x, y, ...size });
 }
 
-const toCrop = (p: PageRef, frame: CropRect) => unrotateRect(clampRect(frame, displayOf(p)), p.rotation, pageSize(p));
+const toCrop = (p: PageRef, frame: CropRect, opts: PlaceOptions) =>
+  unrotateRect(opts.beyondPage ? frame : clampRect(frame, displayOf(p)), p.rotation, pageSize(p));
 
 /** Crops (unrotated page space) for every page, by key. */
 export function placeFrames(pages: readonly PageRef[], contents: Contents, paper: Size, opts: PlaceOptions): Map<string, CropRect> {
   if (opts.mode === "content") {
-    return new Map(pages.map((p, i) => [p.key, toCrop(p, frameFor(p, i, contents.get(p.key), paper, opts))]));
+    return new Map(pages.map((p, i) => [p.key, toCrop(p, frameFor(p, i, contents.get(p.key), paper, opts), opts)]));
   }
   const refIndex = Math.max(0, pages.findIndex((p) => contents.get(p.key)));
   const ref = pages[refIndex];
@@ -78,9 +90,15 @@ export function placeFrames(pages: readonly PageRef[], contents: Contents, paper
   return new Map(
     pages.map((p, i) => {
       const same = i % 2 === refIndex % 2;
-      return [p.key, toCrop(p, same ? frame : mirrorX(frame, displayOf(p).width))];
+      return [p.key, toCrop(p, same ? frame : mirrorX(frame, displayOf(p).width), opts)];
     }),
   );
+}
+
+/** A crop (unrotated page space) moved by (dx, dy) as seen on screen. */
+export function shiftCrop(p: PageRef, crop: CropRect, dx: number, dy: number): CropRect {
+  const f = rotateRect(crop, p.rotation, pageSize(p));
+  return unrotateRect({ ...f, x: f.x + dx, y: f.y + dy }, p.rotation, pageSize(p));
 }
 
 export type ReviewReason = "noContent" | "overflow" | "noSkew";

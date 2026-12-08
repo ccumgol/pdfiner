@@ -109,6 +109,17 @@ describe("composePdf", () => {
     expect(inside.y).toBeCloseTo(10, -1);
   });
 
+  it("lets a crop reach past the page edge; the extra area is blank", () => {
+    const src = openPdf(makePdf(1));
+    const [page] = getPageInfos(src);
+    const text = detectContent(src, 0)!;
+    const crop = { x: -100, y: 0, width: page.width + 100, height: page.height };
+    const out = openPdf(composePdf([{ doc: src, srcIndex: 0, rotation: 0, crop }]));
+    expect(getPageInfos(out)[0].width).toBeCloseTo(page.width + 100, 3);
+    // The content moved right by the added strip; nothing new was drawn there.
+    expect(Math.abs(detectContent(out, 0)!.x - (text.x + 100))).toBeLessThan(2);
+  });
+
   it("crops in page space even when the source page has /Rotate", () => {
     const rotated = openPdf(composePdf([{ doc: openPdf(makePdf(1)), srcIndex: 0, rotation: 90 }]));
     const text = detectContent(rotated, 0)!;

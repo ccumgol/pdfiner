@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import { paperSize, type CropRect, type PaperId, type Size } from "../../model/crop";
 import type { PageRef } from "../../model/pages";
-import { cropsOf, DEFAULT_PLACE, placeFrames, type PlaceOptions } from "../../model/wizard";
+import { cropsOf, DEFAULT_PLACE, placeFrames, shiftCrop, type PlaceOptions } from "../../model/wizard";
 import type { Workspace } from "../useWorkspace";
 import type { Measure } from "./useMeasure";
 
@@ -21,13 +21,21 @@ export function useWizardPlace(ws: Workspace, measure: Measure) {
   const [contents, setContents] = useState<Map<string, CropRect | null> | null>(null);
   const [pending, setPending] = useState(false); // a draft is waiting for approval
   const [snapshot, setSnapshot] = useState<Map<string, CropRect | undefined> | null>(null);
+  // Hand-made moves of single frames (display space, points), by page key.
+  const [offsets, setOffsets] = useState<ReadonlyMap<string, { dx: number; dy: number }>>(new Map());
 
   const keep = paper === "keep";
   const size = useMemo(() => (paper === "keep" ? null : paperSize(paper, customMm)), [paper, customMm]);
-  const frames = useMemo(
-    () => (contents && size ? placeFrames(ws.pages, contents, size, options) : null),
-    [contents, size, options, ws.pages],
-  );
+  const frames = useMemo(() => {
+    if (!contents || !size) return null;
+    const placed = placeFrames(ws.pages, contents, size, options);
+    for (const p of ws.pages) {
+      const off = offsets.get(p.key);
+      const crop = placed.get(p.key);
+      if (off && crop) placed.set(p.key, shiftCrop(p, crop, off.dx, off.dy));
+    }
+    return placed;
+  }, [contents, size, options, offsets, ws.pages]);
   const draft = pending ? frames : null;
 
   /** Detects content on `pages` (already deskewed as previewed) and drafts frames. */
@@ -38,6 +46,7 @@ export function useWizardPlace(ws: Workspace, measure: Measure) {
     });
     if (!found) return;
     setContents(found);
+    setOffsets(new Map());
     setPending(true);
   };
 
@@ -45,6 +54,25 @@ export function useWizardPlace(ws: Workspace, measure: Measure) {
     set(v);
     if (contents) setPending(true); // changed options give a new draft
   };
+
+  const changeOffsets = (f: (m: Map<string, { dx: number; dy: number }>) => void) => {
+    setOffsets((m) => {
+      const next = new Map(m);
+      f(next);
+      return next;
+    });
+    if (contents) setPending(true);
+  };
+
+  /** Moves one page's frame by (dx, dy) points as seen on screen. */
+  const nudge = (key: string, dx: number, dy: number) =>
+    changeOffsets((m) => {
+      const old = m.get(key) ?? { dx: 0, dy: 0 };
+      m.set(key, { dx: old.dx + dx, dy: old.dy + dy });
+    });
+
+  /** Puts one page's frame back where the placement put it. */
+  const resetMove = (key: string) => changeOffsets((m) => void m.delete(key));
 
   const approve = async () => {
     if (!draft) return;
@@ -72,6 +100,9 @@ export function useWizardPlace(ws: Workspace, measure: Measure) {
     contents: keep ? null : contents,
     draft,
     detect,
+    nudge,
+    resetMove,
+    moved: (key: string) => offsets.has(key),
     approve,
     revert,
     approved: snapshot !== null,
