@@ -3,7 +3,14 @@ import type { PageInfo, PageRect, RenderedPage, Rotation } from "./pdf-ops";
 
 export type DocId = number;
 
-export type ComposeRef = { docId: DocId; srcIndex: number; rotation: Rotation; crop?: PageRect };
+export type ComposeRef = {
+  docId: DocId;
+  srcIndex: number;
+  rotation: Rotation;
+  crop?: PageRect;
+  /** Deskew correction in degrees, clockwise. */
+  skew?: number;
+};
 
 export type EngineMethods = {
   open: { params: { bytes: Uint8Array }; result: { docId: DocId; pages: PageInfo[] } };
@@ -13,9 +20,11 @@ export type EngineMethods = {
     result: RenderedPage;
   };
   /** Content bounding box of one page in page space, or null when blank. */
-  detectContent: { params: { docId: DocId; index: number }; result: { rect: PageRect | null } };
+  detectContent: { params: { docId: DocId; index: number; skew?: number }; result: { rect: PageRect | null } };
+  /** Deskew correction (degrees, clockwise) for one page, or null when unsure. */
+  detectSkew: { params: { docId: DocId; index: number }; result: { degrees: number | null } };
   /** Builds one PDF per group, from pages of any open documents. */
-  compose: { params: { groups: ComposeRef[][] }; result: { files: Uint8Array[] } };
+  compose: { params: { groups: ComposeRef[][]; resaveImages?: boolean }; result: { files: Uint8Array[] } };
 };
 
 export type MethodName = keyof EngineMethods;

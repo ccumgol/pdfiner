@@ -105,3 +105,18 @@ button.primary { background: #0071e3; color: #fff; border-color: #0071e3; }
 .crop-actions { display: flex; gap: 8px; }
 .crop-actions .primary { flex: 1; }
 .crop-hint, .crop-notice { margin: 0; font-size: 12px; }
+
+/* Straighten section of the adjust panel */
+.crop-heading { margin: 4px 0 0; font-size: 13px; font-weight: 600; }
+.skew-value { font-variant-numeric: tabular-nums; margin-left: 4px; }
+.skew-turns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.skew-turns button { padding-inline: 0; }
+.grid-guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --grid-line: rgb(0 122 255 / 0.4);
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 39px, var(--grid-line) 39px 40px),
+    repeating-linear-gradient(to right, transparent 0 39px, var(--grid-line) 39px 40px);
+}

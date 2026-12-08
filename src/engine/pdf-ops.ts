@@ -2,6 +2,9 @@
 // same functions run inside the Web Worker and in Vitest (Node).
 import * as mupdf from "mupdf";
 import { findContentBounds } from "./content-bounds";
+import { renderGray, skewPageContent } from "./deskew-ops";
+import { PdfOpsError } from "./errors";
+import { resaveScanPage } from "./resave";
 
 export type PageBox = { x0: number; y0: number; x1: number; y1: number };
 
@@ -23,23 +26,7 @@ export type RenderedPage = {
 const PDF_MAGIC = "%PDF-";
 const MAX_RENDER_SCALE = 8;
 
-export type PdfOpsErrorCode =
-  | "not-pdf"
-  | "page-out-of-range"
-  | "bad-scale"
-  | "bad-rotation"
-  | "bad-crop"
-  | "empty-output";
-
-export class PdfOpsError extends Error {
-  readonly code: PdfOpsErrorCode;
-
-  constructor(code: PdfOpsErrorCode, message: string) {
-    super(message);
-    this.code = code;
-    this.name = "PdfOpsError";
-  }
-}
+export { PdfOpsError, type PdfOpsErrorCode } from "./errors";
 
 export function isPdfBytes(bytes: Uint8Array): boolean {
   if (bytes.length < PDF_MAGIC.length) return false;
@@ -117,12 +104,19 @@ export function savePdf(doc: mupdf.PDFDocument): Uint8Array {
 /** Resolution for content detection: enough for margins, cheap to scan. */
 const DETECT_DPI = 50;
 
-/** Bounding box of the printed content (scan borders and dust ignored), or null if blank. */
-export function detectContent(doc: mupdf.PDFDocument, index: number): PageRect | null {
+/**
+ * Bounding box of the printed content (scan borders and dust ignored) as the
+ * page looks after a `skew` correction, or null if blank.
+ */
+export function detectContent(doc: mupdf.PDFDocument, index: number, skew = 0): PageRect | null {
   assertPage(doc, index);
   const scale = DETECT_DPI / 72;
-  const pixmap = doc.loadPage(index).toPixmap(mupdf.Matrix.scale(scale, scale), mupdf.ColorSpace.DeviceGray, false, true);
+  const pixmap = renderGray(doc, index, DETECT_DPI, skew);
   try {
+    // A rotated render covers more than the page; pixel (0, 0) sits at
+    // (getX, getY) in device space, which is page space times `scale`.
+    const ox = pixmap.getX();
+    const oy = pixmap.getY();
     const found = findContentBounds({
       pixels: pixmap.getPixels(),
       width: pixmap.getWidth(),
@@ -130,7 +124,12 @@ export function detectContent(doc: mupdf.PDFDocument, index: number): PageRect |
       stride: pixmap.getStride(),
     });
     if (!found) return null;
-    return { x: found.x / scale, y: found.y / scale, width: found.width / scale, height: found.height / scale };
+    return {
+      x: (ox + found.x) / scale,
+      y: (oy + found.y) / scale,
+      width: found.width / scale,
+      height: found.height / scale,
+    };
   } finally {
     pixmap.destroy();
   }
@@ -150,20 +149,32 @@ function cropPage(doc: mupdf.PDFDocument, i: number, rect: PageRect): void {
   pageObj.put("CropBox", box);
 }
 
-export type ComposePage = { doc: mupdf.PDFDocument; srcIndex: number; rotation: Rotation; crop?: PageRect };
+export type ComposePage = {
+  doc: mupdf.PDFDocument;
+  srcIndex: number;
+  rotation: Rotation;
+  crop?: PageRect;
+  /** Deskew correction in degrees, clockwise. */
+  skew?: number;
+};
 
 /**
  * Builds a new PDF from pages of one or more documents, in the given order,
- * applying each page's crop (CropBox + MediaBox) and adding its extra
+ * applying each page's deskew and crop (CropBox + MediaBox) and adding its extra
  * rotation to /Rotate. Used for save, merge and split.
  */
-export function composePdf(pages: readonly ComposePage[]): Uint8Array {
+export type ComposeOptions = {
+  /** Deskewed scan pages get a new straightened image instead of a rotation. */
+  resaveImages?: boolean;
+};
+
+export function composePdf(pages: readonly ComposePage[], options: ComposeOptions = {}): Uint8Array {
   if (pages.length === 0) throw new PdfOpsError("empty-output", "No pages to write");
   const out = new mupdf.PDFDocument();
   // One graft map per source so shared fonts/images are copied once.
   const maps = new Map<mupdf.PDFDocument, mupdf.PDFGraftMap>();
   try {
-    pages.forEach(({ doc, srcIndex, rotation, crop }, i) => {
+    pages.forEach(({ doc, srcIndex, rotation, crop, skew }, i) => {
       assertPage(doc, srcIndex);
       if (!isRotation(rotation)) {
         throw new PdfOpsError("bad-rotation", `Rotation must be 0, 90, 180 or 270`);
@@ -174,7 +185,10 @@ export function composePdf(pages: readonly ComposePage[]): Uint8Array {
         maps.set(doc, map);
       }
       map.graftPage(-1, doc, srcIndex);
-      if (crop) cropPage(out, i, crop); // before rotating: crop is in unrotated space
+      // Order matters: deskew and crop work in the unrotated page space.
+      if (skew) skewPageContent(out, i, skew);
+      if (skew && options.resaveImages) resaveScanPage(out, i); // same page space afterwards
+      if (crop) cropPage(out, i, crop);
       if (rotation !== 0) {
         const pageObj = out.findPage(i);
         const current = pageObj.getInheritable("Rotate");

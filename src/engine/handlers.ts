@@ -1,6 +1,7 @@
 // Request handlers for the PDF worker. Kept apart from worker.ts so tests can
 // call them directly without a real Worker.
 import type * as mupdf from "mupdf";
+import { detectSkew } from "./deskew-ops";
 import { composePdf, detectContent, getPageInfos, openPdf, PdfOpsError, renderPage } from "./pdf-ops";
 import type { DocId, EngineMethods, MethodName } from "./protocol";
 
@@ -45,12 +46,18 @@ export const handlers: Handlers = {
   render(state, { docId, index, scale, rotation = 0 }) {
     return renderPage(state.get(docId), index, scale, rotation);
   },
-  detectContent(state, { docId, index }) {
-    return { rect: detectContent(state.get(docId), index) };
+  detectContent(state, { docId, index, skew }) {
+    return { rect: detectContent(state.get(docId), index, skew) };
   },
-  compose(state, { groups }) {
+  detectSkew(state, { docId, index }) {
+    return { degrees: detectSkew(state.get(docId), index) };
+  },
+  compose(state, { groups, resaveImages }) {
     const files = groups.map((group) =>
-      composePdf(group.map(({ docId, srcIndex, rotation, crop }) => ({ doc: state.get(docId), srcIndex, rotation, crop }))),
+      composePdf(
+        group.map(({ docId, srcIndex, ...edits }) => ({ doc: state.get(docId), srcIndex, ...edits })),
+        { resaveImages },
+      ),
     );
     return { files };
   },

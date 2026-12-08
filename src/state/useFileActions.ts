@@ -25,7 +25,13 @@ export type Status =
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-const toRef = (p: PageRef): ComposeRef => ({ docId: p.docId, srcIndex: p.srcIndex, rotation: p.rotation, crop: p.crop });
+const toRef = (p: PageRef): ComposeRef => ({
+  docId: p.docId,
+  srcIndex: p.srcIndex,
+  rotation: p.rotation,
+  crop: p.crop,
+  skew: p.skew,
+});
 
 /** "주보.pdf" -> "주보" */
 export const stemOf = (name: string) => name.replace(/\.pdf$/i, "") || "document";
@@ -66,7 +72,7 @@ export function useFileActions(ws: Workspace) {
         if (!first || pages.length === 0) return null;
         const target = await getTarget(first.file.id);
         if (!target) return null;
-        const { files } = await ws.engine().call("compose", { groups: [pages.map(toRef)] });
+        const { files } = await ws.engine().call("compose", { groups: [pages.map(toRef)], resaveImages: ws.resaveImages });
         await writePdf(target, files[0]);
         return { kind: "saved", path: target.path };
       }),
@@ -81,7 +87,7 @@ export function useFileActions(ws: Workspace) {
         const folder = await pickOutputFolder(first.file.id);
         if (!folder) return null;
         const refs = groups.map((g) => g.indices.map((i) => toRef(ws.pages[i])));
-        const { files } = await ws.engine().call("compose", { groups: refs });
+        const { files } = await ws.engine().call("compose", { groups: refs, resaveImages: ws.resaveImages });
         const stem = stemOf(first.file.name);
         for (const [i, bytes] of files.entries()) {
           await writePdfInFolder(folder, `${stem}_${groups[i].label}.pdf`, bytes);

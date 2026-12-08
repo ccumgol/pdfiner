@@ -1,6 +1,7 @@
-// Shows a page image (rendered unrotated and uncropped) as the page is
-// displayed: clipped to its crop and turned by its extra rotation, all with
-// CSS, so crop and rotation changes never need a new render.
+// Shows a page image (rendered unrotated, uncropped and not deskewed) as the
+// page is displayed: deskewed about the page centre, clipped to its crop and
+// turned by its extra rotation, all with CSS, so these edits never need a
+// new render. Corners uncovered by the deskew show the white page.
 import type { CSSProperties, ReactNode } from "react";
 import { rotatedSize, type CropRect } from "../model/crop";
 import type { PageRef } from "../model/pages";
@@ -29,6 +30,7 @@ export function PageImage({ page, url, widthPx, showCrop, className, children }:
   const box: CSSProperties = { position: "relative", width: widthPx, height: shown.height * s };
   const turner: CSSProperties = {
     position: "absolute",
+    background: "#fff",
     left: "50%",
     top: "50%",
     width: area.width * s,
@@ -43,6 +45,7 @@ export function PageImage({ page, url, widthPx, showCrop, className, children }:
     width: page.width * s,
     height: page.height * s,
     maxWidth: "none",
+    transform: page.skew ? `rotate(${page.skew}deg)` : undefined,
   };
 
   return (

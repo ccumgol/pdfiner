@@ -19,6 +19,8 @@ export type PageRef = {
   readonly height: number;
   /** Crop in unrotated page space; undefined means the whole page. */
   readonly crop?: CropRect;
+  /** Deskew correction in degrees, clockwise; undefined means none. */
+  readonly skew?: number;
 };
 
 let keyCounter = 0;

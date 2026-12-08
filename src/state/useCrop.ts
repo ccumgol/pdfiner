@@ -86,11 +86,12 @@ export function useCrop(ws: Workspace, startKey: string) {
   const nudge = (dx: number, dy: number) => setDraft((d) => nudgeRect(d, dx, dy, display));
   const setFrame = (r: CropRect) => setDraft(clampRect(r, display));
 
-  const detect = async () => {
+  /** Fits the frame to the content, as it looks after deskewing by `skew` degrees. */
+  const detect = async (skew = 0) => {
     if (!page) return;
     let rect;
     try {
-      ({ rect } = await ws.engine().call("detectContent", { docId: page.docId, index: page.srcIndex }));
+      ({ rect } = await ws.engine().call("detectContent", { docId: page.docId, index: page.srcIndex, skew }));
     } catch {
       setNotice("detectFailed");
       return;
@@ -128,6 +129,7 @@ export function useCrop(ws: Workspace, startKey: string) {
     setMirror,
     notice,
     go,
+    targets,
     apply,
     remove,
     detect,

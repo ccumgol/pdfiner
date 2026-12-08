@@ -1,8 +1,12 @@
-// The crop screen: the current page as large as fits, the crop frame over
-// it, and the control panel. Keyboard: arrows nudge the frame (Shift: 10 pt),
-// Enter applies, PageUp/PageDown change page, Escape returns to the grid.
+// The adjust screen: the current page as large as fits (turned by the
+// straightening being tried), the crop frame over it, and the control panel.
+// Keyboard: arrows nudge the frame (Shift: 10 pt), [ and ] turn the page
+// (Shift: 1°), Enter applies both, PageUp/PageDown change page, Escape
+// returns to the grid. Leaving a page keeps the straightening tried on it.
 import { useEffect, useRef, useState } from "react";
+import { SKEW_BIG_STEP_DEG, SKEW_STEP_DEG } from "../model/skew";
 import { useCrop, type CropState } from "../state/useCrop";
+import { useSkew, type SkewState } from "../state/useSkew";
 import type { Workspace } from "../state/useWorkspace";
 import { CropFrame } from "./CropFrame";
 import { CropPanel } from "./CropPanel";
@@ -30,11 +34,16 @@ function useElementSize(ref: React.RefObject<HTMLElement | null>) {
   return size;
 }
 
-function useCropKeys(crop: CropState, onDone: () => void) {
+type Nav = { go: (delta: number) => void; done: () => void };
+
+function useCropKeys(crop: CropState, skew: SkewState, nav: Nav) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
       const step = e.shiftKey ? NUDGE_BIG_PT : NUDGE_PT;
+      const turn = e.shiftKey ? SKEW_BIG_STEP_DEG : SKEW_STEP_DEG;
+      // With Shift, "[" and "]" arrive as "{" and "}" on US layouts.
+      const turns: Record<string, number> = { "[": -turn, "{": -turn, "]": turn, "}": turn };
       const moves: Record<string, [number, number]> = {
         ArrowLeft: [-step, 0],
         ArrowRight: [step, 0],
@@ -42,22 +51,24 @@ function useCropKeys(crop: CropState, onDone: () => void) {
         ArrowDown: [0, step],
       };
       if (moves[e.key]) crop.nudge(...moves[e.key]);
-      else if (e.key === "Enter") void crop.apply();
-      else if (e.key === "PageDown") crop.go(1);
-      else if (e.key === "PageUp") crop.go(-1);
-      else if (e.key === "Escape") onDone();
+      else if (turns[e.key]) skew.turn(turns[e.key]);
+      else if (e.key === "Enter") void skew.apply().then(crop.apply);
+      else if (e.key === "PageDown") nav.go(1);
+      else if (e.key === "PageUp") nav.go(-1);
+      else if (e.key === "Escape") nav.done();
       else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [crop, onDone]);
+  }, [crop, skew, nav]);
 }
 
 type Props = { ws: Workspace; startKey: string; onDone: () => void };
 
 export function CropScreen({ ws, startKey, onDone }: Props) {
   const crop = useCrop(ws, startKey);
+  const skew = useSkew(ws, crop.page);
   const viewRef = useRef<HTMLDivElement>(null);
   const avail = useElementSize(viewRef);
   const { page, display } = crop;
@@ -67,13 +78,20 @@ export function CropScreen({ ws, startKey, onDone }: Props) {
   );
   const ready = !!page && scale > 0;
   const { url } = usePageImage(ws.thumbs, page ?? ws.pages[0], (page?.width ?? 0) * scale, ready, () => CROP_VIEW_PRIORITY);
-  useCropKeys(crop, onDone);
+  // A straightening being tried is kept when leaving the page or the screen,
+  // so what the preview showed is what gets saved.
+  const nav: Nav = {
+    go: (delta) => void skew.apply().then(() => crop.go(delta)),
+    done: () => void skew.apply().then(onDone),
+  };
+  useCropKeys(crop, skew, nav);
+  const preview = page && { ...page, skew: skew.draft };
 
   return (
     <main className="crop-screen">
       <div ref={viewRef} className="crop-view">
         {ready && (
-          <PageImage page={page} url={url} widthPx={display.width * scale} showCrop={false} className="crop-page">
+          <PageImage page={preview ?? page} url={url} widthPx={display.width * scale} showCrop={false} className="crop-page">
             <CropFrame
               frame={crop.draft}
               page={display}
@@ -81,10 +99,11 @@ export function CropScreen({ ws, startKey, onDone }: Props) {
               fixedSize={crop.fixedSize}
               onChange={crop.setFrame}
             />
+            {skew.guides && <div className="grid-guides" aria-hidden />}
           </PageImage>
         )}
       </div>
-      <CropPanel crop={crop} pageCount={ws.pages.length} onDone={onDone} />
+      <CropPanel crop={crop} skew={skew} ws={ws} onGo={nav.go} onDone={nav.done} />
     </main>
   );
 }

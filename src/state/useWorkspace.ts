@@ -16,6 +16,7 @@ import {
   type PageRef,
 } from "../model/pages";
 import { applyFrame, clearCrop, type CropRect } from "../model/crop";
+import { setSkews } from "../model/skew";
 import {
   clickSelect,
   emptySelection,
@@ -32,7 +33,7 @@ const MAX_CACHED_THUMBS = 600;
 
 export type Source = { file: OpenedFile; docId: DocId };
 
-export type EditLabel = "add" | "rotate" | "delete" | "duplicate" | "move" | "crop";
+export type EditLabel = "add" | "rotate" | "delete" | "duplicate" | "move" | "crop" | "skew";
 
 export function useWorkspace() {
   const engineRef = useRef<PdfEngine | null>(null);
@@ -40,6 +41,8 @@ export function useWorkspace() {
   const [pages, setPages] = useState<PageRef[]>([]);
   const [selection, setSelection] = useState<Selection>(emptySelection);
   const [history, setHistory] = useState<History>(emptyHistory);
+  // Save option (not an edit): deskewed scans get a new straight image.
+  const [resaveImages, setResaveImages] = useState(false);
   // Refs let async commands read the latest values without stale closures.
   const pagesRef = useRef(pages);
   const historyRef = useRef(history);
@@ -113,6 +116,8 @@ export function useWorkspace() {
   const cropPages = (targets: ReadonlySet<string>, currentKey: string, frame: CropRect, mirror: boolean) =>
     edit("crop", (l) => applyFrame(l, targets, currentKey, frame, mirror));
   const uncropPages = (targets: ReadonlySet<string>) => edit("crop", (l) => clearCrop(l, targets));
+  /** Sets deskew angles (degrees, clockwise) per page key, as one undoable step. */
+  const skewPages = (angles: ReadonlyMap<string, number>) => edit("skew", (l) => setSkews(l, angles));
 
   const step = useCallback(async (fn: (h: History) => Promise<History>) => {
     const next = await fn(historyRef.current);
@@ -134,6 +139,9 @@ export function useWorkspace() {
     move,
     cropPages,
     uncropPages,
+    skewPages,
+    resaveImages,
+    setResaveImages,
     click: (key: string, mods: ClickMods) => setSelection((s) => clickSelect(s, order, key, mods)),
     selectAll: () => setSelection(selectAll(order)),
     clearSelection: () => setSelection(emptySelection),
