@@ -4,15 +4,24 @@
 import { useEffect } from "react";
 import { onPdfDropped, type DropPoint, type OpenedFile } from "../platform/files";
 import { hasWindows, newWindow, setWindowTitle, startFiles } from "../platform/windows";
-import { slotAt } from "../components/thumb-slots";
-import type { Workspace } from "./useWorkspace";
 
 type Add = (files: OpenedFile[], beforeKey?: string | null) => Promise<void>;
+type Drop = (files: OpenedFile[], at: DropPoint) => void;
 
-/** The page a drop goes before (where the blue line was), or null for the end. */
-const pageKeyAt = ({ x, y }: DropPoint): string | null => slotAt(x, y)?.beforeKey ?? null;
+type Options = {
+  /** Names of the open files, for the window title. */
+  names: string;
+  /** Opens the files the window was started with. */
+  add: Add;
+  /** PDFs dropped on the window at a point. */
+  onDrop: Drop;
+  appName: string;
+  /** The native menu has Cmd/Ctrl+N, so the key is not handled here. */
+  menuKeys: boolean;
+  onError: (err: unknown) => void;
+};
 
-export function useDocWindow(ws: Workspace, add: Add, appName: string, onError: (err: unknown) => void) {
+export function useDocWindow({ names, add, onDrop, appName, menuKeys, onError }: Options) {
   useEffect(() => {
     startFiles()
       .then((files) => (files.length > 0 ? add(files) : undefined))
@@ -21,17 +30,16 @@ export function useDocWindow(ws: Workspace, add: Add, appName: string, onError: 
   }, []);
 
   useEffect(() => {
-    const unlisten = onPdfDropped((files, at) => void add(files, pageKeyAt(at)));
+    const unlisten = onPdfDropped(onDrop);
     return () => void unlisten.then((fn) => fn());
-  }, [add]);
+  }, [onDrop]);
 
-  const names = ws.sources.map((s) => s.file.name).join(" + ");
   useEffect(() => {
     setWindowTitle(names ? `${names} — ${appName}` : appName).catch(onError);
   }, [names, appName, onError]);
 
   useEffect(() => {
-    if (!hasWindows) return;
+    if (!hasWindows || menuKeys) return;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "n") return;
       e.preventDefault();
@@ -39,5 +47,5 @@ export function useDocWindow(ws: Workspace, add: Add, appName: string, onError: 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onError]);
+  }, [onError, menuKeys]);
 }

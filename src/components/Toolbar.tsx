@@ -19,11 +19,14 @@ type Props = {
   /** Opens the AI assistant settings; absent where there is no connection (browser). */
   onMcp?: () => void;
   mcpOn: boolean;
+  /** Split view (two documents side by side) is on. */
+  splitOn: boolean;
+  onSplitView: () => void;
   /** Crop screen, annotate screen or wizard open: their buttons are off. */
   cropping: boolean;
 };
 
-export function Toolbar({ ws, busy, onOpen, onOpenNew, onNewWindow, onSave, onOverwrite, onCrop, onWizard, onAnnotate, onMcp, mcpOn, cropping }: Props) {
+export function Toolbar({ ws, busy, onOpen, onOpenNew, onNewWindow, onSave, onOverwrite, onCrop, onWizard, onAnnotate, onMcp, mcpOn, splitOn, onSplitView, cropping }: Props) {
   const t = useMessages();
   const hasPages = ws.pages.length > 0;
   return (
@@ -41,6 +44,9 @@ export function Toolbar({ ws, busy, onOpen, onOpenNew, onNewWindow, onSave, onOv
       <button onClick={onAnnotate} disabled={!hasPages || cropping}>{t.annotate}</button>
       <button onClick={onWizard} disabled={cropping}>{t.wizard}</button>
       <span className="spacer" />
+      <button onClick={onSplitView} className={splitOn ? "active" : ""} aria-pressed={splitOn} title={t.menuSplitView}>
+        {t.splitViewButton}
+      </button>
       {onMcp && (
         <button onClick={onMcp} className={mcpOn ? "active" : ""} aria-pressed={mcpOn}>
           {t.mcpButton}

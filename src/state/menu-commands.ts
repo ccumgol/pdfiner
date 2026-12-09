@@ -1,0 +1,126 @@
+// The menu bar's commands (M11-3), built from the document that has focus.
+// The same list drives the native menu (platform/menu.ts) on macOS and
+// Windows; accelerators use Tauri's "CmdOrCtrl+…" form.
+import type { Messages } from "../i18n/messages";
+import type { ViewSettings } from "../model/view";
+import type { Doc } from "./useDocument";
+
+export type Command = {
+  readonly id: string;
+  readonly label: string;
+  readonly accel?: string;
+  readonly enabled: boolean;
+  /** Present for check items. */
+  readonly checked?: boolean;
+  readonly run: () => void;
+};
+export type MenuItemSpec = Command | "-";
+export type MenuSection = { readonly title: string; readonly items: readonly MenuItemSpec[] };
+
+/** App-wide pieces the menus need besides the focused document. */
+export type MenuApp = {
+  newWindow?: () => void;
+  openNewWindow?: () => void;
+  openMcp?: () => void;
+  ocr: boolean;
+  split: boolean;
+  toggleSplit: () => void;
+};
+
+const cmd = (id: string, label: string, run: () => void, enabled = true, accel?: string): Command => ({ id, label, run, enabled, accel });
+const check = (id: string, label: string, checked: boolean, run: () => void, enabled = true, accel?: string): Command => ({
+  ...cmd(id, label, run, enabled, accel),
+  checked,
+});
+
+function fileMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
+  const { io } = doc;
+  const has = doc.ws.pages.length > 0;
+  const idle = !doc.busy;
+  const items: MenuItemSpec[] = [
+    ...(app.newWindow ? [cmd("new-window", t.newWindow, app.newWindow, true, "CmdOrCtrl+N")] : []),
+    cmd("open", has ? t.addFiles : t.open, io.openDialog, idle, "CmdOrCtrl+O"),
+    ...(app.openNewWindow ? [cmd("open-new", t.menuOpenNewWindow, app.openNewWindow, idle, "CmdOrCtrl+Shift+O")] : []),
+    "-",
+    cmd("save-new", t.saveAsNew, io.saveAsNew, has && idle, "CmdOrCtrl+S"),
+    cmd("overwrite", t.overwrite, () => void doc.confirmOverwrite(), has && idle),
+    cmd("export", t.exportSelection, io.exportSelection, doc.ws.selection.keys.size > 0 && idle, "CmdOrCtrl+E"),
+    cmd("split", t.split, () => doc.setDialog("split"), has && idle),
+    cmd("protect", t.protect, () => doc.setDialog("protect"), has && idle),
+  ];
+  return { title: t.menuFile, items };
+}
+
+function editMenu(t: Messages, doc: Doc): MenuSection {
+  const { ws } = doc;
+  const pages = !doc.inTool && ws.pages.length > 0;
+  return {
+    title: t.menuEdit,
+    items: [
+      cmd("undo", t.undo, () => void ws.undo(), ws.canUndo && !doc.busy, "CmdOrCtrl+Z"),
+      cmd("redo", t.redo, () => void ws.redo(), ws.canRedo && !doc.busy, "CmdOrCtrl+Shift+Z"),
+      "-",
+      cmd("select-all", t.menuSelectAll, ws.selectAll, pages, "CmdOrCtrl+A"),
+      cmd("deselect", t.menuDeselect, ws.clearSelection, pages && ws.selection.keys.size > 0),
+    ],
+  };
+}
+
+function viewMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
+  const { view, setView, page } = doc.views;
+  const on = !doc.inTool && doc.ws.pages.length > 0;
+  const paged = on && view.sidebar;
+  const set = (change: Partial<ViewSettings>) => () => setView(change);
+  return {
+    title: t.menuView,
+    items: [
+      check("sidebar", t.viewSidebar, view.sidebar, set({ sidebar: !view.sidebar }), on, "CmdOrCtrl+Alt+S"),
+      "-",
+      check("fit-page", t.viewFitPage, view.fit === "page", set({ fit: "page" }), paged, "CmdOrCtrl+0"),
+      check("fit-width", t.viewFitWidth, view.fit === "width", set({ fit: "width" }), paged, "CmdOrCtrl+9"),
+      check("continuous", t.viewContinuous, view.continuous, set({ continuous: !view.continuous }), paged),
+      check("two-up", t.viewTwoUp, view.twoUp, set({ twoUp: !view.twoUp }), paged),
+      "-",
+      cmd("prev", t.viewPrev, () => page(-1), paged),
+      cmd("next", t.viewNext, () => page(1), paged),
+      "-",
+      check("split-view", t.menuSplitView, app.split, app.toggleSplit, true, "CmdOrCtrl+Alt+D"),
+    ],
+  };
+}
+
+function pageMenu(t: Messages, doc: Doc): MenuSection {
+  const { ws } = doc;
+  const some = !doc.inTool && ws.selection.keys.size > 0;
+  return {
+    title: t.menuPage,
+    items: [
+      cmd("rotate-left", t.rotateLeft, () => void ws.rotate(-90), some, "CmdOrCtrl+["),
+      cmd("rotate-right", t.rotateRight, () => void ws.rotate(90), some, "CmdOrCtrl+]"),
+      cmd("duplicate", t.duplicate, () => void ws.duplicate(), some, "CmdOrCtrl+D"),
+      cmd("delete", t.delete, () => void ws.remove(), some),
+    ],
+  };
+}
+
+function toolsMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
+  const ready = !doc.inTool && doc.ws.pages.length > 0;
+  const items: MenuItemSpec[] = [
+    cmd("crop", t.crop, doc.crop, ready, "CmdOrCtrl+K"),
+    cmd("annotate", t.annotate, doc.annotate, ready, "CmdOrCtrl+Shift+A"),
+    cmd("wizard", t.wizard, doc.wizard, !doc.inTool),
+    ...(app.ocr ? [cmd("ocr", t.ocrButton, () => void doc.ocr.start(), ready && doc.ocr.state.kind !== "running")] : []),
+    ...(app.openMcp ? ["-" as const, cmd("mcp", t.mcpButton, app.openMcp)] : []),
+  ];
+  return { title: t.menuTools, items };
+}
+
+export function buildMenus(t: Messages, doc: Doc, app: MenuApp): MenuSection[] {
+  return [fileMenu(t, doc, app), editMenu(t, doc), viewMenu(t, doc, app), pageMenu(t, doc), toolsMenu(t, doc, app)];
+}
+
+/** Changes when anything shown in the menus changes (labels, enabled, checked). */
+export const menuSignature = (menus: readonly MenuSection[]) =>
+  menus
+    .map((m) => m.title + m.items.map((i) => (i === "-" ? "-" : `${i.id}:${i.label}:${+i.enabled}:${i.checked ?? ""}`)).join(","))
+    .join("|");

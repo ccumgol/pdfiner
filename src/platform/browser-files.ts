@@ -95,3 +95,7 @@ export async function onFileDragOver(handler: (at: DropPoint | null) => void): P
 export async function confirmDialog(message: string): Promise<boolean> {
   return window.confirm(message);
 }
+
+export async function keepPdf(bytes: Uint8Array, fileName: string): Promise<OpenedFile> {
+  return register([new File([bytes as BlobPart], fileName, { type: "application/pdf" })])[0];
+}

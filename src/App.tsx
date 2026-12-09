@@ -1,185 +1,121 @@
 import { useEffect, useState } from "react";
-import { CropScreen } from "./components/CropScreen";
-import { AnnotateScreen } from "./components/marks/AnnotateScreen";
-import { AssetsContext } from "./components/marks/assets-context";
-import { DocumentArea } from "./components/DocumentArea";
-import { useView } from "./state/useView";
-import { SplitDialog } from "./components/SplitDialog";
-import { Toolbar } from "./components/Toolbar";
-import { WizardScreen } from "./components/wizard/WizardScreen";
-import { useMessages } from "./i18n/context";
-import type { Messages } from "./i18n/messages";
-import { confirmDialog } from "./platform/files";
-import { hasWindows, newWindow } from "./platform/windows";
-import { useDragOut } from "./components/useDragOut";
-import { useDocWindow } from "./state/useDocWindow";
-import { useOcr } from "./state/useOcr";
-import { hasOcr } from "./platform/ocr";
-import { OcrStatus } from "./components/OcrStatus";
-import { useFileActions, type Status } from "./state/useFileActions";
-import { useWorkspace, type Workspace } from "./state/useWorkspace";
-import { ProtectDialog } from "./components/security/ProtectDialog";
-import { usePasswordPrompt } from "./components/security/PasswordPrompt";
+import { DocumentPane } from "./components/DocumentPane";
 import { McpDialog } from "./components/McpDialog";
+import { usePasswordPrompt } from "./components/security/PasswordPrompt";
+import { Toolbar } from "./components/Toolbar";
+import { useMessages } from "./i18n/context";
 import { useMcp } from "./mcp/useMcp";
+import { hasOcr } from "./platform/ocr";
+import { hasWindows, newWindow } from "./platform/windows";
+import { buildMenus } from "./state/menu-commands";
+import type { Doc } from "./state/useDocument";
+import { useDocWindow } from "./state/useDocWindow";
+import { hasMenu, useMenuBar } from "./state/useMenuBar";
+import { useSplit } from "./state/useSplit";
 import "./App.css";
-
-function statusText(t: Messages, status: Status): string | null {
-  switch (status.kind) {
-    case "busy":
-      return t.loading;
-    case "saved":
-      return t.saved(status.path);
-    case "savedMany":
-      return t.savedMany(status.count, status.folder);
-    case "notice":
-      return status.message;
-    case "error":
-      return status.action === "open" ? t.errorOpen(status.message) : t.errorSave(status.message);
-    default:
-      return null;
-  }
-}
 
 const isTyping = (e: KeyboardEvent) =>
   e.target instanceof HTMLElement && ["INPUT", "TEXTAREA"].includes(e.target.tagName);
 
 /**
- * Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z (or Ctrl+Y) everywhere; Delete, Cmd/Ctrl+A and
- * Escape only on the page grid (the crop screen has its own keys). The
- * wizard handles its own keys.
+ * Keys for the focused document. With the native menu, its accelerators
+ * (undo, redo, select all) come through the menu, so only Delete and Escape
+ * are handled here; in a browser all of them are. Tools handle their own keys.
  */
-function useShortcuts(ws: Workspace, onGrid: boolean, enabled: boolean) {
+function useShortcuts(doc: Doc, menuKeys: boolean) {
+  const { ws } = doc;
+  const onPages = !doc.inTool;
+  const enabled = doc.screen.kind !== "wizard";
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Synthetic keys (ending a page drag that left the window) are not the user's.
       if (!enabled || isTyping(e) || !e.isTrusted) return;
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
-      if (mod && key === "z" && e.shiftKey) void ws.redo();
-      else if (mod && (key === "z" || key === "y")) void (key === "z" ? ws.undo() : ws.redo());
-      else if (!onGrid) return;
+      if (!menuKeys && mod && key === "z" && e.shiftKey) void ws.redo();
+      else if (!menuKeys && mod && (key === "z" || key === "y")) void (key === "z" ? ws.undo() : ws.redo());
+      else if (!onPages) return;
       else if ((key === "delete" || key === "backspace") && ws.selection.keys.size > 0) void ws.remove();
-      else if (mod && key === "a") ws.selectAll();
+      else if (!menuKeys && mod && key === "a") ws.selectAll();
       else if (key === "escape") ws.clearSelection();
       else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [ws, onGrid, enabled]);
+  }, [ws, onPages, enabled, menuKeys]);
 }
 
-/** The page the crop screen opens on: the last clicked selected page, else the one in view. */
-function cropStartKey(ws: Workspace, inView: string | null): string | null {
-  const { anchor, keys } = ws.selection;
-  if (anchor && keys.has(anchor)) return anchor;
-  return ws.pages.find((p) => keys.has(p.key))?.key ?? inView ?? ws.pages[0]?.key ?? null;
+/** Cmd/Ctrl+A in a text field selects its text, not the pages. */
+function selectAllOr(selectPages: () => void) {
+  return () => {
+    const el = document.activeElement;
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.select();
+    else selectPages();
+  };
 }
 
 export default function App() {
   const t = useMessages();
   const passwordPrompt = usePasswordPrompt();
-  const ws = useWorkspace(passwordPrompt.ask);
-  const io = useFileActions(ws, t);
-  const mcp = useMcp(ws, io, t);
+  const split = useSplit(t, passwordPrompt.ask);
+  const doc = split.active;
+  const [first] = split.docs;
+  const mcp = useMcp(doc.ws, doc.io, t);
   const [mcpOpen, setMcpOpen] = useState(false);
-  const [splitOpen, setSplitOpen] = useState(false);
-  const [protectOpen, setProtectOpen] = useState(false);
-  const [cropKey, setCropKey] = useState<string | null>(null);
-  const [annotateKey, setAnnotateKey] = useState<string | null>(null);
-  const busy = io.status.kind === "busy";
-  const [wizardOpen, setWizardOpen] = useState(false);
-  const cropping = cropKey !== null && ws.pages.length > 0;
-  const annotating = annotateKey !== null && ws.pages.length > 0;
-  const wizard = wizardOpen;
-  useShortcuts(ws, !cropping && !annotating && !wizard, !wizard);
+  const openNewWindow = hasWindows ? () => void newWindow().catch(doc.io.reportError) : undefined;
+  useShortcuts(doc, hasMenu);
 
-  useDocWindow(ws, io.add, t.appName, io.reportError);
-  const dragOut = useDragOut(ws, io.composeQuiet, io.reportError);
-  const ocr = useOcr(ws, t);
-  const recognizing = ocr.state.kind === "running";
-  const views = useView(ws);
+  const names = split.docs.flatMap((d) => d.ws.sources.map((s) => s.file.name)).join(" + ");
+  useDocWindow({ names, add: first.io.add, onDrop: split.onDrop, appName: t.appName, menuKeys: hasMenu, onError: first.io.reportError });
 
-  const confirmOverwrite = async () => {
-    const name = ws.sources[0]?.file.name;
-    if (!name) return;
-    const ok = await confirmDialog(t.confirmOverwrite(name), t.confirmOverwriteTitle);
-    if (ok) await io.overwrite();
-  };
+  const menus = buildMenus(t, doc, {
+    newWindow: openNewWindow,
+    openNewWindow: hasWindows ? doc.io.openInNewWindow : undefined,
+    openMcp: mcp.available ? () => setMcpOpen(true) : undefined,
+    ocr: hasOcr,
+    split: split.split,
+    toggleSplit: split.toggle,
+  }).map((m) => ({ ...m, items: m.items.map((i) => (i !== "-" && i.id === "select-all" ? { ...i, run: selectAllOr(i.run) } : i)) }));
+  useMenuBar(menus, t.appName, t.menuWindow, doc.io.reportError);
 
-  const message = statusText(t, io.status);
+  const pane = (index: 0 | 1) => (
+    <DocumentPane
+      key={index}
+      doc={split.docs[index]}
+      paneId={String(index)}
+      active={split.split ? split.activeIndex === index : undefined}
+      onFocus={() => split.setActiveIndex(index)}
+      onSendPages={split.split ? split.sendPages(index) : undefined}
+      onClose={split.split && index === 1 ? split.toggle : undefined}
+    />
+  );
 
   return (
-    <AssetsContext.Provider value={ws.assets}>
     <div className="app">
-      <Toolbar
-        ws={ws}
-        busy={busy}
-        onOpen={io.openDialog}
-        onOpenNew={io.openInNewWindow}
-        onNewWindow={hasWindows ? () => void newWindow().catch(io.reportError) : undefined}
-        onSave={io.saveAsNew}
-        onOverwrite={confirmOverwrite}
-        onCrop={() => setCropKey(cropStartKey(ws, views.currentKey))}
-        onWizard={() => setWizardOpen(true)}
-        onAnnotate={() => setAnnotateKey(cropStartKey(ws, views.currentKey))}
-        onMcp={mcp.available ? () => setMcpOpen(true) : undefined}
-        mcpOn={mcp.enabled}
-        cropping={cropping || wizard || annotating}
-      />
-      {message && (
-        <p className={`status ${io.status.kind === "error" ? "status-error" : ""}`} role="status">
-          {message}
-        </p>
-      )}
-      <OcrStatus state={ocr.state} onStop={ocr.stop} onDismiss={ocr.dismiss} />
-      {wizard ? (
-        <WizardScreen ws={ws} onOpen={io.openDialog} onSave={io.saveAsNew} onClose={() => setWizardOpen(false)} />
-      ) : cropping ? (
-        <CropScreen ws={ws} startKey={cropKey} onDone={() => setCropKey(null)} />
-      ) : annotating ? (
-        <AnnotateScreen ws={ws} startKey={annotateKey} onDone={() => setAnnotateKey(null)} />
-      ) : ws.pages.length > 0 ? (
-        <DocumentArea
-          ws={ws}
-          views={views}
-          dragOut={hasWindows ? dragOut : undefined}
-          busy={busy}
-          onExport={io.exportSelection}
-          onSplit={() => setSplitOpen(true)}
-          onProtect={() => setProtectOpen(true)}
-          onOcr={hasOcr ? () => void ocr.start() : undefined}
-          ocrBusy={recognizing}
+        <Toolbar
+          ws={doc.ws}
+          busy={doc.busy}
+          onOpen={doc.io.openDialog}
+          onOpenNew={hasWindows ? doc.io.openInNewWindow : undefined}
+          onNewWindow={openNewWindow}
+          onSave={doc.io.saveAsNew}
+          onOverwrite={() => void doc.confirmOverwrite()}
+          onCrop={doc.crop}
+          onWizard={doc.wizard}
+          onAnnotate={doc.annotate}
+          onMcp={mcp.available ? () => setMcpOpen(true) : undefined}
+          mcpOn={mcp.enabled}
+          splitOn={split.split}
+          onSplitView={split.toggle}
+          cropping={doc.inTool}
         />
-      ) : (
-        <main className="empty">
-          <p>{t.empty}</p>
-          <p className="muted">{t.dropHint}</p>
-        </main>
-      )}
-      <ProtectDialog
-        key={protectOpen ? "open" : "closed"}
-        open={protectOpen}
-        protection={ws.protection}
-        opened={ws.sources}
-        onDone={(next) => {
-          setProtectOpen(false);
-          if (next) ws.setProtection(next);
-        }}
-      />
-      {passwordPrompt.dialog}
-      <McpDialog open={mcpOpen} mcp={mcp} onClose={() => setMcpOpen(false)} />
-      <SplitDialog
-        open={splitOpen}
-        pageCount={ws.pages.length}
-        onCancel={() => setSplitOpen(false)}
-        onSplit={(groups) => {
-          setSplitOpen(false);
-          void io.split(groups);
-        }}
-      />
+        <div className={`panes ${split.split ? "panes-split" : ""}`}>
+          {pane(0)}
+          {split.split && pane(1)}
+        </div>
+        {passwordPrompt.dialog}
+        <McpDialog open={mcpOpen} mcp={mcp} onClose={() => setMcpOpen(false)} />
     </div>
-    </AssetsContext.Provider>
   );
 }

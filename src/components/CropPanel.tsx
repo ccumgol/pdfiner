@@ -54,7 +54,8 @@ export function CropPanel({ crop, skew, ws, onGo, onDone }: Props) {
   const t = useMessages();
   const pageCount = ws.pages.length;
   return (
-    <aside className="crop-panel">
+    <aside className="crop-panel props-panel" aria-label={t.panelProperties}>
+      <h2 className="panel-title">{t.panelProperties} · {t.crop.replace("…", "")}</h2>
       <div className="crop-nav">
         <button onClick={() => onGo(-1)} disabled={crop.index === 0} aria-label={t.prevPage}>◀</button>
         <span>{t.pageOf(crop.index + 1, pageCount)}</span>

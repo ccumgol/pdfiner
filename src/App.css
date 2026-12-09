@@ -326,3 +326,27 @@ textarea.form-field { resize: none; line-height: 1.2; }
   .panel-title { border-color: #3a3a3c; }
   .page-view { background: #1c1c1e; }
 }
+
+/* Split view (M11-5): one or two document panes side by side. */
+.panes { flex: 1; display: flex; min-height: 0; }
+.doc-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+.panes-split .doc-pane + .doc-pane { border-left: 3px solid #d2d2d7; }
+.panes-split .pane-active { box-shadow: inset 0 3px 0 #0a84ff; }
+.panes-split .pane-idle .center { opacity: 0.92; }
+.pane-close {
+  position: absolute; top: 6px; right: 8px; z-index: 5; width: 24px; height: 24px; padding: 0;
+  border-radius: 12px; line-height: 1;
+}
+/* The ghost under the pointer must not hide what is below it (split view finds the pane under the pointer). */
+.drag-overlay, .drag-overlay * { pointer-events: none; }
+
+/* Tool screens keep the 5-zone layout (M11-4): pages left, tool middle, options right. */
+.tool-pages { width: 136px; flex-shrink: 0; }
+.crop-panel.props-panel { width: 280px; }
+.crop-panel .panel-title { margin: -16px -16px 0; }
+.annotate-body { flex: 1; display: flex; min-height: 0; }
+.annotate-panel { display: flex; flex-direction: column; gap: 10px; }
+.annotate-panel > :not(.panel-title) { margin-left: 12px; margin-right: 12px; }
+.annotate-panel .annotate-nav { border-bottom: 0; padding: 0; justify-content: space-between; }
+.annotate-panel .annotate-hint { flex: none; margin-top: 0; margin-bottom: 0; }
+.annotate-panel .primary { align-self: stretch; }

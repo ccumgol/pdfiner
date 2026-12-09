@@ -15,14 +15,14 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { useMessages } from "../i18n/context";
 import { firstStill, type DropSlot } from "../model/drop-slot";
 import { insertBeforeKey, type PageRef } from "../model/pages";
-import { onFileDragOver } from "../platform/files";
+import { onFileDragOver, type DropPoint } from "../platform/files";
 import type { Workspace } from "../state/useWorkspace";
 import { PageThumb } from "./PageThumb";
-import { slotAt } from "./thumb-slots";
+import { paneAt, slotAt } from "./thumb-slots";
 import { pointerOf, type DragOutHandlers } from "./useDragOut";
 
 const DRAG_START_DISTANCE_PX = 6;
@@ -74,13 +74,28 @@ function SortableThumb({ ws, page, number, line, current, widthPx, onActivate }:
   );
 }
 
-/** The blue line for PDFs dragged over the window from outside. */
-function useFileDragSlot(): DropSlot | null {
+/** Pages dragged from the other pane of split view are over this point (or gone: null). */
+const PAGES_OVER = "pdfiner:pages-over";
+const announcePagesOver = (at: DropPoint | null) => window.dispatchEvent(new CustomEvent(PAGES_OVER, { detail: at }));
+
+const paneOf = (grid: RefObject<HTMLElement | null>) => grid.current?.closest<HTMLElement>(".doc-pane") ?? null;
+
+/** The blue line for PDFs dragged in from outside, or pages from the other pane, over this grid's pane. */
+function useIncomingSlot(grid: RefObject<HTMLElement | null>): DropSlot | null {
   const [slot, setSlot] = useState<DropSlot | null>(null);
   useEffect(() => {
-    const unlisten = onFileDragOver((at) => setSlot(at ? slotAt(at.x, at.y) : null));
-    return () => void unlisten.then((fn) => fn());
-  }, []);
+    const show = (at: DropPoint | null) => {
+      const own = paneOf(grid);
+      setSlot(at && own && paneAt(at.x, at.y) === own ? slotAt(at.x, at.y, own) : null);
+    };
+    const onPages = (e: Event) => show((e as CustomEvent<DropPoint | null>).detail);
+    window.addEventListener(PAGES_OVER, onPages);
+    const unlisten = onFileDragOver(show);
+    return () => {
+      window.removeEventListener(PAGES_OVER, onPages);
+      void unlisten.then((fn) => fn());
+    };
+  }, [grid]);
   return slot;
 }
 
@@ -94,17 +109,22 @@ type Props = {
   currentKey?: string | null;
   /** A click (open = false) or double-click (open = true) on a thumbnail. */
   onActivate?: (key: string, open: boolean) => void;
+  /** Split view: pages dropped on the other pane, at a window point. */
+  onSendPages?: (keys: ReadonlySet<string>, at: DropPoint) => void;
 };
 
-export function PageGrid({ ws, dragOut, vertical = false, thumbWidth, currentKey, onActivate }: Props) {
+export function PageGrid({ ws, dragOut, vertical = false, thumbWidth, currentKey, onActivate, onSendPages }: Props) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: DRAG_START_DISTANCE_PX } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const [active, setActive] = useState<{ key: string; count: number } | null>(null);
   const [moveSlot, setMoveSlot] = useState<DropSlot | null>(null);
-  const fileSlot = useFileDragSlot();
-  const slot = moveSlot ?? fileSlot;
+  const gridRef = useRef<HTMLDivElement>(null);
+  const incoming = useIncomingSlot(gridRef);
+  const slot = moveSlot ?? incoming;
+  // Where the pointer is while it is over the other pane (split view).
+  const peerAt = useRef<DropPoint | null>(null);
 
   const movingWith = (activeKey: string) =>
     ws.selection.keys.has(activeKey) ? ws.selection.keys : new Set([activeKey]);
@@ -115,15 +135,32 @@ export function PageGrid({ ws, dragOut, vertical = false, thumbWidth, currentKey
     dragOut?.start(moving);
   };
 
+  const toPeer = (at: DropPoint | null) => {
+    if (peerAt.current === null && at === null) return;
+    peerAt.current = at;
+    announcePagesOver(at);
+  };
+
   const onDragMove = (event: DragMoveEvent) => {
-    if (dragOut?.move(event)) return setMoveSlot(null);
+    if (dragOut?.move(event)) {
+      toPeer(null);
+      return setMoveSlot(null);
+    }
     const at = pointerOf(event);
-    setMoveSlot(at ? slotAt(at.x, at.y) : null);
+    const own = paneOf(gridRef);
+    const pane = at ? paneAt(at.x, at.y) : null;
+    if (at && onSendPages && pane && own && pane !== own) {
+      setMoveSlot(null);
+      return toPeer(at);
+    }
+    toPeer(null);
+    setMoveSlot(at ? slotAt(at.x, at.y, own) : null);
   };
 
   const finish = () => {
     setActive(null);
     setMoveSlot(null);
+    toPeer(null);
     dragOut?.end();
   };
 
@@ -131,7 +168,9 @@ export function PageGrid({ ws, dragOut, vertical = false, thumbWidth, currentKey
     const activeKey = String(a.id);
     const moving = movingWith(activeKey);
     const target = moveSlot;
+    const peer = peerAt.current;
     finish();
+    if (peer && onSendPages) return onSendPages(moving, peer);
     if (target) return void ws.move(moving, firstStill(ws.order, target.beforeKey, moving));
     // Keyboard moves have no pointer: use the page they reached.
     if (!over || a.id === over.id) return;
@@ -150,7 +189,7 @@ export function PageGrid({ ws, dragOut, vertical = false, thumbWidth, currentKey
       onDragCancel={finish}
     >
       <SortableContext items={ws.order as string[]} strategy={noShift}>
-        <div className={`grid ${vertical ? "vertical" : ""}`} onClick={ws.clearSelection}>
+        <div ref={gridRef} className={`grid ${vertical ? "vertical" : ""}`} onClick={ws.clearSelection}>
           {ws.pages.map((page, i) => (
             <SortableThumb
               key={page.key}
@@ -165,7 +204,7 @@ export function PageGrid({ ws, dragOut, vertical = false, thumbWidth, currentKey
           ))}
         </div>
       </SortableContext>
-      <DragOverlay dropAnimation={null}>
+      <DragOverlay dropAnimation={null} className="drag-overlay">
         {activePage && active && (
           <div className="drag-ghost">
             <PageThumb

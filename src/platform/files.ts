@@ -49,6 +49,10 @@ const tauri = {
     }),
 
   confirmDialog: (message: string, title?: string) => ask(message, { title, kind: "warning" }),
+
+  /** Keeps PDF bytes made in the app (pages from the other side of split view) like an opened file. */
+  keepPdf: (bytes: Uint8Array, fileName: string) =>
+    invoke<OpenedFile>("register_scan", bytes, { headers: { "x-file-name": encodeURIComponent(fileName) } }),
 };
 
 const impl: typeof tauri = isTauri() ? tauri : browser;
@@ -64,4 +68,5 @@ export const {
   onPdfDropped,
   onFileDragOver,
   confirmDialog,
+  keepPdf,
 } = impl;

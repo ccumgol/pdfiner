@@ -79,8 +79,9 @@ export function useWorkspace(askPassword: AskPassword = noPassword) {
   pagesRef.current = pages;
   historyRef.current = history;
 
+  // Started on first use, so a second document pane costs nothing until it opens a file.
   const engine = useCallback((): PdfEngine => {
-    if (!engineRef.current) throw new Error("PDF engine is not ready");
+    engineRef.current ??= PdfEngine.create();
     return engineRef.current;
   }, []);
 
@@ -89,14 +90,14 @@ export function useWorkspace(askPassword: AskPassword = noPassword) {
     [engine],
   );
 
-  useEffect(() => {
-    const created = PdfEngine.create();
-    engineRef.current = created;
-    return () => {
+  useEffect(
+    () => () => {
       thumbs.clear(); // cached images belong to this engine's doc ids
-      created.terminate();
-    };
-  }, [thumbs]);
+      engineRef.current?.terminate();
+      engineRef.current = null;
+    },
+    [thumbs],
+  );
 
   const order = useMemo(() => pages.map((p) => p.key), [pages]);
 

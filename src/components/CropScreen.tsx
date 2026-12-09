@@ -5,6 +5,7 @@
 // mouse. Enter applies both, PageUp/PageDown change page, Escape
 // returns to the grid. Leaving a page keeps the straightening tried on it.
 import { useEffect, useRef } from "react";
+import { ToolPagesPanel } from "./ToolPagesPanel";
 import { SKEW_BIG_STEP_DEG, SKEW_STEP_DEG } from "../model/skew";
 import { useCrop, type CropState } from "../state/useCrop";
 import { useSkew, type SkewState } from "../state/useSkew";
@@ -79,6 +80,7 @@ export function CropScreen({ ws, startKey, onDone }: Props) {
 
   return (
     <main className="crop-screen">
+      <ToolPagesPanel ws={ws} currentKey={page?.key ?? null} onGo={nav.go} />
       <div ref={viewRef} className="crop-view">
         {ready && (
           <RotateHandles deg={skew.draft} onTurn={skew.setDraft} label={t.rotateHandle}>

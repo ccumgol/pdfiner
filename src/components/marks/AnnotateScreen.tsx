@@ -4,6 +4,7 @@
 // the selected mark, Escape deselects (then returns to the grid),
 // PageUp/PageDown change page. Cmd/Ctrl+Z is handled by the app.
 import { useEffect, useRef } from "react";
+import { ToolPagesPanel } from "../ToolPagesPanel";
 import { useMessages } from "../../i18n/context";
 import { rotatedSize } from "../../model/crop";
 import { displayToPage, type Point } from "../../model/marks";
@@ -77,18 +78,8 @@ export function AnnotateScreen({ ws, startKey, onDone }: Props) {
       <AnnotateBar st={st} hasForm={docFields.length > 0} onPicture={() => place.choosePicture("image")} onSignature={() => place.setSigning(true)}
         onStamp={() => place.setStamping(true)}
       />
-      <div className="annotate-nav">
-        <button onClick={() => st.go(-1)} disabled={st.index === 0} aria-label={t.annotatePrev}>‹</button>
-        <span>{t.annotatePage(st.index + 1, ws.pages.length)}</span>
-        <button onClick={() => st.go(1)} disabled={st.index >= ws.pages.length - 1} aria-label={t.annotateNext}>›</button>
-        <span className="muted annotate-hint">{st.tool === "form" && fields.length === 0 ? t.formNone : t.markHint[st.tool]}</span>
-        <label className="annotate-field" title={t.flattenHint}>
-          <input type="checkbox" checked={ws.flattenMarks} onChange={(e) => ws.setFlattenMarks(e.target.checked)} />
-          {t.flattenOnSave}
-        </label>
-        <button className="primary" onClick={() => { st.finishEditing(); onDone(); }}>{t.annotateDone}</button>
-      </div>
-      {place.error && <p className="status status-error" role="alert">{place.error}</p>}
+      <div className="annotate-body">
+      <ToolPagesPanel ws={ws} currentKey={page.key} onGo={st.go} />
       <div ref={viewRef} className="annotate-view">
         {scale > 0 && (
           <div ref={boxRef}>
@@ -107,6 +98,22 @@ export function AnnotateScreen({ ws, startKey, onDone }: Props) {
             />
           </div>
         )}
+      </div>
+      <aside className="side-panel props-panel annotate-panel" aria-label={t.panelProperties}>
+        <h2 className="panel-title">{t.panelProperties} · {t.annotate.replace("…", "")}</h2>
+        <div className="annotate-nav">
+          <button onClick={() => st.go(-1)} disabled={st.index === 0} aria-label={t.annotatePrev}>‹</button>
+          <span>{t.annotatePage(st.index + 1, ws.pages.length)}</span>
+          <button onClick={() => st.go(1)} disabled={st.index >= ws.pages.length - 1} aria-label={t.annotateNext}>›</button>
+        </div>
+        <p className="muted annotate-hint">{st.tool === "form" && fields.length === 0 ? t.formNone : t.markHint[st.tool]}</p>
+        {place.error && <p className="status status-error" role="alert">{place.error}</p>}
+        <label className="annotate-field" title={t.flattenHint}>
+          <input type="checkbox" checked={ws.flattenMarks} onChange={(e) => ws.setFlattenMarks(e.target.checked)} />
+          {t.flattenOnSave}
+        </label>
+        <button className="primary" onClick={() => { st.finishEditing(); onDone(); }}>{t.annotateDone}</button>
+      </aside>
       </div>
       <input
         ref={place.fileRef}

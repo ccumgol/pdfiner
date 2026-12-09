@@ -1,6 +1,7 @@
 // The window body with a document open: the page panel (thumbnails) on the
 // left and the pages in the middle, or all thumbnails when the panel is
-// hidden; the properties panel on the right and the view bar below.
+// hidden; the properties panel on the right (not in split view, where the
+// menus carry its commands) and the view bar below.
 import { useEffect } from "react";
 import { useMessages } from "../i18n/context";
 import type { ViewState } from "../state/useView";
@@ -24,6 +25,8 @@ type Props = {
   onProtect: () => void;
   onOcr?: () => void;
   ocrBusy: boolean;
+  /** Split view: pages dropped on the other pane. */
+  onSendPages?: (keys: ReadonlySet<string>, at: { x: number; y: number }) => void;
 };
 
 /** Page Up/Down and ←/→ turn pages in the page view (not while typing or on a thumbnail). */
@@ -43,7 +46,7 @@ function usePagingKeys(views: ViewState) {
   }, [view.sidebar, page]);
 }
 
-export function DocumentArea({ ws, views, dragOut, ...panel }: Props) {
+export function DocumentArea({ ws, views, dragOut, onSendPages, ...panel }: Props) {
   const t = useMessages();
   const { view, setView, currentKey, goTo } = views;
   usePagingKeys(views);
@@ -63,6 +66,7 @@ export function DocumentArea({ ws, views, dragOut, ...panel }: Props) {
                 thumbWidth={SIDEBAR_THUMB_PX}
                 currentKey={currentKey}
                 onActivate={(key) => goTo(key)}
+                onSendPages={onSendPages}
               />
             </div>
           </aside>
@@ -80,6 +84,7 @@ export function DocumentArea({ ws, views, dragOut, ...panel }: Props) {
             <PageGrid
               ws={ws}
               dragOut={dragOut}
+              onSendPages={onSendPages}
               onActivate={(key, open) => {
                 if (!open) return;
                 setView({ sidebar: true });
@@ -88,7 +93,7 @@ export function DocumentArea({ ws, views, dragOut, ...panel }: Props) {
             />
           </main>
         )}
-        <PropertiesPanel ws={ws} {...panel} />
+        {!onSendPages && <PropertiesPanel ws={ws} {...panel} />}
       </div>
       <ViewBar
         view={view}
