@@ -1,5 +1,6 @@
-// MCP tools that add, list and remove marks: text boxes, highlights, notes,
-// shapes, lines, whiteout, "Sign Here" flags and saved stamps. Each call is
+// MCP tools that add, list and remove marks: text boxes, callouts,
+// highlights, notes, shapes, arrows, number badges, whiteout, the content
+// eraser, mosaics, spotlights, magnifiers, "Sign Here" flags and saved stamps. Each call is
 // one undoable step in the app.
 import type { CropRect } from "../model/crop";
 import { markBounds, newMarkId, type Mark, type Rgb } from "../model/marks";
@@ -15,6 +16,12 @@ const MAX_TEXT_SIZE = 96;
 const DEFAULT_STROKE = 2;
 const MAX_STROKE = 20;
 const DEFAULT_STAMP_WIDTH = 150;
+const MAX_RADIUS = 200;
+const DEFAULT_MOSAIC_STRENGTH = 8;
+const MAX_MOSAIC_STRENGTH = 50;
+const DEFAULT_ZOOM = 2;
+const MAX_ZOOM = 8;
+const WHITE: Rgb = [1, 1, 1];
 const BLACK: Rgb = [0, 0, 0];
 const RED: Rgb = [0.85, 0.1, 0.1];
 const YELLOW: Rgb = [1, 0.9, 0];
@@ -44,9 +51,47 @@ const turnOf = (page: PageRef) => (page.rotation === 0 ? {} : { turn: page.rotat
 const fixedSizeRect = (spec: Args, page: PageRef, size: { width: number; height: number }): CropRect =>
   spec.rect !== undefined ? checkRect(spec.rect, page) : checkRect({ ...checkPoint(spec.at, page, "at"), ...size }, page);
 
+/** The kinds brought over from ReMarkup, or null for another type. */
+function extraMarkFrom(spec: Args, page: PageRef, id: string): Mark | null {
+  const color = (fallback: Rgb) => parseColor(spec.color, fallback);
+  const width = () => numberIn(spec.width, DEFAULT_STROKE, 0.5, MAX_STROKE, "width");
+  switch (spec.type) {
+    case "bold_arrow":
+    case "bent_arrow":
+      return { id, kind: spec.type === "bold_arrow" ? "bigarrow" : "elbow", from: checkPoint(spec.from, page, "from"), to: checkPoint(spec.to, page, "to"), color: color(RED), width: width() };
+    case "number": {
+      const d = numberIn(spec.size, DEFAULT_TEXT_SIZE, MIN_TEXT_SIZE, MAX_TEXT_SIZE, "size") * 1.7;
+      const at = checkPoint(spec.at, page, "at");
+      const number = numberIn(spec.number, 1, 0, 999, "number");
+      if (!Number.isInteger(number)) throw new ToolError("number must be a whole number");
+      return { id, kind: "badge", rect: checkRect({ x: at.x - d / 2, y: at.y - d / 2, width: d, height: d }, page), number, color: color(RED) };
+    }
+    case "callout":
+      return {
+        id, kind: "callout", rect: checkRect(spec.rect, page), anchor: checkPoint(spec.at, page, "at"),
+        text: checkText(spec.text, "text", MAX_MARK_TEXT), size: numberIn(spec.size, DEFAULT_TEXT_SIZE, MIN_TEXT_SIZE, MAX_TEXT_SIZE, "size"), color: color(RED),
+      };
+    case "content_eraser":
+      return { id, kind: "paper", rect: checkRect(spec.rect, page), color: color(WHITE) };
+    case "mosaic": {
+      if (spec.effect !== undefined && spec.effect !== "pixelate" && spec.effect !== "blur") throw new ToolError('effect must be "pixelate" or "blur"');
+      const strength = numberIn(spec.strength, DEFAULT_MOSAIC_STRENGTH, 2, MAX_MOSAIC_STRENGTH, "strength");
+      return { id, kind: "mosaic", rect: checkRect(spec.rect, page), effect: spec.effect ?? "pixelate", strength };
+    }
+    case "spotlight":
+      return { id, kind: "spotlight", rect: checkRect(spec.rect, page), round: spec.round === true };
+    case "magnifier":
+      return { id, kind: "magnifier", rect: checkRect(spec.rect, page), zoom: numberIn(spec.zoom, DEFAULT_ZOOM, 1, MAX_ZOOM, "zoom"), color: color(RED), width: width() };
+    default:
+      return null;
+  }
+}
+
 /** One mark from the assistant's description. */
 function markFrom(spec: Args, page: PageRef): Mark {
   const id = newMarkId();
+  const extra = extraMarkFrom(spec, page, id);
+  if (extra) return extra;
   const stroke = () => ({ color: parseColor(spec.color, RED), width: numberIn(spec.width, DEFAULT_STROKE, 0.5, MAX_STROKE, "width") });
   switch (spec.type) {
     case "text":
@@ -59,8 +104,11 @@ function markFrom(spec: Args, page: PageRef): Mark {
     case "note":
       return { id, kind: "note", at: checkPoint(spec.at, page, "at"), text: checkText(spec.text, "text", MAX_MARK_TEXT) };
     case "rect":
-    case "ellipse":
-      return { id, kind: spec.type, rect: checkRect(spec.rect, page), ...stroke(), fill: spec.fill === undefined ? null : parseColor(spec.fill, BLACK) };
+    case "ellipse": {
+      const box = { id, kind: spec.type, rect: checkRect(spec.rect, page), ...stroke(), fill: spec.fill === undefined ? null : parseColor(spec.fill, BLACK) } as const;
+      const radius = numberIn(spec.radius, 0, 0, MAX_RADIUS, "radius");
+      return spec.type === "rect" && radius > 0 ? { ...box, radius } : box;
+    }
     case "line":
     case "arrow":
       return { id, kind: spec.type, from: checkPoint(spec.from, page, "from"), to: checkPoint(spec.to, page, "to"), ...stroke() };
@@ -69,7 +117,9 @@ function markFrom(spec: Args, page: PageRef): Mark {
     case "sign_here":
       return { id, kind: "signhere", rect: fixedSizeRect(spec, page, SIGN_HERE_SIZE), ...turnOf(page) };
     default:
-      throw new ToolError("type must be text, highlight, note, rect, ellipse, line, arrow, whiteout or sign_here");
+      throw new ToolError(
+        "type must be text, callout, highlight, note, rect, ellipse, line, arrow, bold_arrow, bent_arrow, number, whiteout, content_eraser, mosaic, spotlight, magnifier or sign_here",
+      );
   }
 }
 
@@ -90,11 +140,13 @@ async function addMarks(ctx: McpContext, args: Args) {
   return { added: added.length, ids: added.map((m) => m.id) };
 }
 
-const TYPE_NAMES: Partial<Record<Mark["kind"], string>> = { signhere: "sign_here", image: "picture", erase: "eraser" };
+const TYPE_NAMES: Partial<Record<Mark["kind"], string>> = {
+  signhere: "sign_here", image: "picture", erase: "eraser", bigarrow: "bold_arrow", elbow: "bent_arrow", badge: "number", paper: "content_eraser",
+};
 
 function describe(m: Mark) {
   const b = markBounds(m);
-  const text = m.kind === "text" || m.kind === "note" ? { text: m.text } : {};
+  const text = m.kind === "text" || m.kind === "note" || m.kind === "callout" ? { text: m.text } : m.kind === "badge" ? { number: m.number } : {};
   return { id: m.id, type: TYPE_NAMES[m.kind] ?? m.kind, x: round(b.x), y: round(b.y), width: round(b.width), height: round(b.height), ...text };
 }
 

@@ -36,9 +36,14 @@ export function useDocument(t: Messages, askPassword: AskPassword) {
   // A tool whose page went away (undo, delete) falls back to the page view.
   const shown: Screen = screen.kind === "wizard" || (hasPages && screen.kind !== "pages") ? screen : { kind: "pages" };
 
+  /** A full-screen tool replaces the properties panel, so options shown there are dropped. */
+  const show = (next: Screen) => {
+    setDialog(null);
+    setScreen(next);
+  };
   const openTool = (kind: "crop" | "annotate") => {
     const key = startKey(ws, views.currentKey);
-    if (key) setScreen({ kind, key });
+    if (key) show({ kind, key });
   };
 
   return {
@@ -51,7 +56,7 @@ export function useDocument(t: Messages, askPassword: AskPassword) {
     closeScreen: () => setScreen({ kind: "pages" }),
     crop: () => openTool("crop"),
     annotate: () => openTool("annotate"),
-    wizard: () => setScreen({ kind: "wizard" }),
+    wizard: () => show({ kind: "wizard" }),
     dialog,
     setDialog,
     /** Asks first, then writes over the first opened file. */

@@ -19,6 +19,7 @@ import { SignatureDialog } from "./SignatureDialog";
 import { StampDialog } from "./StampDialog";
 import { usePlacing } from "./usePlacing";
 import { FormLayer } from "./FormLayer";
+import { useTextLines } from "./useTextLines";
 import { fieldsOn } from "../../model/forms";
 
 const VIEW_PADDING_PX = 32;
@@ -62,6 +63,8 @@ export function AnnotateScreen({ ws, startKey, onDone }: Props) {
   const pagePx = page.width * (scale || 0);
   const { url } = usePageImage(ws.thumbs, page, pagePx, scale > 0, () => VIEW_PRIORITY);
   useAnnotateKeys(st, onDone);
+  const lines = useTextLines(ws, page, st.tool === "edittext");
+  const noLines = st.tool === "edittext" && lines.status === "ready" && lines.lines.lines.length === 0;
 
   const toPage = (clientX: number, clientY: number): Point => {
     const r = boxRef.current?.getBoundingClientRect();
@@ -91,7 +94,9 @@ export function AnnotateScreen({ ws, startKey, onDone }: Props) {
               className="crop-page"
               pageLayer={
                 <>
-                  <MarkCanvas st={st} size={{ width: page.width, height: page.height }} scale={scale} toPage={toPage} />
+                  <MarkCanvas st={st} size={{ width: page.width, height: page.height }} scale={scale} toPage={toPage}
+                    lines={lines.status === "ready" ? lines.lines : undefined}
+                  />
                   {st.tool === "form" && <FormLayer page={page} fields={fields} fill={ws.fillField} />}
                 </>
               }
@@ -107,6 +112,8 @@ export function AnnotateScreen({ ws, startKey, onDone }: Props) {
           <button onClick={() => st.go(1)} disabled={st.index >= ws.pages.length - 1} aria-label={t.annotateNext}>›</button>
         </div>
         <p className="muted annotate-hint">{st.tool === "form" && fields.length === 0 ? t.formNone : t.markHint[st.tool]}</p>
+        {noLines && <p className="status">{t.markEditNoLines}</p>}
+        {st.tool === "edittext" && lines.status === "failed" && <p className="status status-error" role="alert">{lines.message}</p>}
         {place.error && <p className="status status-error" role="alert">{place.error}</p>}
         <label className="annotate-field" title={t.flattenHint}>
           <input type="checkbox" checked={ws.flattenMarks} onChange={(e) => ws.setFlattenMarks(e.target.checked)} />

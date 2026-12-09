@@ -5,25 +5,32 @@
 import { useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import {
   draftMark,
+  DRAW_TOOLS,
   hitTest,
   isUsable,
   keepsAspect,
+  newBadgeMark,
+  newCalloutMark,
   newNoteMark,
   newTextMark,
+  nextBadgeNumber,
   resizeFromCorner,
   type DrawTool,
 } from "../../model/mark-draft";
-import { markBounds, moveMark, newMarkId, resizeMark, type Mark, type Point } from "../../model/marks";
+import { markBounds, moveMark, newMarkId, resizeMark, type Mark, type Point, type Rgb } from "../../model/marks";
 import { newSignHereMark } from "../../model/sign-here";
+import { lineAt, newEditTextMark, sameArea, type PageLines, type TextLine } from "../../model/text-edit";
 import type { AnnotateState } from "../../state/useAnnotate";
 import { MarkShape } from "./MarkView";
+import { readPaperColor, usePagePicture, type PagePicture } from "./page-picture";
 import { TextEditor } from "./TextEditor";
 
 const HANDLE_PX = 10;
-const DRAW_TOOLS: readonly string[] = ["whiteout", "rect", "ellipse", "line", "arrow", "highlight", "ink", "erase"];
+const WHITE: Rgb = [1, 1, 1];
 
 type Drag =
   | { kind: "draw"; tool: DrawTool; from: Point; path: Point[] }
+  | { kind: "callout"; from: Point }
   | { kind: "move"; from: Point; mark: Mark }
   | { kind: "resize"; mark: Mark };
 
@@ -33,10 +40,13 @@ type Props = {
   /** CSS pixels per point, to keep handles a constant size on screen. */
   scale: number;
   toPage: (clientX: number, clientY: number) => Point;
+  /** The page's text lines, while the Edit text tool is chosen. */
+  lines?: PageLines;
 };
 
 /** Where a press starts: on the selection's corner, on a mark, or on paper. */
 function startDrag(st: AnnotateState, p: Point, handle: number): Drag | null {
+  if (st.tool === "callout") return { kind: "callout", from: p };
   if (DRAW_TOOLS.includes(st.tool)) return { kind: "draw", tool: st.tool as DrawTool, from: p, path: [p] };
   if (st.tool !== "select") return null;
   if (st.selected) {
@@ -50,8 +60,13 @@ function startDrag(st: AnnotateState, p: Point, handle: number): Drag | null {
   return hit ? { kind: "move", from: p, mark: hit } : null;
 }
 
+/** The page's visible area (its crop, or the whole page). */
+const pageArea = (st: AnnotateState, size: { width: number; height: number }) => st.page.crop ?? { x: 0, y: 0, ...size };
+
 function dragResult(drag: Drag, p: Point, st: AnnotateState, id: string): Mark {
   switch (drag.kind) {
+    case "callout":
+      return newCalloutMark(id, drag.from, p, st.style, pageArea(st, st.page));
     case "draw":
       return draftMark(drag.tool, id, drag.from, p, st.style, drag.path);
     case "move":
@@ -61,7 +76,46 @@ function dragResult(drag: Drag, p: Point, st: AnnotateState, id: string): Mark {
   }
 }
 
-export function MarkCanvas({ st, size, scale, toPage }: Props) {
+/** Adds a content-eraser area once its paper colour is read (white if it cannot be). */
+function addPaper(st: AnnotateState, mark: Mark & { kind: "paper" }, picture: PagePicture | null) {
+  if (!picture) return st.add(mark);
+  readPaperColor(picture, mark.rect).then(
+    (color) => st.add({ ...mark, color }),
+    // The picture is not readable (not shown yet): white paper is the safe guess.
+    () => st.add(mark),
+  );
+}
+
+/** Opens the line under `p` for rewriting: its edit if it has one, else a new edit. */
+function editLineAt(st: AnnotateState, found: PageLines, p: Point, picture: PagePicture | null) {
+  const line = lineAt(found.lines, p.x, p.y);
+  if (!line) return;
+  const existing = st.marks.find((m) => m.kind === "edittext" && sameArea(m.rect, line.rect));
+  if (existing?.kind === "edittext") return st.startEditing(existing, false);
+  const mark = newEditTextMark(newMarkId(), line, found.scan, WHITE);
+  // The editor opens at once; the paper colour, read off the picture, follows (white if unreadable).
+  st.startEditing(mark, true);
+  if (!picture) return;
+  readPaperColor(picture, line.rect).then(
+    (paper) => st.setLinePaper(mark.id, paper),
+    // Unreadable picture: the line keeps white paper.
+    () => undefined,
+  );
+}
+
+/** Dashed frames around the lines that can be rewritten. */
+function LineHints({ lines, scale }: { lines: readonly TextLine[]; scale: number }) {
+  return (
+    <>
+      {lines.map(({ rect: r }, k) => (
+        <div key={k} className="edit-line-hint" style={{ left: r.x, top: r.y, width: r.width, height: r.height, borderWidth: 1 / scale }} />
+      ))}
+    </>
+  );
+}
+
+export function MarkCanvas({ st, size, scale, toPage, lines }: Props) {
+  const picture = usePagePicture();
   const drag = useRef<Drag | null>(null);
   const draftId = useRef(newMarkId());
   const [draft, setDraft] = useState<Mark | null>(null);
@@ -77,10 +131,12 @@ export function MarkCanvas({ st, size, scale, toPage }: Props) {
     const p = point(e);
     // Keep the browser from moving focus on this press, which would blur
     // the text box that is about to open.
-    if (st.tool === "text" || st.tool === "note") e.preventDefault();
-    if (st.tool === "text") return st.startEditing(newTextMark(newMarkId(), p, st.style, st.page.crop ?? { x: 0, y: 0, ...size }, st.page.rotation), true);
+    if (st.tool === "text" || st.tool === "note" || st.tool === "callout" || st.tool === "edittext") e.preventDefault();
+    if (st.tool === "edittext") return lines && editLineAt(st, lines, p, picture);
+    if (st.tool === "text") return st.startEditing(newTextMark(newMarkId(), p, st.style, pageArea(st, size), st.page.rotation), true);
     if (st.tool === "note") return st.startEditing(newNoteMark(newMarkId(), p), true);
-    if (st.tool === "signhere") return st.add(newSignHereMark(newMarkId(), p, st.page.crop ?? { x: 0, y: 0, ...size }, st.page.rotation));
+    if (st.tool === "signhere") return st.add(newSignHereMark(newMarkId(), p, pageArea(st, size), st.page.rotation));
+    if (st.tool === "badge") return st.add(newBadgeMark(newMarkId(), p, st.style, nextBadgeNumber(st.marks)));
     drag.current = startDrag(st, p, handle);
     if (drag.current) e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -105,32 +161,42 @@ export function MarkCanvas({ st, size, scale, toPage }: Props) {
     setDraft(null);
     if (!d) return;
     const result = dragResult(d, point(e), st, draftId.current);
-    if (d.kind !== "draw") {
+    if (d.kind === "callout" && result.kind === "callout") {
+      st.startEditing(result, true);
+      draftId.current = newMarkId();
+      return;
+    }
+    if (d.kind === "move" || d.kind === "resize") {
       if (result !== d.mark && JSON.stringify(result) !== JSON.stringify(d.mark)) st.replace(result);
       return;
     }
     if (!isUsable(result)) return;
-    st.add(result);
+    if (result.kind === "paper") addPaper(st, result, picture);
+    else st.add(result);
     draftId.current = newMarkId();
   };
 
   const onDoubleClick = (e: ReactMouseEvent) => {
     if (st.tool !== "select") return;
     const hit = hitTest(st.marks, point(e));
-    if (hit && (hit.kind === "text" || hit.kind === "note")) st.startEditing(hit, false);
+    if (hit && (hit.kind === "text" || hit.kind === "note" || hit.kind === "callout" || hit.kind === "edittext")) st.startEditing(hit, false);
   };
 
   const shown = st.marks.map((m) => (draft && m.id === draft.id ? draft : m));
   const isNewDraft = draft && !st.marks.some((m) => m.id === draft.id);
+  // While the editor is open the callout's frame stays, under the typing box.
+  const editedFrame = st.editing?.mark.kind === "callout" ? st.editing.mark : null;
   const selected = st.selected && (draft?.id === st.selected.id ? draft : st.selected);
   const box = selected && markBounds(selected);
 
   return (
     <>
+      {st.tool === "edittext" && lines && <LineHints lines={lines.lines} scale={scale} />}
       {shown.map((m) => (
         <MarkShape key={m.id} mark={m} size={size} hidden={st.editing?.mark.id === m.id} />
       ))}
       {isNewDraft && <MarkShape mark={draft} size={size} />}
+      {editedFrame && <MarkShape mark={{ ...editedFrame, text: "" }} size={size} />}
       <div
         className={`mark-surface tool-${st.tool}`}
         onPointerDown={onDown}

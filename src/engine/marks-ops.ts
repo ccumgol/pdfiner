@@ -4,7 +4,9 @@
 // before the page gets its extra rotation or crop.
 import * as mupdf from "mupdf";
 import type { CropRect } from "../model/crop";
-import type { EraseMark, Mark, Point, Rgb } from "../model/marks";
+import type { Mark, Point, Rgb } from "../model/marks";
+import { bigArrowOutline, calloutLine, elbowPoints } from "../model/shapes";
+import { writeBadge, writeMagnifier, writePenStrokes, writeRoundRect, writeSpotlight, type DrawCtx } from "./drawn-annots";
 import { SIGN_HERE_FILL, SIGN_HERE_INK, SIGN_HERE_TEXT, signHereShape } from "../model/sign-here";
 import { PdfOpsError } from "./errors";
 
@@ -27,6 +29,8 @@ type Ctx = {
   baseRotate: number;
   /** Resources with the bold font Sign Here flags use (made on first use). */
   flagResources: () => mupdf.PDFObject;
+  /** For annotations that carry their own look. */
+  draw: DrawCtx;
 };
 
 type Writer<K extends Mark["kind"]> = (page: mupdf.PDFPage, mark: Extract<Mark, { kind: K }>, ctx: Ctx) => mupdf.PDFAnnotation;
@@ -107,7 +111,8 @@ const writeWhiteout: Writer<"whiteout"> = (page, m) => {
   return a;
 };
 
-const writeBox: Writer<"rect" | "ellipse"> = (page, m) => {
+const writeBox: Writer<"rect" | "ellipse"> = (page, m, ctx) => {
+  if (m.kind === "rect" && m.radius) return writeRoundRect(ctx.draw, { ...m, radius: m.radius });
   const a = page.createAnnotation(m.kind === "rect" ? "Square" : "Circle");
   a.setRect(toRect(m.rect));
   a.setColor(color(m.color));
@@ -143,11 +148,48 @@ const writeNote: Writer<"note"> = (page, m) => {
   return a;
 };
 
-const writeInk: Writer<"ink"> = (page, m) => {
+const writeInk: Writer<"ink"> = (page, m, ctx) => {
+  if (m.pen && m.pen !== "pen") return writePenStrokes(ctx.draw, m);
   const a = page.createAnnotation("Ink");
   a.setInkList(m.strokes.map((s) => s.map(toPoint)));
   a.setColor(color(m.color));
   a.setBorderWidth(m.width);
+  return a;
+};
+
+const writeBigArrow: Writer<"bigarrow"> = (page, m) => {
+  const a = page.createAnnotation("Polygon");
+  a.setVertices(bigArrowOutline(m.from, m.to, m.width).map(toPoint));
+  a.setColor(color(m.color));
+  a.setInteriorColor(color(m.color));
+  a.setBorderWidth(0.5);
+  return a;
+};
+
+const writeElbow: Writer<"elbow"> = (page, m) => {
+  const a = page.createAnnotation("PolyLine");
+  a.setVertices(elbowPoints(m.from, m.to).map(toPoint));
+  a.setColor(color(m.color));
+  a.setBorderWidth(m.width);
+  a.setLineEndingStyles("None", "OpenArrow");
+  return a;
+};
+
+const CALLOUT_BORDER = 1;
+
+const writeCallout: Writer<"callout"> = (page, m) => {
+  const a = page.createAnnotation("FreeText");
+  a.setRect(toRect(m.rect));
+  a.setIntent("FreeTextCallout");
+  a.setContents(m.text);
+  a.setDefaultAppearance(FONT, m.size, color(m.color));
+  // On a FreeText /C is the box's background, so it is left unset (clear).
+  a.setBorderWidth(CALLOUT_BORDER);
+  const line = calloutLine(m.rect, m.anchor);
+  if (line) {
+    a.setCalloutLine(line.map(toPoint));
+    a.setCalloutStyle("OpenArrow");
+  }
   return a;
 };
 
@@ -179,8 +221,15 @@ const writeSignHere: Writer<"signhere"> = (page, m, ctx) => {
   return a;
 };
 
-/** Marks that become annotations (eraser strokes are painted into the page instead). */
-type AnnotMark = Exclude<Mark, EraseMark>;
+/** Marks that become annotations (erasers, mosaics and rewritten lines are painted into the page instead). */
+type AnnotMark = Exclude<Mark, { kind: "erase" | "paper" | "mosaic" | "edittext" }>;
+const PAINTED: ReadonlySet<string> = new Set(["erase", "paper", "mosaic", "edittext"]);
+
+/** Marks whose annotation carries its own look, which update() would redraw plainly. */
+const ownLook = (m: AnnotMark) =>
+  ["signhere", "badge", "spotlight", "magnifier"].includes(m.kind) ||
+  (m.kind === "rect" && !!m.radius) ||
+  (m.kind === "ink" && !!m.pen && m.pen !== "pen");
 
 function writeOne(page: mupdf.PDFPage, m: AnnotMark, ctx: Ctx): mupdf.PDFAnnotation {
   switch (m.kind) {
@@ -204,6 +253,18 @@ function writeOne(page: mupdf.PDFPage, m: AnnotMark, ctx: Ctx): mupdf.PDFAnnotat
       return writeInk(page, m, ctx);
     case "signhere":
       return writeSignHere(page, m, ctx);
+    case "bigarrow":
+      return writeBigArrow(page, m, ctx);
+    case "elbow":
+      return writeElbow(page, m, ctx);
+    case "callout":
+      return writeCallout(page, m, ctx);
+    case "badge":
+      return writeBadge(ctx.draw, m, ctx.flagResources);
+    case "spotlight":
+      return writeSpotlight(ctx.draw, m);
+    case "magnifier":
+      return writeMagnifier(ctx.draw, m);
   }
 }
 
@@ -240,11 +301,12 @@ export function writeMarks(doc: mupdf.PDFDocument, index: number, marks: readonl
     }
     return resources;
   };
-  const ctx: Ctx = { assets, baseRotate: rotate.isNumber() ? rotate.asNumber() : 0, flagResources };
+  const baseRotate = rotate.isNumber() ? rotate.asNumber() : 0;
+  const ctx: Ctx = { assets, baseRotate, flagResources, draw: { doc, page, baseRotate } };
   for (const m of marks) {
-    if (m.kind === "erase") continue;
-    const annot = writeOne(page, m, ctx);
-    // A flag carries its own appearance; update() would redraw it as a plain stamp.
-    if (m.kind !== "signhere") annot.update();
+    if (PAINTED.has(m.kind)) continue;
+    const annotMark = m as AnnotMark;
+    const annot = writeOne(page, annotMark, ctx);
+    if (!ownLook(annotMark)) annot.update();
   }
 }

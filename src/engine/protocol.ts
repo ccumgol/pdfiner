@@ -1,6 +1,7 @@
 // Message contract between the UI thread and the PDF worker.
 import type { Mark } from "../model/marks";
 import type { OcrLine } from "../model/ocr";
+import type { PageLines } from "../model/text-edit";
 import type { FieldInfo, FieldValues } from "./form-ops";
 import type { PageInfo, PageRect, RenderedPage, Rotation } from "./pdf-ops";
 
@@ -53,6 +54,8 @@ export type EngineMethods = {
   };
   /** Text lines the page itself carries (page space); empty for a plain scan. */
   pageText: { params: { docId: DocId; index: number }; result: { lines: OcrLine[] } };
+  /** Lines that can be rewritten (M7), and whether the page is a scan. */
+  textLines: { params: { docId: DocId; index: number }; result: PageLines };
   /** One page per scanned image (JPEG or PNG), sized by the scan's DPI. */
   imagesToPdf: { params: { images: Uint8Array[]; dpi: number }; result: { bytes: Uint8Array } };
   /** Builds one PDF per group, from pages of any open documents. */

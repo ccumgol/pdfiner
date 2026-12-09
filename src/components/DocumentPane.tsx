@@ -5,6 +5,8 @@ import { useMessages } from "../i18n/context";
 import type { Messages } from "../i18n/messages";
 import { hasOcr } from "../platform/ocr";
 import { hasWindows } from "../platform/windows";
+import type { RangeGroup } from "../model/ranges";
+import type { Protection } from "../model/protection";
 import type { Doc } from "../state/useDocument";
 import type { Status } from "../state/useFileActions";
 import { CropScreen } from "./CropScreen";
@@ -12,8 +14,8 @@ import { DocumentArea } from "./DocumentArea";
 import { AnnotateScreen } from "./marks/AnnotateScreen";
 import { AssetsContext } from "./marks/assets-context";
 import { OcrStatus } from "./OcrStatus";
-import { ProtectDialog } from "./security/ProtectDialog";
-import { SplitDialog } from "./SplitDialog";
+import { ProtectDialog, ProtectForm } from "./security/ProtectDialog";
+import { SplitDialog, SplitForm } from "./SplitDialog";
 import { WizardScreen } from "./wizard/WizardScreen";
 
 function statusText(t: Messages, status: Status): string | null {
@@ -45,6 +47,43 @@ type Props = {
   onFocus?: () => void;
 };
 
+/** Props of the split and password forms, wired to this document. */
+function commandForms(doc: Doc) {
+  const { ws, io } = doc;
+  const close = () => doc.setDialog(null);
+  return {
+    protect: {
+      protection: ws.protection,
+      opened: ws.sources,
+      onDone: (next: Protection | null) => {
+        close();
+        if (next) ws.setProtection(next);
+      },
+    },
+    split: {
+      pageCount: ws.pages.length,
+      onCancel: close,
+      onSplit: (groups: RangeGroup[]) => {
+        close();
+        void io.split(groups);
+      },
+    },
+  };
+}
+
+/** The chosen command's options (split, password), shown in the properties panel. */
+function CommandOptions({ doc }: { doc: Doc }) {
+  const forms = commandForms(doc);
+  if (doc.dialog === "protect") return <ProtectForm {...forms.protect} />;
+  if (doc.dialog === "split") return <SplitForm {...forms.split} />;
+  return null;
+}
+
+/** True when the properties panel is on screen, so command options go there instead of a dialog. */
+function hasPanel(doc: Doc, splitView: boolean): boolean {
+  return !splitView && doc.screen.kind === "pages" && doc.ws.pages.length > 0;
+}
+
 function Body({ doc, onSendPages }: Pick<Props, "doc" | "onSendPages">) {
   const t = useMessages();
   const { ws, io, screen } = doc;
@@ -75,19 +114,31 @@ function Body({ doc, onSendPages }: Pick<Props, "doc" | "onSendPages">) {
       onSplit={() => doc.setDialog("split")}
       onProtect={() => doc.setDialog("protect")}
       onOcr={hasOcr ? () => void doc.ocr.start() : undefined}
+      options={hasPanel(doc, Boolean(onSendPages)) && doc.dialog ? <CommandOptions doc={doc} /> : null}
       ocrBusy={doc.ocr.state.kind === "running"}
       onSendPages={onSendPages}
     />
   );
 }
 
+/** Split and password options as modals, where there is no properties panel. */
+function CommandDialogs({ doc, open }: { doc: Doc; open: boolean }) {
+  const forms = commandForms(doc);
+  return (
+    <>
+      <ProtectDialog open={open && doc.dialog === "protect"} {...forms.protect} />
+      <SplitDialog open={open && doc.dialog === "split"} {...forms.split} />
+    </>
+  );
+}
+
 export function DocumentPane({ doc, paneId, active, onFocus, onSendPages, onClose }: Props) {
   const t = useMessages();
-  const { ws, io } = doc;
+  const { io } = doc;
   const message = statusText(t, io.status);
   const frame = active === undefined ? "" : active ? " pane-active" : " pane-idle";
   return (
-    <AssetsContext.Provider value={ws.assets}>
+    <AssetsContext.Provider value={doc.ws.assets}>
     <section className={`doc-pane${frame}`} data-pane={paneId} onPointerDownCapture={onFocus} onFocusCapture={onFocus}>
       {onClose && (
         <button className="pane-close" onClick={onClose} title={t.splitClose} aria-label={t.splitClose}>
@@ -101,25 +152,7 @@ export function DocumentPane({ doc, paneId, active, onFocus, onSendPages, onClos
       )}
       <OcrStatus state={doc.ocr.state} onStop={doc.ocr.stop} onDismiss={doc.ocr.dismiss} />
       <Body doc={doc} onSendPages={onSendPages} />
-      <ProtectDialog
-        key={doc.dialog === "protect" ? "open" : "closed"}
-        open={doc.dialog === "protect"}
-        protection={ws.protection}
-        opened={ws.sources}
-        onDone={(next) => {
-          doc.setDialog(null);
-          if (next) ws.setProtection(next);
-        }}
-      />
-      <SplitDialog
-        open={doc.dialog === "split"}
-        pageCount={ws.pages.length}
-        onCancel={() => doc.setDialog(null)}
-        onSplit={(groups) => {
-          doc.setDialog(null);
-          void io.split(groups);
-        }}
-      />
+      <CommandDialogs doc={doc} open={!hasPanel(doc, Boolean(onSendPages))} />
     </section>
     </AssetsContext.Provider>
   );

@@ -7,6 +7,8 @@ import { isSideways, NOTE_SIZE, rgbToHex, type LineMark, type Mark, type NoteMar
 import { SIGN_HERE_FILL, SIGN_HERE_INK, SIGN_HERE_TEXT, signHereShape } from "../../model/sign-here";
 import type { Rotation } from "../../model/pages";
 import { useAssets } from "./assets-context";
+import { EditTextShape } from "./EditTextView";
+import { extraShape } from "./ExtraShapes";
 
 /** Matches the PDF reader's look of Helvetica, with Korean fallbacks. */
 export const MARK_FONT = 'Helvetica, Arial, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
@@ -92,6 +94,8 @@ function SignHereFlag({ m }: { m: SignHereMark }) {
 }
 
 function ShapeOf({ m, url }: { m: Mark; url?: string }) {
+  const extra = extraShape(m);
+  if (extra !== undefined) return extra;
   switch (m.kind) {
     case "whiteout":
       return <rect {...m.rect} fill="#fff" />;
@@ -100,7 +104,7 @@ function ShapeOf({ m, url }: { m: Mark; url?: string }) {
       const paint = { stroke: rgbToHex(m.color), strokeWidth: m.width, fill: m.fill ? rgbToHex(m.fill) : "none" };
       const { x, y, width, height } = m.rect;
       return m.kind === "rect" ? (
-        <rect x={x} y={y} width={width} height={height} {...paint} />
+        <rect x={x} y={y} width={width} height={height} rx={m.radius} {...paint} />
       ) : (
         <ellipse cx={x + width / 2} cy={y + height / 2} rx={width / 2} ry={height / 2} {...paint} />
       );
@@ -147,15 +151,19 @@ function ShapeOf({ m, url }: { m: Mark; url?: string }) {
           ))}
         </g>
       );
-    case "text":
+    default:
       return null;
   }
 }
+
+/** Inner padding of a callout's text, in points. */
+export const CALLOUT_PAD = 4;
 
 /** One mark. `hidden` keeps its place but draws nothing (while it is edited). */
 export function MarkShape({ mark, size, hidden }: { mark: Mark; size: Size; hidden?: boolean }) {
   const assets = useAssets();
   if (hidden) return null;
+  if (mark.kind === "edittext") return <EditTextShape m={mark} />;
   if (mark.kind === "text") {
     const style: CSSProperties = {
       ...uprightBoxStyle(mark.rect, mark.turn),
@@ -167,10 +175,26 @@ export function MarkShape({ mark, size, hidden }: { mark: Mark; size: Size; hidd
     return <div className="mark-text" style={style}>{mark.text}</div>;
   }
   const url = mark.kind === "image" ? assets.get(mark.asset)?.url : undefined;
-  return (
+  const svg = (
     <Svg size={size}>
       <ShapeOf m={mark} url={url} />
     </Svg>
+  );
+  if (mark.kind !== "callout") return svg;
+  const text: CSSProperties = {
+    ...uprightBoxStyle(mark.rect),
+    padding: CALLOUT_PAD,
+    boxSizing: "border-box",
+    fontSize: mark.size,
+    lineHeight: TEXT_LINE_HEIGHT,
+    color: rgbToHex(mark.color),
+    fontFamily: MARK_FONT,
+  };
+  return (
+    <>
+      {svg}
+      <div className="mark-text" style={text}>{mark.text}</div>
+    </>
   );
 }
 

@@ -5,7 +5,7 @@
 // line exactly as long as the text it covers on the picture.
 import * as mupdf from "mupdf";
 import type { OcrLine } from "../model/ocr";
-import { appendContent, apply, fmt, pageToPdf } from "./page-content";
+import { appendContent, apply, fmt, pageToPdf, putFontResource } from "./page-content";
 
 const FONT_KEY = "PDFinerOCR";
 /** Font size as a share of the line box, and where the baseline sits. */
@@ -21,22 +21,6 @@ function ocrFont(doc: mupdf.PDFDocument): mupdf.PDFObject {
     fonts.set(doc, font);
   }
   return font;
-}
-
-/** Puts the OCR font in page `i`'s resources. */
-function addFontResource(doc: mupdf.PDFDocument, i: number): void {
-  const pageObj = doc.findPage(i);
-  let res = pageObj.get("Resources");
-  if (!res.isDictionary()) {
-    res = doc.newDictionary();
-    pageObj.put("Resources", res);
-  }
-  let fontDict = res.get("Font");
-  if (!fontDict.isDictionary()) {
-    fontDict = doc.newDictionary();
-    res.put("Font", fontDict);
-  }
-  fontDict.put(FONT_KEY, ocrFont(doc));
 }
 
 const utf16Hex = (text: string) =>
@@ -71,6 +55,6 @@ export function writeTextLayer(doc: mupdf.PDFDocument, i: number, lines: readonl
   const toPdf = pageToPdf(doc, i);
   const ops = lines.map((l) => lineContent(l, toPdf)).filter((op): op is string => op !== null);
   if (ops.length === 0) return;
-  addFontResource(doc, i);
+  putFontResource(doc, i, FONT_KEY, ocrFont(doc));
   appendContent(doc, i, ["BT 3 Tr", ...ops, "ET"].join("\n"));
 }

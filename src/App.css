@@ -221,6 +221,8 @@ button.link { border: 0; background: none; padding: 0; color: #007aff; text-deco
 /* Annotate screen */
 .annotate-screen { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .annotate-bar, .annotate-nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 12px; border-bottom: 1px solid #e5e5ea; }
+.annotate-bar .tool-group { display: inline-flex; gap: 2px; padding-right: 8px; margin-right: 2px; border-right: 1px solid #e5e5ea; }
+.annotate-bar .tool-group button { padding: 3px 7px; }
 .annotate-bar button.active { background: #0a84ff; color: #fff; border-color: #0a84ff; }
 .annotate-field { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; }
 .annotate-field input[type="color"] { width: 28px; height: 22px; padding: 0; border: none; background: none; }
@@ -229,7 +231,8 @@ button.link { border: 0; background: none; padding: 0; color: #007aff; text-deco
 .mark-surface { position: absolute; inset: 0; pointer-events: auto; cursor: crosshair; touch-action: none; }
 .mark-surface.tool-select { cursor: default; }
 .mark-surface.tool-text, .mark-surface.tool-note { cursor: text; }
-.mark-surface.tool-signhere { cursor: copy; }
+.mark-surface.tool-signhere, .mark-surface.tool-badge { cursor: copy; }
+.mark-editor.mark-editor-callout { background: transparent; }
 .mark-surface.tool-erase { cursor: cell; }
 .mark-selection { position: absolute; border: solid #0a84ff; box-sizing: border-box; pointer-events: none; }
 .mark-handle { position: absolute; background: #fff; border: 1px solid #0a84ff; box-sizing: border-box; }
@@ -350,3 +353,21 @@ textarea.form-field { resize: none; line-height: 1.2; }
 .annotate-panel .annotate-nav { border-bottom: 0; padding: 0; justify-content: space-between; }
 .annotate-panel .annotate-hint { flex: none; margin-top: 0; margin-bottom: 0; }
 .annotate-panel .primary { align-self: stretch; }
+
+/* Command options in the properties panel (M11-4) */
+.props-options h2 { margin: 0 0 10px; font-size: 14px; }
+.props-options .radio, .split-dialog .radio { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+.props-options .field { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 0 22px; }
+.props-options input:not([type="radio"]) { font: inherit; padding: 5px 8px; border: 1px solid #c7c7cc; border-radius: 6px; background: transparent; color: inherit; width: 100%; box-sizing: border-box; }
+.props-options small { color: #86868b; }
+.props-options .protect-new { margin-left: 0; }
+.props-options .dialog-actions { flex-wrap: wrap; }
+
+/* Edit text (M7): the bundled substitute fonts, the line frames and the editor */
+@font-face { font-family: "PDFiner Sans"; src: url("./assets/fonts/NanumGothic.otf") format("opentype"); font-display: swap; }
+@font-face { font-family: "PDFiner Serif"; src: url("./assets/fonts/NanumMyeongjo.otf") format("opentype"); font-display: swap; }
+.edit-line-hint { position: absolute; border: 1px dashed rgb(0 113 227 / 0.7); background: rgb(0 113 227 / 0.06); pointer-events: none; box-sizing: border-box; }
+.mark-surface.tool-edittext { cursor: text; }
+.mark-editor.mark-editor-edittext { border: none; outline: 1.5px solid #0071e3; padding: 0; margin: 0; background: transparent; box-sizing: content-box; }
+.edit-text { pointer-events: none; }
+.edit-original { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }

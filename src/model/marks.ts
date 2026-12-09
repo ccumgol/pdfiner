@@ -37,6 +37,8 @@ export type BoxMark = Common & {
   readonly color: Rgb;
   readonly width: number;
   readonly fill: Rgb | null;
+  /** Corner radius in points (rectangles only); none means square corners. */
+  readonly radius?: number;
 };
 export type LineMark = Common & {
   readonly kind: "line" | "arrow";
@@ -47,13 +49,43 @@ export type LineMark = Common & {
 };
 export type HighlightMark = Common & { readonly kind: "highlight"; readonly rect: CropRect; readonly color: Rgb };
 export type NoteMark = Common & { readonly kind: "note"; readonly at: Point; readonly text: string };
+/** How a pen stroke looks (see pen-kinds.ts); none means the plain pen. */
+export type PenKind = "pen" | "brush" | "pencil" | "marker";
 /** Pen strokes (also drawn signatures). */
 export type InkMark = Common & {
   readonly kind: "ink";
   readonly strokes: readonly (readonly Point[])[];
   readonly color: Rgb;
   readonly width: number;
+  readonly pen?: PenKind;
 };
+/** A thick filled arrow that widens from a pointed tail (see shapes.ts). */
+export type BigArrowMark = Common & { readonly kind: "bigarrow"; readonly from: Point; readonly to: Point; readonly color: Rgb; readonly width: number };
+/** An arrow with one right-angle bend: across first, then up or down. */
+export type ElbowMark = Common & { readonly kind: "elbow"; readonly from: Point; readonly to: Point; readonly color: Rgb; readonly width: number };
+/** A numbered circle (1, 2, 3...) for marking steps. */
+export type BadgeMark = Common & { readonly kind: "badge"; readonly rect: CropRect; readonly number: number; readonly color: Rgb };
+/** A text box with a line to the point it is about. */
+export type CalloutMark = Common & {
+  readonly kind: "callout";
+  readonly rect: CropRect;
+  readonly anchor: Point;
+  readonly text: string;
+  readonly size: number;
+  readonly color: Rgb;
+};
+/**
+ * The content eraser: an area filled with the paper colour around it.
+ * Like the eraser it is painted into the page, and what was under it is removed.
+ */
+export type PaperMark = Common & { readonly kind: "paper"; readonly rect: CropRect; readonly color: Rgb };
+export type MosaicEffect = "pixelate" | "blur";
+/** A blurred or pixelated area, baked into the page; what was under it is removed. */
+export type MosaicMark = Common & { readonly kind: "mosaic"; readonly rect: CropRect; readonly effect: MosaicEffect; readonly strength: number };
+/** Dims the whole page except this area. */
+export type SpotlightMark = Common & { readonly kind: "spotlight"; readonly rect: CropRect; readonly round: boolean };
+/** A round lens showing what is under it `zoom` times larger. */
+export type MagnifierMark = Common & { readonly kind: "magnifier"; readonly rect: CropRect; readonly zoom: number; readonly color: Rgb; readonly width: number };
 
 /**
  * Eraser strokes: white paint that becomes part of the page when saved
@@ -74,7 +106,31 @@ export type SignHereMark = Common & {
   readonly turn?: Rotation;
 };
 
+/**
+ * A line of the page's own text, rewritten (M7). On save the old line is
+ * removed (on a scan, the area is painted `paper` first) and `text` is
+ * written in its place with an embedded substitute font.
+ */
+export type EditTextMark = Common & {
+  readonly kind: "edittext";
+  /** The old line's area, which is cleared. */
+  readonly rect: CropRect;
+  /** Page y of the old line's baseline; the new text sits on it. */
+  readonly baseline: number;
+  readonly text: string;
+  /** The line as it was, shown for reference and used to skip no-op edits. */
+  readonly original: string;
+  readonly size: number;
+  readonly color: Rgb;
+  readonly serif: boolean;
+  /** Paper colour around the line, for the preview and for covering a scan. */
+  readonly paper: Rgb;
+  /** True on a scan page: the area is painted over, not only its text removed. */
+  readonly cover: boolean;
+};
+
 export type Mark =
+  | EditTextMark
   | TextMark
   | ImageMark
   | WhiteoutMark
@@ -84,7 +140,15 @@ export type Mark =
   | NoteMark
   | InkMark
   | EraseMark
-  | SignHereMark;
+  | SignHereMark
+  | BigArrowMark
+  | ElbowMark
+  | BadgeMark
+  | CalloutMark
+  | PaperMark
+  | MosaicMark
+  | SpotlightMark
+  | MagnifierMark;
 export type MarkKind = Mark["kind"];
 
 /** Size of a sticky note's icon on the page, in points. */
@@ -113,73 +177,7 @@ export function boundsOf(points: readonly Point[]): CropRect {
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
 
-/** The area a mark covers on the page (for selection and hit tests). */
-export function markBounds(m: Mark): CropRect {
-  switch (m.kind) {
-    case "line":
-    case "arrow":
-      return boundsOf([m.from, m.to]);
-    case "note":
-      return { x: m.at.x, y: m.at.y, width: NOTE_SIZE, height: NOTE_SIZE };
-    case "ink":
-      return boundsOf(m.strokes.flat());
-    case "erase": {
-      const b = boundsOf(m.strokes.flat());
-      const r = m.width / 2;
-      return { x: b.x - r, y: b.y - r, width: b.width + m.width, height: b.height + m.width };
-    }
-    default:
-      return m.rect;
-  }
-}
-
-const shiftPoint = (p: Point, dx: number, dy: number): Point => ({ x: p.x + dx, y: p.y + dy });
-const shiftRect = (r: CropRect, dx: number, dy: number): CropRect => ({ ...r, x: r.x + dx, y: r.y + dy });
-
-/** The mark moved by (dx, dy) points. */
-export function moveMark(m: Mark, dx: number, dy: number): Mark {
-  switch (m.kind) {
-    case "line":
-    case "arrow":
-      return { ...m, from: shiftPoint(m.from, dx, dy), to: shiftPoint(m.to, dx, dy) };
-    case "note":
-      return { ...m, at: shiftPoint(m.at, dx, dy) };
-    case "ink":
-    case "erase":
-      return { ...m, strokes: m.strokes.map((s) => s.map((p) => shiftPoint(p, dx, dy))) };
-    default:
-      return { ...m, rect: shiftRect(m.rect, dx, dy) };
-  }
-}
-
-/** Maps a point from rect `a` onto rect `b`, keeping its relative place. */
-const remap = (p: Point, a: CropRect, b: CropRect): Point => ({
-  x: b.x + (a.width > 0 ? ((p.x - a.x) / a.width) * b.width : 0),
-  y: b.y + (a.height > 0 ? ((p.y - a.y) / a.height) * b.height : 0),
-});
-
-/** The mark stretched so its bounds become `to`. Notes only move. */
-export function resizeMark(m: Mark, to: CropRect): Mark {
-  const from = markBounds(m);
-  switch (m.kind) {
-    case "line":
-    case "arrow":
-      return { ...m, from: remap(m.from, from, to), to: remap(m.to, from, to) };
-    case "note":
-      return { ...m, at: { x: to.x, y: to.y } };
-    case "ink":
-      return { ...m, strokes: m.strokes.map((s) => s.map((p) => remap(p, from, to))) };
-    case "erase": {
-      // Stretch the strokes' own box (bounds include half the brush).
-      const own = boundsOf(m.strokes.flat());
-      const r = m.width / 2;
-      const inner = { x: to.x + r, y: to.y + r, width: Math.max(0, to.width - m.width), height: Math.max(0, to.height - m.width) };
-      return { ...m, strokes: m.strokes.map((s) => s.map((p) => remap(p, own, inner))) };
-    }
-    default:
-      return { ...m, rect: to };
-  }
-}
+export { markBounds, moveMark, resizeMark } from "./mark-geometry";
 
 /** The page with `change` applied to its marks (a new page; others untouched). */
 export function editMarks(

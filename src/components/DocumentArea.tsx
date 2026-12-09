@@ -2,7 +2,7 @@
 // left and the pages in the middle, or all thumbnails when the panel is
 // hidden; the properties panel on the right (not in split view, where the
 // menus carry its commands) and the view bar below.
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useMessages } from "../i18n/context";
 import type { ViewState } from "../state/useView";
 import type { Workspace } from "../state/useWorkspace";
@@ -25,6 +25,8 @@ type Props = {
   onProtect: () => void;
   onOcr?: () => void;
   ocrBusy: boolean;
+  /** Options of the chosen command (split, password); replace the panel's buttons. */
+  options: ReactNode;
   /** Split view: pages dropped on the other pane. */
   onSendPages?: (keys: ReadonlySet<string>, at: { x: number; y: number }) => void;
 };

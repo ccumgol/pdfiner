@@ -4,12 +4,19 @@ import { useMessages } from "../../i18n/context";
 import type { MarkTool } from "../../i18n/marks-messages";
 import { colorGroup } from "../../model/mark-draft";
 import { hexToRgb, rgbToHex } from "../../model/marks";
+import { ExtraOptions } from "./ExtraOptions";
 import type { AnnotateState } from "../../state/useAnnotate";
 
-const TOOLS: readonly MarkTool[] = [
-  "form",
-  "select", "text", "image", "signature", "stamp", "signhere", "whiteout", "erase", "highlight", "rect", "ellipse", "line", "arrow", "ink", "note",
+/** Tools in groups: pick and type, add things, hide things, draw, point out. */
+const TOOL_GROUPS: readonly (readonly MarkTool[])[] = [
+  ["form", "select", "edittext", "text", "callout", "note"],
+  ["image", "signature", "stamp", "signhere"],
+  ["whiteout", "paper", "erase", "mosaic"],
+  ["highlight", "ink", "rect", "roundrect", "ellipse", "line", "arrow", "bigarrow", "elbow"],
+  ["badge", "spotlight", "magnifier"],
 ];
+const WIDTH_KINDS = ["rect", "roundrect", "ellipse", "line", "arrow", "bigarrow", "elbow", "ink", "magnifier"];
+const TEXT_SIZE_KINDS = ["text", "callout", "badge"];
 const WIDTHS = [1, 2, 3, 5, 8];
 const ERASER_WIDTHS = [4, 8, 12, 20, 32, 48];
 const FONT_SIZES = [8, 10, 12, 14, 18, 24, 32, 48];
@@ -55,17 +62,22 @@ export function AnnotateBar({ st, onPicture, onSignature, onStamp, hasForm }: Pr
   };
   const kind = st.selected?.kind;
   const usesColor = colorGroup(st.tool) !== null || (kind !== undefined && colorGroup(kind) !== null);
-  const usesText = st.tool === "text" || kind === "text";
-  const usesWidth = ["rect", "ellipse", "line", "arrow", "ink"].some((k) => st.tool === k || kind === k);
-  const usesEraser = st.tool === "erase" || kind === "erase";
-  const usesFill = ["rect", "ellipse"].some((k) => st.tool === k || kind === k);
+  const uses = (kinds: readonly string[]) => kinds.some((k) => st.tool === k || kind === k);
+  const usesText = uses(TEXT_SIZE_KINDS);
+  const usesWidth = uses(WIDTH_KINDS);
+  const usesEraser = uses(["erase"]);
+  const usesFill = uses(["rect", "roundrect", "ellipse"]);
 
   return (
     <div className="annotate-bar" role="toolbar">
-      {TOOLS.filter((tool) => tool !== "form" || hasForm).map((tool) => (
-        <button key={tool} className={st.tool === tool ? "active" : ""} aria-pressed={st.tool === tool} onClick={() => pick(tool)}>
-          {t.markTools[tool]}
-        </button>
+      {TOOL_GROUPS.map((group, g) => (
+        <span key={g} className="tool-group">
+          {group.filter((tool) => tool !== "form" || hasForm).map((tool) => (
+            <button key={tool} className={st.tool === tool ? "active" : ""} aria-pressed={st.tool === tool} onClick={() => pick(tool)}>
+              {t.markTools[tool]}
+            </button>
+          ))}
+        </span>
       ))}
       <span className="sep" />
       {usesColor && (
@@ -104,6 +116,7 @@ export function AnnotateBar({ st, onPicture, onSignature, onStamp, hasForm }: Pr
           </select>
         </label>
       )}
+      <ExtraOptions st={st} />
       {st.selected && <button onClick={st.removeSelected}>{t.markDelete}</button>}
     </div>
   );

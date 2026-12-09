@@ -75,16 +75,23 @@ fn content_tools() -> Vec<Value> {
 fn mark_tools() -> Vec<Value> {
     let color = json!({ "description": "\"#rrggbb\" or [r, g, b] with parts 0 to 1" });
     let mark = json!({ "type": "object", "properties": {
-        "type": { "type": "string", "enum": ["text", "highlight", "note", "rect", "ellipse", "line", "arrow", "whiteout", "sign_here"] },
+        "type": { "type": "string", "enum": ["text", "callout", "highlight", "note", "rect", "ellipse", "line", "arrow", "bold_arrow", "bent_arrow",
+            "number", "whiteout", "content_eraser", "mosaic", "spotlight", "magnifier", "sign_here"] },
         "rect": rect(), "at": point(), "from": point(), "to": point(),
-        "text": { "type": "string", "description": "For text boxes and notes" },
-        "size": { "type": "number", "minimum": 4, "maximum": 96, "description": "Font size for text boxes; default 12" },
+        "text": { "type": "string", "description": "For text boxes, callouts and notes" },
+        "size": { "type": "number", "minimum": 4, "maximum": 96, "description": "Font size for text boxes and callouts, and the size of number badges; default 12" },
         "color": color, "fill": color,
-        "width": { "type": "number", "minimum": 0.5, "maximum": 20, "description": "Line width in points; default 2" } },
+        "width": { "type": "number", "minimum": 0.5, "maximum": 20, "description": "Line width in points; default 2" },
+        "radius": { "type": "number", "minimum": 0, "maximum": 200, "description": "Corner radius of a rect in points" },
+        "number": { "type": "integer", "minimum": 0, "maximum": 999, "description": "The number in a number badge; default 1" },
+        "effect": { "type": "string", "enum": ["pixelate", "blur"], "description": "Mosaic effect; default pixelate" },
+        "strength": { "type": "number", "minimum": 2, "maximum": 50, "description": "Mosaic block size or blur in points; default 8" },
+        "round": { "type": "boolean", "description": "Round spotlight instead of square" },
+        "zoom": { "type": "number", "minimum": 1, "maximum": 8, "description": "Magnifier enlargement; default 2" } },
         "required": ["type"],
-        "description": "text/highlight/rect/ellipse/whiteout need rect; note needs at and text; line/arrow need from and to; sign_here needs at (or rect)." });
+        "description": "text/highlight/rect/ellipse/whiteout/content_eraser/mosaic/spotlight/magnifier need rect; callout needs rect (its text box), at (the point it points to) and text; note needs at and text; line/arrow/bold_arrow/bent_arrow need from and to; number needs at (its centre); sign_here needs at (or rect). content_eraser and mosaic are baked into the page on save and remove what is under them; content_eraser fills with color (default white, use the paper colour of scans)." });
     vec![
-        tool("add_marks", "Adds marks on top of one page as one undoable step: text boxes, highlights, sticky notes, rectangles, ellipses, lines, arrows, whiteout and yellow Sign Here flags.",
+        tool("add_marks", "Adds marks on top of one page as one undoable step: text boxes, callouts, highlights, sticky notes, rectangles (optionally rounded), ellipses, lines, arrows, bold and bent arrows, number badges, whiteout, content eraser, mosaic, spotlight, magnifier and yellow Sign Here flags.",
             json!({ "page": page(), "marks": { "type": "array", "items": mark, "minItems": 1, "maxItems": 100 } }), &["page", "marks"]),
         tool("list_marks", "Lists the marks added to pages, with their ids, kinds, rectangles and text. Needs reading allowed.",
             json!({ "pages": pages("Pages to list; all pages when omitted") }), &[]),

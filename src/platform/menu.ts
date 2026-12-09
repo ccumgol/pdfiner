@@ -26,7 +26,7 @@ async function itemFor(spec: MenuItemSpec, prefix: string): Promise<Item> {
   return spec.checked === undefined ? MenuItem.new(options) : CheckMenuItem.new({ ...options, checked: spec.checked });
 }
 
-const predefined = (item: "Cut" | "Copy" | "Paste" | "Minimize" | "Zoom" | "Fullscreen" | "CloseWindow" | "Hide" | "HideOthers" | "ShowAll" | "Quit" | "Services") =>
+const predefined = (item: "Cut" | "Copy" | "Paste" | "Minimize" | "Maximize" | "Fullscreen" | "CloseWindow" | "Hide" | "HideOthers" | "ShowAll" | "Quit" | "Services") =>
   PredefinedMenuItem.new({ item });
 
 /** macOS: the menu named after the app (About … Quit). */
@@ -53,7 +53,7 @@ async function sectionMenu(section: MenuSection, index: number, prefix: string):
 }
 
 async function windowMenu(title: string): Promise<Submenu> {
-  const items = await Promise.all(isMac ? [predefined("Minimize"), predefined("Zoom"), predefined("Fullscreen"), separator(), predefined("CloseWindow")] : [predefined("Minimize"), predefined("CloseWindow")]);
+  const items = await Promise.all(isMac ? [predefined("Minimize"), predefined("Maximize"), predefined("Fullscreen"), separator(), predefined("CloseWindow")] : [predefined("Minimize"), predefined("CloseWindow")]);
   return Submenu.new({ text: title, items });
 }
 

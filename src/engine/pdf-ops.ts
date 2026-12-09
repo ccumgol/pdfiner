@@ -2,16 +2,19 @@
 // same functions run inside the Web Worker and in Vitest (Node).
 import * as mupdf from "mupdf";
 import type { OcrLine } from "../model/ocr";
+import { sameArea } from "../model/text-edit";
 import { writeTextLayer } from "./text-layer";
 import { findContentBounds } from "./content-bounds";
 import { renderGray, skewPageContent } from "./deskew-ops";
 import { copyAnnotations, detachPages, hasAnnotations, readLinks, writeLinks, type PendingLink } from "./annots-ops";
+import { bakeAreas } from "./bake-ops";
 import { isErase, paintErased } from "./erase-ops";
 import { fillFields, finishForm, type FieldValues } from "./form-ops";
 import { writeMarks, type AssetBytes } from "./marks-ops";
 import type { Mark } from "../model/marks";
 import { PdfOpsError } from "./errors";
 import { resaveScanPage } from "./resave";
+import { bakeTextEdits, isEditText } from "./text-edit-ops";
 
 export type PageBox = { x0: number; y0: number; x1: number; y1: number };
 
@@ -232,6 +235,12 @@ function addRotation(out: mupdf.PDFDocument, i: number, rotation: Rotation): voi
   pageObj.put("Rotate", (((base + rotation) % 360) + 360) % 360);
 }
 
+/** Recognized lines that were rewritten are left out: their old text must not stay hidden in the file. */
+function withoutRewritten(ocr: readonly OcrLine[], marks: readonly Mark[]): OcrLine[] {
+  const edited = marks.filter(isEditText).map((m) => m.rect);
+  return ocr.filter((l) => !edited.some((r) => sameArea(r, { x: l.x, y: l.y, width: l.w, height: l.h })));
+}
+
 type Shared = {
   out: mupdf.PDFDocument;
   /** One graft map per source so shared fonts/images are copied once. */
@@ -239,6 +248,8 @@ type Shared = {
   used: Set<number>;
   links: PendingLink[];
   options: ComposeOptions;
+  /** Substitute fonts were embedded whole; cut them down before saving. */
+  subset?: boolean;
 };
 
 function addPage(s: Shared, { doc, srcIndex, rotation, crop, skew, marks, ocr }: ComposePage, i: number): void {
@@ -254,10 +265,13 @@ function addPage(s: Shared, { doc, srcIndex, rotation, crop, skew, marks, ocr }:
   if (skew) skewPageContent(out, i, skew);
   const erased = marks?.filter(isErase) ?? [];
   paintErased(out, i, erased);
+  const baked = bakeAreas(out, i, marks ?? []);
+  const edited = bakeTextEdits(out, i, marks ?? [], options.assets ?? {});
+  if (edited !== "none") s.subset = true;
   // Re-saving keeps the page space; pages with annotations are left as they are.
-  const resave = erased.length > 0 || (skew && options.resaveImages);
+  const resave = erased.length > 0 || baked || edited === "cover" || (skew && options.resaveImages);
   if (resave && !hasAnnotations(doc, srcIndex)) resaveScanPage(out, i);
-  if (ocr) writeTextLayer(out, i, ocr);
+  if (ocr) writeTextLayer(out, i, withoutRewritten(ocr, marks ?? []));
   copyAnnotations(out, map, doc, srcIndex, i, s.used);
   s.links.push(...readLinks(doc, srcIndex, i));
   // Marks go in before the crop changes the page boxes, so their rects
@@ -279,6 +293,7 @@ export function composePdf(pages: readonly ComposePage[], options: ComposeOption
     finishForm(s.out, s.maps);
     pages.forEach(({ fields }, i) => fields && fillFields(s.out, i, fields));
     if (options.flatten) s.out.bake(true, false);
+    if (s.subset) s.out.subsetFonts();
     return savePdf(s.out, options.password);
   } finally {
     restores.forEach((restore) => restore());

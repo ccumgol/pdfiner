@@ -5,6 +5,7 @@ import type { Messages } from "../i18n/messages";
 import { duplicatePages, type PageRef } from "../model/pages";
 import { loadStamps } from "../model/stamps";
 import { confirmDialog, type OpenedFile } from "../platform/files";
+import { fontsFor } from "../platform/fonts";
 import { mcpOpenPath, mcpSaveTarget } from "../platform/mcp";
 import { assetsFor, toRef, type useFileActions } from "../state/useFileActions";
 import { recognizePage } from "../state/useOcr";
@@ -20,7 +21,7 @@ const messageOf = (err: unknown) => (err instanceof Error ? err.message : String
 async function renderPage(ws: Workspace, page: PageRef, asSaved: boolean, widthPx: number): Promise<RenderedPicture> {
   const ref = asSaved ? toRef(page) : { ...toRef(page), rotation: 0 as const, crop: undefined };
   const engine = ws.engine();
-  const { files } = await engine.call("compose", { groups: [[ref]], assets: assetsFor(ws, [page]) });
+  const { files } = await engine.call("compose", { groups: [[ref]], assets: { ...assetsFor(ws, [page]), ...(await fontsFor([page])) } });
   const opened = await engine.call("open", { bytes: files[0] });
   try {
     const [info] = opened.pages;

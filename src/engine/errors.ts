@@ -11,7 +11,9 @@ export type PdfOpsErrorCode =
   | "bad-image"
   | "needs-password"
   | "wrong-password"
-  | "bad-password";
+  | "bad-password"
+  | "missing-font"
+  | "missing-glyph";
 
 export class PdfOpsError extends Error {
   readonly code: PdfOpsErrorCode;

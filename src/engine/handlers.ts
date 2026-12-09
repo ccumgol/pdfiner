@@ -7,6 +7,7 @@ import { imagesToPdf } from "./scan-to-pdf";
 import { ocrPicture, pageHasText } from "./ocr-picture";
 import { composePdf, detectContent, getPageInfos, openPdf, PdfOpsError, renderPage } from "./pdf-ops";
 import type { DocId, EngineMethods, MethodName } from "./protocol";
+import { pageLines } from "./text-edit-ops";
 import { pageTextLines } from "./text-ops";
 
 export class EngineState {
@@ -63,6 +64,9 @@ export const handlers: Handlers = {
   },
   pageText(state, { docId, index }) {
     return { lines: pageTextLines(state.get(docId), index) };
+  },
+  textLines(state, { docId, index }) {
+    return pageLines(state.get(docId), index);
   },
   imagesToPdf(_state, { images, dpi }) {
     return { bytes: imagesToPdf(images, dpi) };

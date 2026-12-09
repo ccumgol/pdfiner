@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import type { PageRef } from "./pages";
+import { lineAt, newEditTextMark, sameArea, usedFonts, type TextLine } from "./text-edit";
+
+const line: TextLine = { text: "주일 예배", rect: { x: 100, y: 200, width: 120, height: 16 }, baseline: 213, size: 14, serif: true };
+
+describe("text edits", () => {
+  it("makes an edit that starts as the old line, in black", () => {
+    const m = newEditTextMark("e1", line, false, [1, 1, 1]);
+    expect(m).toMatchObject({ kind: "edittext", text: "주일 예배", original: "주일 예배", size: 14, serif: true, cover: false, color: [0, 0, 0] });
+  });
+
+  it("keeps the size within the line height", () => {
+    expect(newEditTextMark("e1", { ...line, size: 27 }, true, [1, 1, 1]).size).toBe(16);
+  });
+
+  it("finds the line under a point", () => {
+    expect(lineAt([line], 150, 205)?.text).toBe("주일 예배");
+    expect(lineAt([line], 150, 230)).toBeUndefined();
+  });
+
+  it("tells when two areas are the same line", () => {
+    expect(sameArea(line.rect, { ...line.rect, x: 102 })).toBe(true);
+    expect(sameArea(line.rect, { ...line.rect, y: 220 })).toBe(false);
+  });
+
+  it("lists the fonts the edits need", () => {
+    const page: PageRef = {
+      key: "a", docId: 1, srcIndex: 0, rotation: 0, width: 600, height: 800,
+      marks: [newEditTextMark("e1", line, false, [1, 1, 1]), newEditTextMark("e2", { ...line, serif: false }, false, [1, 1, 1])],
+    };
+    expect([...usedFonts([page])].sort()).toEqual(["sans", "serif"]);
+    expect(usedFonts([{ ...page, marks: undefined }]).size).toBe(0);
+  });
+});

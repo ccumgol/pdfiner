@@ -18,6 +18,7 @@ import {
   type OpenedFile,
   type SaveTarget,
 } from "../platform/files";
+import { fontsFor } from "../platform/fonts";
 import { hasWindows, newWindow } from "../platform/windows";
 import type { Workspace } from "./useWorkspace";
 
@@ -73,7 +74,7 @@ export function useFileActions(ws: Workspace, t: Messages) {
       const { files } = await ws.engine().call("compose", {
         groups: groups.map((g) => g.map(toRef)),
         resaveImages: ws.resaveImages,
-        assets: assetsFor(ws, all),
+        assets: { ...assetsFor(ws, all), ...(await fontsFor(all)) },
         password: password ?? savePassword(ws.protection, ws.sources),
         flatten,
       });

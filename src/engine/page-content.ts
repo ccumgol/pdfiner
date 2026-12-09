@@ -28,3 +28,20 @@ export function appendContent(doc: mupdf.PDFDocument, i: number, content: string
   contents.push(doc.addStream(content, {}));
   pageObj.put("Contents", contents);
 }
+
+/** Puts font `ref` in page `i`'s resources under `name`. */
+export function putFontResource(doc: mupdf.PDFDocument, i: number, name: string, ref: mupdf.PDFObject): void {
+  const pageObj = doc.findPage(i);
+  let res = pageObj.get("Resources");
+  if (!res.isDictionary()) {
+    const inherited = pageObj.getInheritable("Resources");
+    res = inherited.isDictionary() ? inherited : doc.newDictionary();
+    pageObj.put("Resources", res);
+  }
+  let fontDict = res.get("Font");
+  if (!fontDict.isDictionary()) {
+    fontDict = doc.newDictionary();
+    res.put("Font", fontDict);
+  }
+  fontDict.put(name, ref);
+}

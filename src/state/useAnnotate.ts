@@ -1,18 +1,21 @@
 // State of the annotate screen: which page, which tool, the current style,
 // the selected mark and the text being typed. Every finished change goes
 // to the workspace as one undoable step.
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { MarkTool } from "../i18n/marks-messages";
 import { colorGroup, DEFAULT_STYLE, DEFAULT_TOOL_COLORS, type MarkStyle, type ToolColors } from "../model/mark-draft";
-import { addMark, isSideways, removeMark, replaceMark, withShownHeight, type Mark } from "../model/marks";
+import { addMark, isSideways, removeMark, replaceMark, withShownHeight, type Mark, type Rgb } from "../model/marks";
 import type { Workspace } from "./useWorkspace";
 
 /** A text box or note being typed; `isNew` marks are added only when done. */
-export type Editing = { readonly mark: Mark & { kind: "text" | "note" }; readonly isNew: boolean };
+export type Editing = { readonly mark: Mark & { kind: "text" | "note" | "callout" | "edittext" }; readonly isNew: boolean };
 
 /** A text box made tall enough (as shown) for what was typed into it. */
 function grown<M extends Editing["mark"]>(mark: M, shownHeight?: number): M {
-  if (mark.kind !== "text" || !shownHeight) return mark;
+  if (!shownHeight || mark.kind === "note" || mark.kind === "edittext") return mark;
+  if (mark.kind === "callout") {
+    return shownHeight > mark.rect.height ? { ...mark, rect: { ...mark.rect, height: shownHeight } } : mark;
+  }
   const turn = mark.turn ?? 0;
   const current = isSideways(turn) ? mark.rect.width : mark.rect.height;
   return shownHeight > current ? { ...mark, rect: withShownHeight(mark.rect, turn, shownHeight) } : mark;
@@ -23,6 +26,23 @@ function restyle(m: Mark, style: Partial<MarkStyle>): Mark {
   switch (m.kind) {
     case "text":
       return { ...m, color: style.color ?? m.color, size: style.fontSize ?? m.size };
+    case "callout":
+      return { ...m, color: style.color ?? m.color, size: style.fontSize ?? m.size };
+    case "edittext":
+      return { ...m, color: style.color ?? m.color, size: style.fontSize ?? m.size, serif: style.serif ?? m.serif };
+    case "badge":
+      return { ...m, color: style.color ?? m.color };
+    case "mosaic":
+      return { ...m, effect: style.mosaic ?? m.effect, strength: style.strength ?? m.strength };
+    case "spotlight":
+      return { ...m, round: style.round ?? m.round };
+    case "magnifier":
+      return { ...m, color: style.color ?? m.color, width: style.width ?? m.width, zoom: style.zoom ?? m.zoom };
+    case "ink": {
+      const pen = style.pen ?? m.pen;
+      const base = { ...m, color: style.color ?? m.color, width: style.width ?? m.width };
+      return pen && pen !== "pen" ? { ...base, pen } : { ...base, pen: undefined };
+    }
     case "rect":
     case "ellipse": {
       const color = style.color ?? m.color;
@@ -31,7 +51,8 @@ function restyle(m: Mark, style: Partial<MarkStyle>): Mark {
     }
     case "line":
     case "arrow":
-    case "ink":
+    case "bigarrow":
+    case "elbow":
       return { ...m, color: style.color ?? m.color, width: style.width ?? m.width };
     case "highlight":
       return { ...m, color: style.color ?? m.color };
@@ -39,6 +60,19 @@ function restyle(m: Mark, style: Partial<MarkStyle>): Mark {
       return { ...m, width: style.eraserWidth ?? m.width };
     default:
       return m;
+  }
+}
+
+/**
+ * A rewritten line is kept even when emptied (that removes the line). A new
+ * one is added only if its text changed; an old one is kept as typed (with
+ * its size, colour and font), and the Delete button restores the line.
+ */
+function finishLine(mark: Mark & { kind: "edittext" }, before: string, isNew: boolean, change: (fn: (marks: readonly Mark[]) => readonly Mark[]) => void) {
+  if (isNew) {
+    if (mark.text !== mark.original) change(addMark(mark));
+  } else if (mark.text !== before) {
+    change(replaceMark(mark));
   }
 }
 
@@ -54,6 +88,8 @@ export function useAnnotate(ws: Workspace, startKey: string, firstTool: MarkTool
   const page = ws.pages[index] ?? ws.pages[0];
   const marks = useMemo(() => page?.marks ?? [], [page]);
   const selected = marks.find((m) => m.id === selectedId) ?? null;
+  const latestMarks = useRef(marks);
+  latestMarks.current = marks;
 
   const change = useCallback((fn: (marks: readonly Mark[]) => readonly Mark[]) => {
     if (page) void ws.markPage(page.key, fn);
@@ -63,6 +99,12 @@ export function useAnnotate(ws: Workspace, startKey: string, firstTool: MarkTool
   const finishEditing = useCallback((text?: string, shownHeight?: number) => {
     if (!editing) return;
     const mark = grown({ ...editing.mark, text: text ?? editing.mark.text }, shownHeight);
+    if (mark.kind === "edittext") {
+      finishLine(mark, editing.mark.text, editing.isNew, change);
+      setEditing(null);
+      setSelectedId(mark.id);
+      return;
+    }
     const empty = mark.text.trim() === "";
     if (editing.isNew && !empty) change(addMark(mark));
     else if (!editing.isNew && empty) change(removeMark(mark.id));
@@ -109,6 +151,15 @@ export function useAnnotate(ws: Workspace, startKey: string, firstTool: MarkTool
     select: setSelectedId,
     editing,
     startEditing: (mark: Editing["mark"], isNew: boolean) => setEditing({ mark, isNew }),
+    /**
+     * Sets a rewritten line's paper colour, read just after its editor
+     * opened: on the open editor, or on the line if typing already ended.
+     */
+    setLinePaper: (id: string, paper: Rgb) => {
+      setEditing((e) => (e?.mark.id === id && e.mark.kind === "edittext" ? { ...e, mark: { ...e.mark, paper } } : e));
+      const done = latestMarks.current.find((m) => m.id === id);
+      if (done?.kind === "edittext") change(replaceMark({ ...done, paper }));
+    },
     finishEditing,
     add: (m: Mark) => change(addMark(m)),
     replace: (m: Mark) => change(replaceMark(m)),

@@ -1,6 +1,7 @@
 // Right panel: what the selected pages are, and the commands for them and
-// for the whole document. Later the options of a chosen tool (crop,
-// annotate, …) appear here too (M11-4).
+// for the whole document. When a command with options is chosen (split,
+// password), its options take the panel's place until done (M11-4).
+import type { ReactNode } from "react";
 import { useMessages } from "../i18n/context";
 import { displaySize, type PageRef } from "../model/pages";
 import { savePassword } from "../model/protection";
@@ -17,6 +18,7 @@ type Props = {
   /** Starts text recognition; absent where there is no OCR engine (browser). */
   onOcr?: () => void;
   ocrBusy: boolean;
+  options: ReactNode;
 };
 
 function PageFacts({ pages }: { pages: readonly PageRef[] }) {
@@ -34,14 +36,23 @@ function PageFacts({ pages }: { pages: readonly PageRef[] }) {
   );
 }
 
-export function PropertiesPanel({ ws, busy, onExport, onSplit, onProtect, onOcr, ocrBusy }: Props) {
+export function PropertiesPanel({ ws, options, ...actions }: Props) {
+  const t = useMessages();
+  return (
+    <aside className="side-panel props-panel" aria-label={t.panelProperties}>
+      <h2 className="panel-title">{t.panelProperties}</h2>
+      {options ? <section className="props-options">{options}</section> : <Actions ws={ws} {...actions} />}
+    </aside>
+  );
+}
+
+function Actions({ ws, busy, onExport, onSplit, onProtect, onOcr, ocrBusy }: Omit<Props, "options">) {
   const t = useMessages();
   const selected = ws.pages.filter((p) => ws.selection.keys.has(p.key));
   const some = selected.length > 0;
   const locked = savePassword(ws.protection, ws.sources) !== undefined;
   return (
-    <aside className="side-panel props-panel" aria-label={t.panelProperties}>
-      <h2 className="panel-title">{t.panelProperties}</h2>
+    <>
       <section>
         <h3>{t.propsPageActions}</h3>
         <PageFacts pages={selected} />
@@ -67,6 +78,6 @@ export function PropertiesPanel({ ws, busy, onExport, onSplit, onProtect, onOcr,
           )}
         </div>
       </section>
-    </aside>
+    </>
   );
 }

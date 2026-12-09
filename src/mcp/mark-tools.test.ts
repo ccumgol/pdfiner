@@ -20,6 +20,36 @@ describe("MCP mark tools", () => {
     expect(w.get()[0].marks?.[3]).toMatchObject({ rect: { x: 300, y: 600, width: 120, height: 30 } });
   });
 
+  it("adds the ReMarkup kinds: callouts, bold and bent arrows, numbers, mosaics and more", async () => {
+    const w = fake(1);
+    const rect = { x: 100, y: 100, width: 80, height: 40 };
+    await runTool(w.ctx, "add_marks", {
+      page: 1,
+      marks: [
+        { type: "rect", rect, radius: 6 },
+        { type: "bold_arrow", from: { x: 10, y: 10 }, to: { x: 90, y: 40 } },
+        { type: "bent_arrow", from: { x: 10, y: 60 }, to: { x: 90, y: 90 } },
+        { type: "number", at: { x: 300, y: 300 }, number: 2 },
+        { type: "callout", rect, at: { x: 50, y: 250 }, text: "Here" },
+        { type: "content_eraser", rect, color: "#f0ead6" },
+        { type: "mosaic", rect, effect: "blur", strength: 6 },
+        { type: "spotlight", rect, round: true },
+        { type: "magnifier", rect: { x: 200, y: 200, width: 60, height: 60 }, zoom: 3 },
+      ],
+    });
+    const marks = w.get()[0].marks ?? [];
+    expect(marks.map((m) => m.kind)).toEqual(["rect", "bigarrow", "elbow", "badge", "callout", "paper", "mosaic", "spotlight", "magnifier"]);
+    expect(marks[0]).toMatchObject({ radius: 6 });
+    expect(marks[3]).toMatchObject({ number: 2 });
+    expect(marks[6]).toMatchObject({ effect: "blur", strength: 6 });
+  });
+
+  it("rejects a mosaic effect it does not know", async () => {
+    const w = fake(1);
+    const bad = { page: 1, marks: [{ type: "mosaic", rect: { x: 0, y: 0, width: 10, height: 10 }, effect: "swirl" }] };
+    await expect(runTool(w.ctx, "add_marks", bad)).rejects.toThrow("effect");
+  });
+
   it("adds nothing when one mark is wrong", async () => {
     const w = fake(1);
     const bad = { page: 1, marks: [{ type: "whiteout", rect: { x: 0, y: 0, width: 10, height: 10 } }, { type: "laser" }] };

@@ -5,6 +5,7 @@
 // are drawn in a page-space layer inside the same turned box.
 import type { CSSProperties, ReactNode } from "react";
 import { MarkView } from "./marks/MarkView";
+import { PagePictureContext } from "./marks/page-picture";
 import { rotatedSize, type CropRect } from "../model/crop";
 import type { PageRef } from "../model/pages";
 
@@ -73,7 +74,9 @@ export function PageImage({ page, url, widthPx, showCrop, className, children, p
         {url && <img src={url} alt="" draggable={false} style={img} />}
         {marks && (
           <div className="mark-layer" style={layer}>
-            {marks}
+            <PagePictureContext.Provider value={{ url, width: page.width, height: page.height, skew: page.skew ?? 0 }}>
+              {marks}
+            </PagePictureContext.Provider>
           </div>
         )}
       </div>
