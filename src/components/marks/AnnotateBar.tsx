@@ -1,10 +1,14 @@
 // Tools and style controls of the annotate screen.
+import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useMessages } from "../../i18n/context";
 import type { MarkTool } from "../../i18n/marks-messages";
 import { colorGroup } from "../../model/mark-draft";
 import { hexToRgb, rgbToHex } from "../../model/marks";
+import { IconButton } from "../ui/IconButton";
+import { InTopBar } from "../ui/top-bar";
 import { ExtraOptions } from "./ExtraOptions";
+import { TOOL_ICONS } from "./tool-icons";
 import type { AnnotateState } from "../../state/useAnnotate";
 
 /** Tools in groups: pick and type, add things, hide things, draw, point out. */
@@ -69,13 +73,12 @@ export function AnnotateBar({ st, onPicture, onSignature, onStamp, hasForm }: Pr
   const usesFill = uses(["rect", "roundrect", "ellipse"]);
 
   return (
+    <InTopBar>
     <div className="annotate-bar" role="toolbar">
       {TOOL_GROUPS.map((group, g) => (
         <span key={g} className="tool-group">
           {group.filter((tool) => tool !== "form" || hasForm).map((tool) => (
-            <button key={tool} className={st.tool === tool ? "active" : ""} aria-pressed={st.tool === tool} onClick={() => pick(tool)}>
-              {t.markTools[tool]}
-            </button>
+            <IconButton key={tool} icon={TOOL_ICONS[tool]} label={t.markTools[tool]} pressed={st.tool === tool} onClick={() => pick(tool)} />
           ))}
         </span>
       ))}
@@ -117,7 +120,8 @@ export function AnnotateBar({ st, onPicture, onSignature, onStamp, hasForm }: Pr
         </label>
       )}
       <ExtraOptions st={st} />
-      {st.selected && <button onClick={st.removeSelected}>{t.markDelete}</button>}
+      {st.selected && <IconButton icon={Trash2} label={t.markDelete} showLabel onClick={st.removeSelected} />}
     </div>
+    </InTopBar>
   );
 }

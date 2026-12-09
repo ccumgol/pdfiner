@@ -35,6 +35,7 @@ pub fn run() {
             scanner::cancel_scan,
             scanner::read_scan_page,
             scanner::register_scan,
+            scanner::keep_pdf,
             mcp::mcp_set_enabled,
             mcp::mcp_reply,
             mcp::mcp_open_path,

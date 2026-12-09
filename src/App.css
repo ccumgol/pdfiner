@@ -371,3 +371,34 @@ textarea.form-field { resize: none; line-height: 1.2; }
 .mark-editor.mark-editor-edittext { border: none; outline: 1.5px solid #0071e3; padding: 0; margin: 0; background: transparent; box-sizing: content-box; }
 .edit-text { pointer-events: none; }
 .edit-original { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+
+/* Icon buttons, the top bar and tooltips */
+.icon-button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; min-width: 28px; min-height: 28px; box-sizing: border-box; white-space: nowrap; }
+.icon-button.with-label { padding: 4px 10px 4px 8px; }
+.icon-button svg { flex: none; }
+.toolbar .icon-button:not(.with-label), .view-bar .icon-button:not(.with-label), .annotate-bar .icon-button:not(.with-label) { border-color: transparent; }
+.toolbar .icon-button:not(.with-label):hover:not(:disabled), .view-bar .icon-button:hover:not(:disabled), .annotate-bar .icon-button:hover:not(:disabled) { background: rgb(0 0 0 / 0.06); }
+.icon-button.active, .toolbar .icon-button.active { background: #0a84ff; color: #fff; border-color: #0a84ff; }
+.icon-button.active:hover:not(:disabled) { background: #0a84ff; }
+.toolbar { flex-wrap: wrap; gap: 4px; }
+.icon-button { flex-shrink: 0; }
+.toolbar .brand { white-space: nowrap; }
+.top-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; background: #fff; border-bottom: 1px solid #d2d2d7; }
+.top-bar:empty { display: none; }
+.top-bar .annotate-bar { border-bottom: none; padding: 4px 12px; }
+.top-bar .view-bar-top { border-top: none; background: transparent; padding: 4px 12px; }
+.annotate-bar .tool-group button { padding: 4px 6px; }
+.annotate-bar .tool-group .icon-button.with-label { padding: 4px 8px; }
+.segmented .icon-button + .icon-button { margin-left: 0; }
+.props-buttons .icon-button { justify-content: flex-start; }
+.tooltip {
+  position: fixed; z-index: 1000; transform: translateX(-50%); pointer-events: none; max-width: 280px;
+  padding: 4px 8px; border-radius: 6px; font-size: 12px; line-height: 1.35; white-space: normal; text-align: center;
+  background: rgb(30 30 32 / 0.92); color: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+}
+.tooltip-above { transform: translate(-50%, -100%); }
+@media (prefers-color-scheme: dark) {
+  .top-bar { background: #1e1e1e; border-color: #3a3a3c; }
+  .toolbar .icon-button:not(.with-label):hover:not(:disabled), .view-bar .icon-button:hover:not(:disabled), .annotate-bar .icon-button:hover:not(:disabled) { background: rgb(255 255 255 / 0.1); }
+  .tooltip { background: rgb(242 242 247 / 0.95); color: #1c1c1e; }
+}

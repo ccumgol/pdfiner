@@ -1,6 +1,9 @@
-// Bottom bar: the page panel switch, paging, and how pages are fitted.
+// The view bar: the page panel switch, paging, and how pages are fitted.
+// Icons with tooltips (names too when "Show Button Names" is on).
+import { BookOpen, ChevronLeft, ChevronRight, MoveHorizontal, PanelLeft, RectangleVertical, Rows3 } from "lucide-react";
 import { useMessages } from "../i18n/context";
 import type { ViewSettings } from "../model/view";
+import { IconButton } from "./ui/IconButton";
 
 type Props = {
   view: ViewSettings;
@@ -9,34 +12,31 @@ type Props = {
   page: number;
   total: number;
   onPage: (delta: -1 | 1) => void;
+  /** Shown in the top bar (split view) rather than at the bottom. */
+  inTopBar?: boolean;
 };
 
-export function ViewBar({ view, onChange, page, total, onPage }: Props) {
+export function ViewBar({ view, onChange: set, page, total, onPage, inTopBar }: Props) {
   const t = useMessages();
-  const set = onChange;
-  const pressed = (on: boolean) => ({ className: on ? "active" : "", "aria-pressed": on });
   return (
-    <footer className="view-bar">
-      <button {...pressed(view.sidebar)} onClick={() => set({ sidebar: !view.sidebar })} title={t.viewSidebarHint}>
-        {t.viewSidebar}
-      </button>
+    <div className={inTopBar ? "view-bar view-bar-top" : "view-bar"} role="toolbar" aria-label={t.menuView}>
+      <IconButton icon={PanelLeft} label={t.viewSidebar} hint={`${t.viewSidebar}: ${t.viewSidebarHint}`} shortcut="CmdOrCtrl+Alt+S" pressed={view.sidebar} onClick={() => set({ sidebar: !view.sidebar })} />
       {view.sidebar && (
         <>
           <span className="sep" />
-          <button onClick={() => onPage(-1)} disabled={page <= 1} aria-label={t.viewPrev} title={t.viewPrev}>◀</button>
+          <IconButton icon={ChevronLeft} label={t.viewPrev} onClick={() => onPage(-1)} disabled={page <= 1} />
           <span className="view-page-number">{t.pageOf(page, total)}</span>
-          <button onClick={() => onPage(1)} disabled={page >= total} aria-label={t.viewNext} title={t.viewNext}>▶</button>
-          <span className="spacer" />
+          <IconButton icon={ChevronRight} label={t.viewNext} onClick={() => onPage(1)} disabled={page >= total} />
+          {!inTopBar && <span className="spacer" />}
+          {inTopBar && <span className="sep" />}
           <span className="segmented">
-            <button {...pressed(view.fit === "page")} onClick={() => set({ fit: "page" })}>{t.viewFitPage}</button>
-            <button {...pressed(view.fit === "width")} onClick={() => set({ fit: "width" })}>{t.viewFitWidth}</button>
+            <IconButton icon={RectangleVertical} label={t.viewFitPage} shortcut="CmdOrCtrl+0" pressed={view.fit === "page"} onClick={() => set({ fit: "page" })} />
+            <IconButton icon={MoveHorizontal} label={t.viewFitWidth} shortcut="CmdOrCtrl+9" pressed={view.fit === "width"} onClick={() => set({ fit: "width" })} />
           </span>
-          <button {...pressed(view.continuous)} onClick={() => set({ continuous: !view.continuous })}>
-            {t.viewContinuous}
-          </button>
-          <button {...pressed(view.twoUp)} onClick={() => set({ twoUp: !view.twoUp })}>{t.viewTwoUp}</button>
+          <IconButton icon={Rows3} label={t.viewContinuous} pressed={view.continuous} onClick={() => set({ continuous: !view.continuous })} />
+          <IconButton icon={BookOpen} label={t.viewTwoUp} pressed={view.twoUp} onClick={() => set({ twoUp: !view.twoUp })} />
         </>
       )}
-    </footer>
+    </div>
   );
 }

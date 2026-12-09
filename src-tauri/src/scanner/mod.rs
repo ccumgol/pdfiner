@@ -174,3 +174,15 @@ pub fn register_scan(
     fs::write(&path, bytes).map_err(|e| format!("cannot keep the scan: {e}"))?;
     files::register_scanned(&registry, path)
 }
+
+/// Keeps a PDF the app made itself (pages copied from one side of split
+/// view to the other) and opens it as a document. Each call gets a new
+/// temporary folder, so a later copy never replaces an earlier one. Like a
+/// scan, it is saved as a new file rather than overwritten.
+#[tauri::command]
+pub fn keep_pdf(request: Request<'_>, registry: State<'_, FileRegistry>) -> Result<OpenedFile, String> {
+    let bytes = files::pdf_body(&request)?;
+    let path = new_session_dir()?.join(files::scan_file_name(&request));
+    fs::write(&path, bytes).map_err(|e| format!("cannot keep the copied pages: {e}"))?;
+    files::register_scanned(&registry, path)
+}

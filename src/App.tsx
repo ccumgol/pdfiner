@@ -3,6 +3,9 @@ import { DocumentPane } from "./components/DocumentPane";
 import { McpDialog } from "./components/McpDialog";
 import { usePasswordPrompt } from "./components/security/PasswordPrompt";
 import { Toolbar } from "./components/Toolbar";
+import { LabelsContext, useLabelsSetting } from "./components/ui/labels";
+import { Tooltip } from "./components/ui/Tooltip";
+import { PaneActiveContext, TopBarContext } from "./components/ui/top-bar";
 import { useMessages } from "./i18n/context";
 import { useMcp } from "./mcp/useMcp";
 import { hasOcr } from "./platform/ocr";
@@ -63,6 +66,8 @@ export default function App() {
   const [first] = split.docs;
   const mcp = useMcp(doc.ws, doc.io, t);
   const [mcpOpen, setMcpOpen] = useState(false);
+  const labels = useLabelsSetting();
+  const [topBar, setTopBar] = useState<HTMLDivElement | null>(null);
   const openNewWindow = hasWindows ? () => void newWindow().catch(doc.io.reportError) : undefined;
   useShortcuts(doc, hasMenu);
 
@@ -76,12 +81,14 @@ export default function App() {
     ocr: hasOcr,
     split: split.split,
     toggleSplit: split.toggle,
+    labels: labels.on,
+    toggleLabels: labels.toggle,
   }).map((m) => ({ ...m, items: m.items.map((i) => (i !== "-" && i.id === "select-all" ? { ...i, run: selectAllOr(i.run) } : i)) }));
   useMenuBar(menus, t.appName, t.menuWindow, doc.io.reportError);
 
   const pane = (index: 0 | 1) => (
+    <PaneActiveContext.Provider key={index} value={!split.split || split.activeIndex === index}>
     <DocumentPane
-      key={index}
       doc={split.docs[index]}
       paneId={String(index)}
       active={split.split ? split.activeIndex === index : undefined}
@@ -89,9 +96,12 @@ export default function App() {
       onSendPages={split.split ? split.sendPages(index) : undefined}
       onClose={split.split && index === 1 ? split.toggle : undefined}
     />
+    </PaneActiveContext.Provider>
   );
 
   return (
+    <LabelsContext.Provider value={labels.on}>
+    <TopBarContext.Provider value={topBar}>
     <div className="app">
         <Toolbar
           ws={doc.ws}
@@ -108,14 +118,20 @@ export default function App() {
           mcpOn={mcp.enabled}
           splitOn={split.split}
           onSplitView={split.toggle}
+          labelsOn={labels.on}
+          onToggleLabels={labels.toggle}
           cropping={doc.inTool}
         />
+        <div ref={setTopBar} className="top-bar" />
         <div className={`panes ${split.split ? "panes-split" : ""}`}>
           {pane(0)}
           {split.split && pane(1)}
         </div>
         {passwordPrompt.dialog}
         <McpDialog open={mcpOpen} mcp={mcp} onClose={() => setMcpOpen(false)} />
+        <Tooltip />
     </div>
+    </TopBarContext.Provider>
+    </LabelsContext.Provider>
   );
 }

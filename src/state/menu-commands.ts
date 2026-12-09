@@ -25,6 +25,9 @@ export type MenuApp = {
   ocr: boolean;
   split: boolean;
   toggleSplit: () => void;
+  /** "Show Button Names" is on. */
+  labels: boolean;
+  toggleLabels: () => void;
 };
 
 const cmd = (id: string, label: string, run: () => void, enabled = true, accel?: string): Command => ({ id, label, run, enabled, accel });
@@ -85,6 +88,7 @@ function viewMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
       cmd("next", t.viewNext, () => page(1), paged),
       "-",
       check("split-view", t.menuSplitView, app.split, app.toggleSplit, true, "CmdOrCtrl+Alt+D"),
+      check("show-labels", t.viewLabels, app.labels, app.toggleLabels),
     ],
   };
 }

@@ -52,7 +52,7 @@ const tauri = {
 
   /** Keeps PDF bytes made in the app (pages from the other side of split view) like an opened file. */
   keepPdf: (bytes: Uint8Array, fileName: string) =>
-    invoke<OpenedFile>("register_scan", bytes, { headers: { "x-file-name": encodeURIComponent(fileName) } }),
+    invoke<OpenedFile>("keep_pdf", bytes, { headers: { "x-file-name": encodeURIComponent(fileName) } }),
 };
 
 const impl: typeof tauri = isTauri() ? tauri : browser;

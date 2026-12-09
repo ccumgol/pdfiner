@@ -1,7 +1,8 @@
 // The window body with a document open: the page panel (thumbnails) on the
 // left and the pages in the middle, or all thumbnails when the panel is
 // hidden; the properties panel on the right (not in split view, where the
-// menus carry its commands) and the view bar below.
+// menus carry its commands) and the view bar below (in split view, the
+// view options of the side in use go to the window's top bar).
 import { useEffect, type ReactNode } from "react";
 import { useMessages } from "../i18n/context";
 import type { ViewState } from "../state/useView";
@@ -10,6 +11,7 @@ import { PageGrid } from "./PageGrid";
 import { PageView } from "./PageView";
 import { PropertiesPanel } from "./PropertiesPanel";
 import type { DragOutHandlers } from "./useDragOut";
+import { InTopBar } from "./ui/top-bar";
 import { ViewBar } from "./ViewBar";
 
 const SIDEBAR_THUMB_PX = 120;
@@ -97,13 +99,13 @@ export function DocumentArea({ ws, views, dragOut, onSendPages, ...panel }: Prop
         )}
         {!onSendPages && <PropertiesPanel ws={ws} {...panel} />}
       </div>
-      <ViewBar
-        view={view}
-        onChange={setView}
-        page={views.index + 1}
-        total={ws.pages.length}
-        onPage={views.page}
-      />
+      {onSendPages ? (
+        <InTopBar>
+          <ViewBar view={view} onChange={setView} page={views.index + 1} total={ws.pages.length} onPage={views.page} inTopBar />
+        </InTopBar>
+      ) : (
+        <ViewBar view={view} onChange={setView} page={views.index + 1} total={ws.pages.length} onPage={views.page} />
+      )}
     </div>
   );
 }

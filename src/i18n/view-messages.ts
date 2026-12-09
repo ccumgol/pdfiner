@@ -17,6 +17,8 @@ export const viewEn = {
   propsRotation: (deg: number) => `Turned ${deg}°`,
   propsPageActions: "Page",
   propsDocActions: "Document",
+  viewLabels: "Show Button Names",
+  viewLabelsHint: "Show names next to the icons of the tool buttons",
 };
 
 export type ViewMessages = typeof viewEn;
@@ -38,4 +40,6 @@ export const viewKo: ViewMessages = {
   propsRotation: (deg) => `${deg}° 돌림`,
   propsPageActions: "페이지",
   propsDocActions: "문서",
+  viewLabels: "버튼에 이름 표시",
+  viewLabelsHint: "도구 버튼의 아이콘 옆에 이름을 함께 보여 줍니다",
 };

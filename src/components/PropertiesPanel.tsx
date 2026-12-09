@@ -1,11 +1,13 @@
 // Right panel: what the selected pages are, and the commands for them and
 // for the whole document. When a command with options is chosen (split,
 // password), its options take the panel's place until done (M11-4).
+import { Copy, FileOutput, Lock, RotateCcw, RotateCw, ScanText, Split, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMessages } from "../i18n/context";
 import { displaySize, type PageRef } from "../model/pages";
 import { savePassword } from "../model/protection";
 import type { Workspace } from "../state/useWorkspace";
+import { IconButton } from "./ui/IconButton";
 
 const MM_PER_POINT = 25.4 / 72;
 
@@ -57,25 +59,19 @@ function Actions({ ws, busy, onExport, onSplit, onProtect, onOcr, ocrBusy }: Omi
         <h3>{t.propsPageActions}</h3>
         <PageFacts pages={selected} />
         <div className="props-buttons">
-          <button onClick={() => ws.rotate(-90)} disabled={!some}>⟲ {t.rotateLeft}</button>
-          <button onClick={() => ws.rotate(90)} disabled={!some}>⟳ {t.rotateRight}</button>
-          <button onClick={ws.duplicate} disabled={!some}>{t.duplicate}</button>
-          <button onClick={ws.remove} disabled={!some}>{t.delete}</button>
-          <button onClick={onExport} disabled={!some || busy}>{t.exportSelection}</button>
+          <IconButton icon={RotateCcw} label={t.rotateLeft} shortcut="CmdOrCtrl+[" showLabel onClick={() => ws.rotate(-90)} disabled={!some} />
+          <IconButton icon={RotateCw} label={t.rotateRight} shortcut="CmdOrCtrl+]" showLabel onClick={() => ws.rotate(90)} disabled={!some} />
+          <IconButton icon={Copy} label={t.duplicate} shortcut="CmdOrCtrl+D" showLabel onClick={ws.duplicate} disabled={!some} />
+          <IconButton icon={Trash2} label={t.delete} showLabel onClick={ws.remove} disabled={!some} />
+          <IconButton icon={FileOutput} label={t.exportSelection} shortcut="CmdOrCtrl+E" showLabel onClick={onExport} disabled={!some || busy} />
         </div>
       </section>
       <section>
         <h3>{t.propsDocActions}</h3>
         <div className="props-buttons">
-          <button onClick={onSplit} disabled={busy}>{t.split}</button>
-          <button onClick={onProtect} disabled={busy} className={locked ? "active" : ""} aria-pressed={locked}>
-            {locked ? `🔒 ${t.protect}` : t.protect}
-          </button>
-          {onOcr && (
-            <button onClick={onOcr} disabled={busy || ocrBusy} title={t.ocrHint}>
-              {t.ocrButton}
-            </button>
-          )}
+          <IconButton icon={Split} label={t.split} showLabel onClick={onSplit} disabled={busy} />
+          <IconButton icon={Lock} label={t.protect} showLabel pressed={locked} onClick={onProtect} disabled={busy} />
+          {onOcr && <IconButton icon={ScanText} label={t.ocrButton} hint={t.ocrHint} showLabel onClick={onOcr} disabled={busy || ocrBusy} />}
         </div>
       </section>
     </>

@@ -5,6 +5,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu, type MenuItemOptions } from "@tauri-apps/api/menu";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { MenuItemSpec, MenuSection } from "../state/menu-commands";
+import { APP_BUILD, APP_VERSION } from "./version";
 
 export const hasMenu = isTauri();
 const isMac = typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent);
@@ -29,10 +30,23 @@ async function itemFor(spec: MenuItemSpec, prefix: string): Promise<Item> {
 const predefined = (item: "Cut" | "Copy" | "Paste" | "Minimize" | "Maximize" | "Fullscreen" | "CloseWindow" | "Hide" | "HideOthers" | "ShowAll" | "Quit" | "Services") =>
   PredefinedMenuItem.new({ item });
 
+/**
+ * The About window: version and build. macOS writes "Version 1.0 (build)"
+ * from shortVersion and version; Windows writes "version (shortVersion)".
+ */
+const aboutItem = (appName: string) =>
+  PredefinedMenuItem.new({
+    item: {
+      About: isMac
+        ? { name: appName, shortVersion: APP_VERSION, version: APP_BUILD }
+        : { name: appName, version: APP_VERSION, shortVersion: `build ${APP_BUILD}` },
+    },
+  });
+
 /** macOS: the menu named after the app (About … Quit). */
 async function appMenu(appName: string): Promise<Submenu> {
   const items = await Promise.all([
-    PredefinedMenuItem.new({ item: { About: null } }),
+    aboutItem(appName),
     separator(),
     predefined("Services"),
     separator(),
@@ -52,8 +66,9 @@ async function sectionMenu(section: MenuSection, index: number, prefix: string):
   return Submenu.new({ text: section.title, items });
 }
 
-async function windowMenu(title: string): Promise<Submenu> {
-  const items = await Promise.all(isMac ? [predefined("Minimize"), predefined("Maximize"), predefined("Fullscreen"), separator(), predefined("CloseWindow")] : [predefined("Minimize"), predefined("CloseWindow")]);
+async function windowMenu(title: string, appName: string): Promise<Submenu> {
+  // Windows has no app menu: About sits at the end of the window menu.
+  const items = await Promise.all(isMac ? [predefined("Minimize"), predefined("Maximize"), predefined("Fullscreen"), separator(), predefined("CloseWindow")] : [predefined("Minimize"), predefined("CloseWindow"), separator(), aboutItem(appName)]);
   return Submenu.new({ text: title, items });
 }
 
@@ -62,7 +77,7 @@ export async function installMenu(sections: readonly MenuSection[], appName: str
   if (!hasMenu) return;
   const prefix = `${getCurrentWindow().label}.${++generation}.`;
   const subs = await Promise.all(sections.map((s, i) => sectionMenu(s, i, prefix)));
-  const items = [...(isMac ? [await appMenu(appName)] : []), ...subs, await windowMenu(windowTitle)];
+  const items = [...(isMac ? [await appMenu(appName)] : []), ...subs, await windowMenu(windowTitle, appName)];
   const menu = await Menu.new({ items });
   const previous = isMac ? await menu.setAsAppMenu() : await menu.setAsWindowMenu(getCurrentWindow());
   await previous?.close().catch(() => undefined); // may belong to another window
