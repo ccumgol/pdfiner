@@ -3,6 +3,7 @@
 // fonts a save needs.
 import type { CropRect } from "./crop";
 import type { EditTextMark, Rgb } from "./marks";
+import type { OcrLine } from "./ocr";
 import type { PageRef } from "./pages";
 
 /** A line of text the page carries, in page space (points, top-left origin). */
@@ -17,6 +18,24 @@ export type TextLine = {
 
 /** The page's lines, and whether the page is a scan (its text sits on a picture). */
 export type PageLines = { readonly lines: readonly TextLine[]; readonly scan: boolean };
+
+/** Recognized lines sit on the picture: font size and baseline as the text layer writes them. */
+const OCR_SIZE_SHARE = 0.8;
+const OCR_BASELINE_SHARE = 0.8;
+
+const fromOcr = (l: OcrLine): TextLine => ({
+  text: l.text,
+  rect: { x: l.x, y: l.y, width: l.w, height: l.h },
+  baseline: l.y + l.h * OCR_BASELINE_SHARE,
+  size: l.h * OCR_SIZE_SHARE,
+  serif: false,
+});
+
+/** The file's own lines plus text recognized here and not saved yet (a page with recognized text is a scan). */
+export function withRecognized(found: PageLines, ocr: readonly OcrLine[] | undefined): PageLines {
+  const recognized = (ocr ?? []).map(fromOcr);
+  return { lines: [...found.lines, ...recognized], scan: found.scan || recognized.length > 0 };
+}
 
 export type FontFamily = "sans" | "serif";
 export const fontAsset = (family: FontFamily) => `font:${family}`;

@@ -32,6 +32,24 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "publisher": "PDFiner",
+    "copyright": "© 2026 PDFiner contributors · AGPL-3.0-or-later",
+    "category": "Productivity",
+    "shortDescription": "Straighten, crop, merge, split and annotate PDFs",
+    "longDescription": "A free, open-source PDF editor for macOS and Windows. Cleans up scans (straighten, crop to paper sizes), merges, splits, annotates, fills forms and edits text. Everything stays on your computer.",
+    "licenseFile": "../LICENSE",
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
+    "windows": {
+      "nsis": {
+        "languages": [
+          "Korean",
+          "English"
+        ],
+        "displayLanguageSelector": true
+      }
+    }
   }
 }

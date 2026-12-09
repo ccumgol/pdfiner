@@ -14,6 +14,12 @@ export const menuEn = {
   splitOpenHint: "Open a PDF here, or drag pages from the other side.",
   splitClose: "Close This Side",
   splitViewButton: "Split View",
+  menuHelp: "Help",
+  helpManual: "PDFiner Help",
+  helpLicenses: "Licenses",
+  helpClose: "Close",
+  /** The manual page in public/help for this language. */
+  helpPage: "help/en.html",
 };
 
 export type MenuMessages = typeof menuEn;
@@ -32,4 +38,9 @@ export const menuKo: MenuMessages = {
   splitOpenHint: "여기에 PDF를 열거나, 반대쪽에서 페이지를 끌어오세요.",
   splitClose: "이쪽 닫기",
   splitViewButton: "분할 보기",
+  menuHelp: "도움말",
+  helpManual: "PDFiner 사용 설명서",
+  helpLicenses: "라이선스",
+  helpClose: "닫기",
+  helpPage: "help/ko.html",
 };

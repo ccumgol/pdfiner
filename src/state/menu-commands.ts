@@ -25,6 +25,8 @@ export type MenuApp = {
   ocr: boolean;
   split: boolean;
   toggleSplit: () => void;
+  /** Opens the manual or the licenses (Help menu). */
+  openHelp: (page: HelpPage) => void;
   /** "Show Button Names" is on. */
   labels: boolean;
   toggleLabels: () => void;
@@ -119,8 +121,17 @@ function toolsMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
   return { title: t.menuTools, items };
 }
 
+export type HelpPage = "manual" | "licenses";
+
+function helpMenu(t: Messages, app: MenuApp): MenuSection {
+  return {
+    title: t.menuHelp,
+    items: [cmd("help-manual", t.helpManual, () => app.openHelp("manual")), cmd("help-licenses", t.helpLicenses, () => app.openHelp("licenses"))],
+  };
+}
+
 export function buildMenus(t: Messages, doc: Doc, app: MenuApp): MenuSection[] {
-  return [fileMenu(t, doc, app), editMenu(t, doc), viewMenu(t, doc, app), pageMenu(t, doc), toolsMenu(t, doc, app)];
+  return [fileMenu(t, doc, app), editMenu(t, doc), viewMenu(t, doc, app), pageMenu(t, doc), toolsMenu(t, doc, app), helpMenu(t, app)];
 }
 
 /** Changes when anything shown in the menus changes (labels, enabled, checked). */

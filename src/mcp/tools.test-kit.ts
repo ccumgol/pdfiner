@@ -38,6 +38,10 @@ export function fake(count = 3, answers: Answers = {}) {
     setCrops: async (crops) => void (pages = setCrops(pages, crops)),
     detectSkew: async (p) => (answers.skew ? answers.skew(p) : 1.5),
     detectContent: async (p) => (p.srcIndex === 2 ? null : { x: 50, y: 60, width: 400, height: 500 }),
+    textLines: async (p) => ({
+      lines: p.srcIndex === 0 ? [{ text: "Total due: $40", rect: { x: 72, y: 100, width: 150, height: 14 }, baseline: 111, size: 12, serif: false }] : [],
+      scan: false,
+    }),
     pageText: async (p) => (p.srcIndex === 0 ? [{ text: "Total due: $40", x: 72, y: 100, w: 150, h: 14 }] : []),
     renderPage: async () => ({ png: new Uint8Array([137, 80, 78, 71]), width: 1000, height: 1333 }),
     recognize: async (p) => (p.srcIndex === 0 ? null : [{ text: "scanned words", x: 10, y: 10, w: 100, h: 12 }]),

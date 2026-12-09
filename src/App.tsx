@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { DocumentPane } from "./components/DocumentPane";
+import { HelpDialog } from "./components/HelpDialog";
 import { McpDialog } from "./components/McpDialog";
 import { usePasswordPrompt } from "./components/security/PasswordPrompt";
 import { Toolbar } from "./components/Toolbar";
@@ -10,7 +11,7 @@ import { useMessages } from "./i18n/context";
 import { useMcp } from "./mcp/useMcp";
 import { hasOcr } from "./platform/ocr";
 import { hasWindows, newWindow } from "./platform/windows";
-import { buildMenus } from "./state/menu-commands";
+import { buildMenus, type HelpPage } from "./state/menu-commands";
 import type { Doc } from "./state/useDocument";
 import { useDocWindow } from "./state/useDocWindow";
 import { hasMenu, useMenuBar } from "./state/useMenuBar";
@@ -66,6 +67,7 @@ export default function App() {
   const [first] = split.docs;
   const mcp = useMcp(doc.ws, doc.io, t);
   const [mcpOpen, setMcpOpen] = useState(false);
+  const [help, setHelp] = useState<HelpPage | null>(null);
   const labels = useLabelsSetting();
   const [topBar, setTopBar] = useState<HTMLDivElement | null>(null);
   const openNewWindow = hasWindows ? () => void newWindow().catch(doc.io.reportError) : undefined;
@@ -81,6 +83,7 @@ export default function App() {
     ocr: hasOcr,
     split: split.split,
     toggleSplit: split.toggle,
+    openHelp: setHelp,
     labels: labels.on,
     toggleLabels: labels.toggle,
   }).map((m) => ({ ...m, items: m.items.map((i) => (i !== "-" && i.id === "select-all" ? { ...i, run: selectAllOr(i.run) } : i)) }));
@@ -120,6 +123,7 @@ export default function App() {
           onSplitView={split.toggle}
           labelsOn={labels.on}
           onToggleLabels={labels.toggle}
+          onHelp={() => setHelp("manual")}
           cropping={doc.inTool}
         />
         <div ref={setTopBar} className="top-bar" />
@@ -129,6 +133,7 @@ export default function App() {
         </div>
         {passwordPrompt.dialog}
         <McpDialog open={mcpOpen} mcp={mcp} onClose={() => setMcpOpen(false)} />
+        <HelpDialog page={help} onClose={() => setHelp(null)} />
         <Tooltip />
     </div>
     </TopBarContext.Provider>

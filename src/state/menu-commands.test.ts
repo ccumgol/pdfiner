@@ -24,7 +24,7 @@ function fakeDoc(pages: number, selected: number, inTool = false): Doc {
   } as unknown as Doc;
 }
 
-const app = { ocr: true, split: false, toggleSplit: noop, labels: false, toggleLabels: noop };
+const app = { ocr: true, split: false, toggleSplit: noop, labels: false, toggleLabels: noop, openHelp: noop };
 const find = (doc: Doc, id: string) =>
   buildMenus(en, doc, app)
     .flatMap((m) => m.items)

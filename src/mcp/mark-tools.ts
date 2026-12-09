@@ -52,13 +52,19 @@ const fixedSizeRect = (spec: Args, page: PageRef, size: { width: number; height:
   spec.rect !== undefined ? checkRect(spec.rect, page) : checkRect({ ...checkPoint(spec.at, page, "at"), ...size }, page);
 
 /** The kinds brought over from ReMarkup, or null for another type. */
+/** How far a bold arrow may bow, in points either side. */
+const MAX_BEND = 400;
+
 function extraMarkFrom(spec: Args, page: PageRef, id: string): Mark | null {
   const color = (fallback: Rgb) => parseColor(spec.color, fallback);
   const width = () => numberIn(spec.width, DEFAULT_STROKE, 0.5, MAX_STROKE, "width");
   switch (spec.type) {
-    case "bold_arrow":
+    case "bold_arrow": {
+      const bend = spec.bend === undefined ? 0 : numberIn(spec.bend, 0, -MAX_BEND, MAX_BEND, "bend");
+      return { id, kind: "bigarrow", from: checkPoint(spec.from, page, "from"), to: checkPoint(spec.to, page, "to"), color: color(RED), width: width(), ...(bend ? { bend } : {}) };
+    }
     case "bent_arrow":
-      return { id, kind: spec.type === "bold_arrow" ? "bigarrow" : "elbow", from: checkPoint(spec.from, page, "from"), to: checkPoint(spec.to, page, "to"), color: color(RED), width: width() };
+      return { id, kind: "elbow", from: checkPoint(spec.from, page, "from"), to: checkPoint(spec.to, page, "to"), color: color(RED), width: width() };
     case "number": {
       const d = numberIn(spec.size, DEFAULT_TEXT_SIZE, MIN_TEXT_SIZE, MAX_TEXT_SIZE, "size") * 1.7;
       const at = checkPoint(spec.at, page, "at");

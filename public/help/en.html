@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PDFiner Help</title>
+<link rel="stylesheet" href="help.css">
+</head>
+<body>
+<h1>PDFiner Help</h1>
+<p>PDFiner is a free PDF editor for macOS and Windows. It is best at straightening scanned pages and cropping them to real paper sizes, and it also merges, splits, annotates, fills forms and edits text. Everything happens on this computer; your documents are never uploaded.</p>
+
+<nav><ol>
+<li><a href="#open">Opening and merging</a></li>
+<li><a href="#screen">The window</a></li>
+<li><a href="#pages">Arranging pages</a></li>
+<li><a href="#split">Split view</a></li>
+<li><a href="#crop">Straighten &amp; crop</a></li>
+<li><a href="#wizard">Scan clean-up wizard</a></li>
+<li><a href="#annotate">Add &amp; annotate</a></li>
+<li><a href="#edittext">Edit text</a></li>
+<li><a href="#forms">Forms and passwords</a></li>
+<li><a href="#ocr">Recognize text</a></li>
+<li><a href="#save">Saving</a></li>
+<li><a href="#ai">AI assistant</a></li>
+<li><a href="#keys">Shortcuts</a></li>
+</ol></nav>
+
+<h2 id="open">1. Opening and merging</h2>
+<ul>
+<li>Choose <b>Open PDF…</b> or drop PDFs on the window.</li>
+<li>With a document open, <b>Add PDFs…</b> or dropping adds the pages to it (merging). Dropped files go where the blue line shows.</li>
+<li><b>New Window</b> (<kbd>⌘N</kbd> / <kbd>Ctrl+N</kbd>): each window has its own pages and its own undo.</li>
+<li>Password-protected PDFs ask for the password when opened.</li>
+</ul>
+
+<h2 id="screen">2. The window</h2>
+<ul>
+<li><b>Top toolbar</b>: files, the big tools (Straighten &amp; crop, Add &amp; annotate, Scan clean-up), undo, split view and the AI assistant. Hover an icon to see its name and shortcut.</li>
+<li><b>Show Button Names</b> (the tag button, or the View menu) writes the names next to all icons.</li>
+<li><b>Page panel</b> on the left: thumbnails. Hide it to see all thumbnails in a grid.</li>
+<li><b>Middle</b>: the pages themselves. The view bar picks Fit Page, Fit Width, Continuous and Two Pages.</li>
+<li><b>Properties panel</b> on the right: what you can do with the selected pages, and the options of the command in use.</li>
+</ul>
+
+<h2 id="pages">3. Arranging pages</h2>
+<ul>
+<li>Click a thumbnail to select it; <kbd>⌘</kbd>/<kbd>Ctrl</kbd>-click adds to the selection, <kbd>Shift</kbd>-click selects a range.</li>
+<li>Drag thumbnails to reorder them; the blue line shows where they go.</li>
+<li>Turn left or right, duplicate, delete and <b>Export selected…</b> from the properties panel or the Page menu.</li>
+<li><b>Split…</b>: into several files by ranges such as <code>1-3, 5, 8-</code>, or every N pages.</li>
+<li>Drag thumbnails out of the window (Finder, Explorer, another PDFiner window) to make a PDF of just those pages.</li>
+</ul>
+
+<h2 id="split">4. Split view</h2>
+<p>One window shows two documents side by side, each with its own save and undo. Drag thumbnails to the other side to copy those pages. The toolbar and view options of the side you clicked last sit in one row at the top of the window.</p>
+
+<h2 id="crop">5. Straighten &amp; crop</h2>
+<ul>
+<li>Straighten: detect the tilt, or turn with the handles or slider in 0.1° steps.</li>
+<li>Crop: pick a paper size (Letter, A4, A5, B5…) or draw an area; arrow keys nudge it.</li>
+<li>Apply to the current, selected, all, odd or even pages. Even pages can mirror the odd pages' placement.</li>
+<li><b>Detect content</b> cuts away scanner borders and empty edges.</li>
+</ul>
+
+<h2 id="wizard">6. Scan clean-up wizard</h2>
+<p>Cleans a double-sided scan step by step: import → straighten → paper and placement → pages to check → save. Each step shows a preview to approve, and you can go back. With a scanner connected you can scan right in the wizard (resolution, colour, flatbed or feeder, duplex).</p>
+
+<h2 id="annotate">7. Add &amp; annotate</h2>
+<table>
+<tr><th>Group</th><th>Tools</th></tr>
+<tr><td>Text</td><td>Select, Edit text, Text box, Callout, Note (Fill form when the PDF has a form)</td></tr>
+<tr><td>Pictures</td><td>Image, Signature, Stamp, Sign Here</td></tr>
+<tr><td>Removing</td><td>Whiteout, Content eraser (fills with the paper colour), Scan eraser, Mosaic</td></tr>
+<tr><td>Shapes</td><td>Highlight, Pen, Rectangle, Rounded rectangle, Ellipse, Line, Arrow, Bold arrow, Bent arrow</td></tr>
+<tr><td>Emphasis</td><td>Number badge, Spotlight, Magnifier</td></tr>
+</table>
+<ul>
+<li>With <b>Select</b>, drag a mark to move it and its bottom-right handle to resize it. Double-click text boxes and notes to edit them.</li>
+<li>A selected bold arrow shows a yellow dot in its middle; drag it to bend the arrow.</li>
+<li>Marks are saved as standard PDF annotations; <b>Bake marks into the pages on save</b> merges them into the page. Whiteout, content eraser and mosaic really remove what is under them when saved.</li>
+<li>Signatures and stamps (logos, seals as transparent PNG) are kept for reuse.</li>
+</ul>
+
+<h2 id="edittext">8. Edit text</h2>
+<ul>
+<li>Choose <b>Edit text</b>: dashed frames show the lines you can rewrite. Click a line, type, and press <kbd>Enter</kbd>.</li>
+<li>The right panel sets size, colour and serif, and shows the original text.</li>
+<li>On save the old line is removed and the new text is written in NanumGothic or NanumMyeongjo, so it may look a little different from the original font.</li>
+<li>On scans, run <b>Recognize Text</b> first; the old line is covered with the paper colour.</li>
+<li>Only horizontal lines can be edited. Characters the Nanum fonts lack are reported when saving.</li>
+</ul>
+
+<h2 id="forms">9. Forms and passwords</h2>
+<ul>
+<li>Fill AcroForm fields with the Fill form tool. XFA forms cannot be filled; PDFiner says so when opening them.</li>
+<li><b>Password…</b> sets a new password for the saved file, or keeps the one the file was opened with.</li>
+</ul>
+
+<h2 id="ocr">10. Recognize text</h2>
+<p>Reads Korean and English text on scanned pages with the system's own OCR (Vision on macOS, Windows OCR) and saves it as an invisible text layer, so you can search and copy. Pages that already have text are skipped. On Windows, PDFiner explains how to add the Korean language pack when it is missing.</p>
+
+<h2 id="save">11. Saving</h2>
+<ul>
+<li><b>Save as new file…</b> (<kbd>⌘S</kbd>) is the default; the original stays as it was.</li>
+<li><b>Overwrite original</b> asks once more before changing the original. Documents without an original file (such as fresh scans) cannot be overwritten.</li>
+</ul>
+
+<h2 id="ai">12. AI assistant</h2>
+<p>Lets an AI assistant on this computer (Claude Desktop, Claude Code, Cursor and others) use PDFiner. It is off until you turn it on in <b>AI assistant…</b>, which also shows how to set up each app.</p>
+<ul>
+<li>Every save needs your approval in PDFiner, and nothing is overwritten.</li>
+<li>Page text, pictures and form values are sent only when the second switch in that window is on. What the assistant receives may go to its cloud model.</li>
+</ul>
+
+<h2 id="keys">13. Shortcuts</h2>
+<p><kbd>⌘</kbd> on macOS is <kbd>Ctrl</kbd> on Windows.</p>
+<table>
+<tr><td><kbd>⌘N</kbd></td><td>New window</td></tr>
+<tr><td><kbd>⌘O</kbd></td><td>Open / add PDFs</td></tr>
+<tr><td><kbd>⌘S</kbd></td><td>Save as new file</td></tr>
+<tr><td><kbd>⌘E</kbd></td><td>Export selected pages</td></tr>
+<tr><td><kbd>⌘Z</kbd> / <kbd>⇧⌘Z</kbd></td><td>Undo / redo</td></tr>
+<tr><td><kbd>⌘A</kbd></td><td>Select all pages</td></tr>
+<tr><td><kbd>⌘[</kbd> / <kbd>⌘]</kbd></td><td>Turn left / right</td></tr>
+<tr><td><kbd>⌘D</kbd></td><td>Duplicate</td></tr>
+<tr><td><kbd>⌘K</kbd></td><td>Straighten &amp; crop</td></tr>
+<tr><td><kbd>⇧⌘A</kbd></td><td>Add &amp; annotate</td></tr>
+<tr><td><kbd>⌥⌘S</kbd></td><td>Show / hide the page panel</td></tr>
+<tr><td><kbd>⌘0</kbd> / <kbd>⌘9</kbd></td><td>Fit page / fit width</td></tr>
+<tr><td><kbd>⌥⌘D</kbd></td><td>Split view</td></tr>
+</table>
+
+<p class="note">Privacy: PDFiner sends no analytics or tracking. The only network use is checking for updates and downloading fonts when you ask (coming later).</p>
+</body>
+</html>

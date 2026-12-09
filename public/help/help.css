@@ -1,0 +1,11 @@
+:root { color-scheme: light dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; line-height: 1.6; }
+body { margin: 0 auto; max-width: 720px; padding: 16px 24px 48px; font-size: 14px; }
+h1 { font-size: 22px; margin: 8px 0 4px; }
+h2 { font-size: 17px; margin: 28px 0 6px; padding-top: 8px; border-top: 1px solid #d2d2d780; }
+h3 { font-size: 14px; margin: 16px 0 4px; }
+nav ol { columns: 2; padding-left: 20px; }
+kbd { font: 12px ui-monospace, Menlo, Consolas, monospace; border: 1px solid #c7c7cc; border-radius: 4px; padding: 0 4px; }
+table { border-collapse: collapse; width: 100%; }
+td, th { text-align: left; border-bottom: 1px solid #d2d2d780; padding: 4px 6px; vertical-align: top; }
+.note { background: #0a84ff1a; border-radius: 6px; padding: 8px 12px; }
+pre { white-space: pre-wrap; font-size: 12px; background: #8881; padding: 12px; border-radius: 6px; }

@@ -19,29 +19,85 @@ const BODY_STEPS = 12;
 const lerp = (a: Point, b: Point, f: number): Point => ({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f });
 const offset = (p: Point, n: Point, d: number): Point => ({ x: p.x + n.x * d, y: p.y + n.y * d });
 
+/** Samples used to measure a bent arrow's length along its curve. */
+const CURVE_SAMPLES = 48;
+
+/** Unit normal (left of the direction) of the line from `a` to `b`. */
+function normalOf(a: Point, b: Point): Point {
+  const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  return { x: -(b.y - a.y) / length, y: (b.x - a.x) / length };
+}
+
+/**
+ * The curve of a thick arrow: a quadratic Bezier whose middle lies `bend`
+ * points off the straight line (its control point is twice as far out).
+ */
+function arrowCurve(from: Point, to: Point, bend: number) {
+  const control = offset(lerp(from, to, 0.5), normalOf(from, to), 2 * bend);
+  const at = (t: number): Point => {
+    const u = 1 - t;
+    return { x: u * u * from.x + 2 * u * t * control.x + t * t * to.x, y: u * u * from.y + 2 * u * t * control.y + t * t * to.y };
+  };
+  const tangent = (t: number): Point => {
+    const d = { x: 2 * (1 - t) * (control.x - from.x) + 2 * t * (to.x - control.x), y: 2 * (1 - t) * (control.y - from.y) + 2 * t * (to.y - control.y) };
+    const length = Math.hypot(d.x, d.y) || 1;
+    return { x: d.x / length, y: d.y / length };
+  };
+  return { at, tangent };
+}
+
+/** The parameter where the curve is `distance` points short of its end, and its length. */
+function curveCut(at: (t: number) => Point, distanceFromEnd: (length: number) => number): number {
+  const lengths = [0];
+  for (let i = 1; i <= CURVE_SAMPLES; i++) {
+    const a = at((i - 1) / CURVE_SAMPLES), b = at(i / CURVE_SAMPLES);
+    lengths.push(lengths[i - 1] + Math.hypot(b.x - a.x, b.y - a.y));
+  }
+  const total = lengths[CURVE_SAMPLES];
+  const target = total - distanceFromEnd(total);
+  const i = lengths.findIndex((l) => l >= target);
+  if (i <= 0) return 0;
+  const f = (target - lengths[i - 1]) / Math.max(lengths[i] - lengths[i - 1], 1e-9);
+  return (i - 1 + f) / CURVE_SAMPLES;
+}
+
+/** The middle of a thick arrow's curve: where its bend handle sits. */
+export const bendPoint = (from: Point, to: Point, bend = 0): Point => offset(lerp(from, to, 0.5), normalOf(from, to), bend);
+
+/** The bend that puts the middle of the arrow at `p` (its distance off the straight line). */
+export function bendThrough(from: Point, to: Point, p: Point): number {
+  const mid = lerp(from, to, 0.5);
+  const n = normalOf(from, to);
+  return (p.x - mid.x) * n.x + (p.y - mid.y) * n.y;
+}
+
 /**
  * Closed outline of a thick arrow from `from` to `to`: a body that widens
- * from a pointed tail (eased, so it gains weight early), then a triangle head.
+ * from a pointed tail (eased, so it gains weight early), then a triangle
+ * head. With `bend` the body follows a curve and the head its last tangent.
  */
-export function bigArrowOutline(from: Point, to: Point, width: number): Point[] {
+export function bigArrowOutline(from: Point, to: Point, width: number, bend = 0): Point[] {
   const length = Math.hypot(to.x - from.x, to.y - from.y);
   if (length === 0) return [from];
-  const dir = { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
-  const normal = { x: -dir.y, y: dir.x };
   const body = width * BODY_PER_WIDTH;
   const head = body * HEAD_RATIO;
-  const headLength = Math.min(head * HEAD_LENGTH_RATIO, length * MAX_HEAD_SHARE);
-  const base = lerp(from, to, (length - headLength) / length);
+  const curve = arrowCurve(from, to, bend);
+  const tBase = curveCut(curve.at, (total) => Math.min(head * HEAD_LENGTH_RATIO, total * MAX_HEAD_SHARE));
+  const base = curve.at(tBase);
   const left: Point[] = [];
   const right: Point[] = [];
   for (let i = 0; i <= BODY_STEPS; i++) {
     const f = i / BODY_STEPS;
     const half = (body * (1 - (1 - f) * (1 - f))) / 2;
-    const p = lerp(from, base, f);
+    const t = tBase * f;
+    const d = curve.tangent(t);
+    const normal = { x: -d.y, y: d.x };
+    const p = curve.at(t);
     left.push(offset(p, normal, half));
     right.push(offset(p, normal, -half));
   }
-  return [...left, offset(base, normal, head / 2), to, offset(base, normal, -head / 2), ...right.reverse()];
+  const headNormal = normalOf(base, to);
+  return [...left, offset(base, headNormal, head / 2), to, offset(base, headNormal, -head / 2), ...right.reverse()];
 }
 
 /** The bent arrow's three points: across from `from`, then up or down to `to`. */

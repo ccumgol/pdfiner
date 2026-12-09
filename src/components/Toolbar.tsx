@@ -1,7 +1,7 @@
 // Top bar: files, the big tools and undo. The main commands keep their
 // names next to the icons; the rest are icons with a tooltip (see
 // IconButton). Page and document commands sit in the properties panel.
-import { AppWindow, Bot, Columns2, Crop, FilePlus2, FolderOpen, PenLine, Redo2, Save, SaveAll, Tags, Undo2, WandSparkles } from "lucide-react";
+import { AppWindow, Bot, CircleHelp, Columns2, Crop, FilePlus2, FolderOpen, PenLine, Redo2, Save, SaveAll, Tags, Undo2, WandSparkles } from "lucide-react";
 import { useMessages } from "../i18n/context";
 import type { Workspace } from "../state/useWorkspace";
 import { IconButton } from "./ui/IconButton";
@@ -28,6 +28,7 @@ type Props = {
   /** "Show Button Names" is on. */
   labelsOn: boolean;
   onToggleLabels: () => void;
+  onHelp: () => void;
   /** Crop screen, annotate screen or wizard open: their buttons are off. */
   cropping: boolean;
 };
@@ -57,6 +58,7 @@ export function Toolbar(p: Props) {
       <IconButton icon={Columns2} label={t.splitViewButton} hint={t.menuSplitView} shortcut="CmdOrCtrl+Alt+D" pressed={p.splitOn} onClick={p.onSplitView} />
       {p.onMcp && <IconButton icon={Bot} label={t.mcpButton} pressed={p.mcpOn} onClick={p.onMcp} />}
       <IconButton icon={Tags} label={t.viewLabels} hint={t.viewLabelsHint} pressed={p.labelsOn} onClick={p.onToggleLabels} />
+      <IconButton icon={CircleHelp} label={t.helpManual} onClick={p.onHelp} />
     </header>
   );
 }

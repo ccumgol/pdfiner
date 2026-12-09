@@ -2,6 +2,7 @@
 // in the page's unrotated space (see marks.ts).
 import type { CropRect } from "./crop";
 import { boundsOf, NOTE_SIZE, type Mark, type Point } from "./marks";
+import { bendPoint, bendThrough } from "./shapes";
 
 /** The smallest rect holding both rects. */
 const union = (a: CropRect, b: CropRect): CropRect => boundsOf([
@@ -14,9 +15,10 @@ const union = (a: CropRect, b: CropRect): CropRect => boundsOf([
 /** The area a mark covers on the page (for selection and hit tests). */
 export function markBounds(m: Mark): CropRect {
   switch (m.kind) {
+    case "bigarrow":
+      return boundsOf([m.from, m.to, bendPoint(m.from, m.to, m.bend)]);
     case "line":
     case "arrow":
-    case "bigarrow":
     case "elbow":
       return boundsOf([m.from, m.to]);
     case "note":
@@ -77,9 +79,13 @@ const remapRect = (r: CropRect, a: CropRect, b: CropRect): CropRect => {
 export function resizeMark(m: Mark, to: CropRect): Mark {
   const from = markBounds(m);
   switch (m.kind) {
+    case "bigarrow": {
+      const [a, b] = [remap(m.from, from, to), remap(m.to, from, to)];
+      if (!m.bend) return { ...m, from: a, to: b };
+      return { ...m, from: a, to: b, bend: bendThrough(a, b, remap(bendPoint(m.from, m.to, m.bend), from, to)) };
+    }
     case "line":
     case "arrow":
-    case "bigarrow":
     case "elbow":
       return { ...m, from: remap(m.from, from, to), to: remap(m.to, from, to) };
     case "note":

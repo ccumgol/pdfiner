@@ -87,7 +87,8 @@ fn mark_tools() -> Vec<Value> {
         "effect": { "type": "string", "enum": ["pixelate", "blur"], "description": "Mosaic effect; default pixelate" },
         "strength": { "type": "number", "minimum": 2, "maximum": 50, "description": "Mosaic block size or blur in points; default 8" },
         "round": { "type": "boolean", "description": "Round spotlight instead of square" },
-        "zoom": { "type": "number", "minimum": 1, "maximum": 8, "description": "Magnifier enlargement; default 2" } },
+        "zoom": { "type": "number", "minimum": 1, "maximum": 8, "description": "Magnifier enlargement; default 2" },
+        "bend": { "type": "number", "minimum": -400, "maximum": 400, "description": "Bold arrow only: how far its middle bows off the straight line, in points (negative = the other side); default 0" } },
         "required": ["type"],
         "description": "text/highlight/rect/ellipse/whiteout/content_eraser/mosaic/spotlight/magnifier need rect; callout needs rect (its text box), at (the point it points to) and text; note needs at and text; line/arrow/bold_arrow/bent_arrow need from and to; number needs at (its centre); sign_here needs at (or rect). content_eraser and mosaic are baked into the page on save and remove what is under them; content_eraser fills with color (default white, use the paper colour of scans)." });
     vec![
@@ -97,6 +98,8 @@ fn mark_tools() -> Vec<Value> {
             json!({ "pages": pages("Pages to list; all pages when omitted") }), &[]),
         tool("remove_marks", "Removes marks from a page by id, or all of the page's marks when ids is omitted.",
             json!({ "page": page(), "ids": { "type": "array", "items": { "type": "string" } } }), &["page"]),
+        tool("replace_text", "Rewrites the page's own text: every line on the page that contains `find` gets it replaced by `replace` (which may be empty). The old line is removed and the new line is written in PDFiner's built-in Korean/Latin font, as the app's Edit text tool does; on scans the old line is covered with paper_color (default white). Needs reading allowed. Lines inside pictures need run_ocr first.",
+            json!({ "page": page(), "find": { "type": "string", "minLength": 1, "maxLength": 200 }, "replace": { "type": "string", "maxLength": 500 }, "paper_color": { "type": "string", "description": "Paper colour of a scan as #rrggbb" } }), &["page", "find", "replace"]),
         tool("list_stamps", "Lists the stamps the user saved in PDFiner (logos, seals, scanned signatures), by name.", json!({}), &[]),
         tool("place_stamp", "Puts a saved stamp on a page with its top-left corner at `at`, `width` points wide (default 150); the height follows the stamp's shape.",
             json!({ "page": page(), "stamp": { "type": "string" }, "at": point(), "width": { "type": "number", "minimum": 10 } }), &["page", "stamp", "at"]),

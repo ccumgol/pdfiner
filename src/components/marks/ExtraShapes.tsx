@@ -170,7 +170,7 @@ function Magnifier({ m }: { m: MagnifierMark }) {
 export function extraShape(m: Mark): ReactNode | undefined {
   switch (m.kind) {
     case "bigarrow":
-      return <polygon points={pointsAttr(bigArrowOutline(m.from, m.to, m.width))} fill={rgbToHex(m.color)} />;
+      return <polygon points={pointsAttr(bigArrowOutline(m.from, m.to, m.width, m.bend))} fill={rgbToHex(m.color)} />;
     case "elbow":
       return <Elbow m={m} />;
     case "badge":

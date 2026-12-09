@@ -4,12 +4,13 @@
 import { CONTENT_TOOL_SET, CONTENT_TOOLS } from "./content-tools";
 import { MARK_TOOLS } from "./mark-tools";
 import { PAGE_TOOLS } from "./page-tools";
+import { TEXT_TOOLS } from "./text-tools";
 import { ToolError, type Args, type Tool, type McpContext } from "./tool-kit";
 
 export { withMargin } from "./page-tools";
 export { ToolError, type McpContext } from "./tool-kit";
 
-const TOOLS: Record<string, Tool> = { ...PAGE_TOOLS, ...CONTENT_TOOL_SET, ...MARK_TOOLS };
+const TOOLS: Record<string, Tool> = { ...PAGE_TOOLS, ...CONTENT_TOOL_SET, ...MARK_TOOLS, ...TEXT_TOOLS };
 const WITHOUT_PDF: ReadonlySet<string> = new Set(["get_status", "open_pdf", "list_stamps"]);
 
 export const CONTENT_BLOCKED =

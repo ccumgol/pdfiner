@@ -17,7 +17,8 @@ import {
   resizeFromCorner,
   type DrawTool,
 } from "../../model/mark-draft";
-import { markBounds, moveMark, newMarkId, resizeMark, type Mark, type Point, type Rgb } from "../../model/marks";
+import { markBounds, moveMark, newMarkId, resizeMark, type BigArrowMark, type Mark, type Point, type Rgb } from "../../model/marks";
+import { bendPoint, bendThrough } from "../../model/shapes";
 import { newSignHereMark } from "../../model/sign-here";
 import { lineAt, newEditTextMark, sameArea, type PageLines, type TextLine } from "../../model/text-edit";
 import type { AnnotateState } from "../../state/useAnnotate";
@@ -32,7 +33,8 @@ type Drag =
   | { kind: "draw"; tool: DrawTool; from: Point; path: Point[] }
   | { kind: "callout"; from: Point }
   | { kind: "move"; from: Point; mark: Mark }
-  | { kind: "resize"; mark: Mark };
+  | { kind: "resize"; mark: Mark }
+  | { kind: "bend"; mark: BigArrowMark };
 
 type Props = {
   st: AnnotateState;
@@ -49,6 +51,10 @@ function startDrag(st: AnnotateState, p: Point, handle: number): Drag | null {
   if (st.tool === "callout") return { kind: "callout", from: p };
   if (DRAW_TOOLS.includes(st.tool)) return { kind: "draw", tool: st.tool as DrawTool, from: p, path: [p] };
   if (st.tool !== "select") return null;
+  if (st.selected?.kind === "bigarrow") {
+    const h = bendPoint(st.selected.from, st.selected.to, st.selected.bend);
+    if (Math.hypot(p.x - h.x, p.y - h.y) <= handle) return { kind: "bend", mark: st.selected };
+  }
   if (st.selected) {
     const b = markBounds(st.selected);
     if (Math.abs(p.x - (b.x + b.width)) <= handle && Math.abs(p.y - (b.y + b.height)) <= handle) {
@@ -73,6 +79,8 @@ function dragResult(drag: Drag, p: Point, st: AnnotateState, id: string): Mark {
       return moveMark(drag.mark, p.x - drag.from.x, p.y - drag.from.y);
     case "resize":
       return resizeMark(drag.mark, resizeFromCorner(markBounds(drag.mark), p, keepsAspect(drag.mark)));
+    case "bend":
+      return { ...drag.mark, bend: bendThrough(drag.mark.from, drag.mark.to, p) };
   }
 }
 
@@ -101,6 +109,12 @@ function editLineAt(st: AnnotateState, found: PageLines, p: Point, picture: Page
     // Unreadable picture: the line keeps white paper.
     () => undefined,
   );
+}
+
+/** The round handle in the middle of a selected thick arrow: drag it to bend the arrow. */
+function BendHandle({ mark, size }: { mark: BigArrowMark; size: number }) {
+  const at = bendPoint(mark.from, mark.to, mark.bend);
+  return <span className="mark-handle mark-bend-handle" style={{ left: at.x - size / 2, top: at.y - size / 2, width: size, height: size }} />;
 }
 
 /** Dashed frames around the lines that can be rewritten. */
@@ -166,7 +180,7 @@ export function MarkCanvas({ st, size, scale, toPage, lines }: Props) {
       draftId.current = newMarkId();
       return;
     }
-    if (d.kind === "move" || d.kind === "resize") {
+    if (d.kind === "move" || d.kind === "resize" || d.kind === "bend") {
       if (result !== d.mark && JSON.stringify(result) !== JSON.stringify(d.mark)) st.replace(result);
       return;
     }
@@ -211,6 +225,7 @@ export function MarkCanvas({ st, size, scale, toPage, lines }: Props) {
           <span className="mark-handle" style={{ width: handle, height: handle, right: -handle / 2, bottom: -handle / 2 }} />
         </div>
       )}
+      {st.selected?.kind === "bigarrow" && !st.editing && <BendHandle mark={(draft?.kind === "bigarrow" && draft.id === st.selected.id ? draft : st.selected)} size={handle} />}
       {st.editing && <TextEditor key={st.editing.mark.id} editing={st.editing} onDone={st.finishEditing} />}
     </>
   );

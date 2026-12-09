@@ -7,6 +7,7 @@ import type { FieldInfo } from "../model/forms";
 import type { Mark } from "../model/marks";
 import type { OcrLine } from "../model/ocr";
 import type { PageRef } from "../model/pages";
+import type { PageLines } from "../model/text-edit";
 
 export type RenderedPicture = { png: Uint8Array; width: number; height: number };
 export type StampInfo = { id: string; name: string; aspect: number };
@@ -26,6 +27,8 @@ export type McpContext = {
   setCrops(crops: ReadonlyMap<string, PageRect | undefined>): Promise<void>;
   detectSkew(page: PageRef): Promise<number | null>;
   detectContent(page: PageRef): Promise<PageRect | null>;
+  /** Lines of the page's own text that can be rewritten, plus recognized ones. */
+  textLines(page: PageRef): Promise<PageLines>;
   /** Text the page itself carries (recognized text is on `page.ocr`). */
   pageText(page: PageRef): Promise<readonly OcrLine[]>;
   /** A picture of the page; `asSaved` shows turn and crop, otherwise the unturned whole page. */

@@ -4,6 +4,7 @@ import { readPicture } from "../components/marks/read-picture";
 import type { Messages } from "../i18n/messages";
 import { duplicatePages, type PageRef } from "../model/pages";
 import { loadStamps } from "../model/stamps";
+import { withRecognized } from "../model/text-edit";
 import { confirmDialog, type OpenedFile } from "../platform/files";
 import { fontsFor } from "../platform/fonts";
 import { mcpOpenPath, mcpSaveTarget } from "../platform/mcp";
@@ -62,6 +63,7 @@ export function contextFor(get: () => Latest): McpContext {
     setCrops: (crops) => ws().setCropMap(crops),
     detectSkew: async (p) => (await engine().call("detectSkew", { docId: p.docId, index: p.srcIndex, rotation: p.rotation })).degrees,
     detectContent: async (p) => (await engine().call("detectContent", { docId: p.docId, index: p.srcIndex, skew: p.skew ?? 0 })).rect,
+    textLines: async (p) => withRecognized(await engine().call("textLines", { docId: p.docId, index: p.srcIndex }), p.ocr),
     pageText: async (p) => (await engine().call("pageText", { docId: p.docId, index: p.srcIndex })).lines,
     renderPage: (p, asSaved, widthPx) => renderPage(ws(), p, asSaved, widthPx),
     recognize: async (p) => (await recognizePage(ws(), p))?.lines ?? null,

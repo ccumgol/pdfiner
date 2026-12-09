@@ -236,6 +236,7 @@ button.link { border: 0; background: none; padding: 0; color: #007aff; text-deco
 .mark-surface.tool-erase { cursor: cell; }
 .mark-selection { position: absolute; border: solid #0a84ff; box-sizing: border-box; pointer-events: none; }
 .mark-handle { position: absolute; background: #fff; border: 1px solid #0a84ff; box-sizing: border-box; }
+.mark-bend-handle { border-radius: 50%; background: #ffd60a; cursor: grab; pointer-events: none; }
 .mark-editor { position: absolute; box-sizing: border-box; pointer-events: auto; resize: none; border: 1px dashed #0a84ff; background: rgb(255 255 255 / 0.85); padding: 0; line-height: 1.16; overflow: hidden; outline: none; }
 .mark-editor-note { background: #fff8c4; border: 1px solid #b08a00; padding: 4px; }
 .sig-dialog h3 { font-size: 13px; margin: 12px 0 6px; }
@@ -402,3 +403,5 @@ textarea.form-field { resize: none; line-height: 1.2; }
   .toolbar .icon-button:not(.with-label):hover:not(:disabled), .view-bar .icon-button:hover:not(:disabled), .annotate-bar .icon-button:hover:not(:disabled) { background: rgb(255 255 255 / 0.1); }
   .tooltip { background: rgb(242 242 247 / 0.95); color: #1c1c1e; }
 }
+.help-dialog { width: min(820px, 90vw); }
+.help-frame { width: 100%; height: min(70vh, 640px); border: 1px solid #d2d2d7; border-radius: 6px; background: #fff; }

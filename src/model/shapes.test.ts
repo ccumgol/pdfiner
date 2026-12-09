@@ -3,7 +3,7 @@ import { draftMark, DEFAULT_STYLE, isUsable, keepsAspect, newBadgeMark, newCallo
 import { markBounds, moveMark, resizeMark } from "./mark-geometry";
 import type { CalloutMark, Mark } from "./marks";
 import { blur, paperColor, pixelate } from "./pixels";
-import { bigArrowOutline, brushOutline, calloutLine, elbowPoints, penLook } from "./shapes";
+import { bendPoint, bendThrough, bigArrowOutline, brushOutline, calloutLine, elbowPoints, penLook } from "./shapes";
 
 const page = { x: 0, y: 0, width: 600, height: 800 };
 
@@ -15,6 +15,27 @@ describe("drawn shapes", () => {
     expect(pts[0].y).toBeCloseTo(0);
     expect(pts[pts.length - 1].y).toBeCloseTo(0);
     expect(Math.max(...pts.map((p) => p.y))).toBeGreaterThan(5);
+  });
+
+  it("bows a bent bold arrow through its bend handle and still ends at the tip", () => {
+    const [from, to] = [{ x: 0, y: 0 }, { x: 100, y: 0 }];
+    const pts = bigArrowOutline(from, to, 4, 30);
+    expect(pts).toContainEqual(to);
+    // The body's middle sits near the handle, 30pt off the straight line.
+    const handle = bendPoint(from, to, 30);
+    expect(handle).toEqual({ x: 50, y: 30 });
+    const near = pts.filter((p) => Math.abs(p.x - 50) < 8);
+    expect(Math.max(...near.map((p) => p.y))).toBeGreaterThan(25);
+  });
+
+  it("reads the bend back from a dragged handle, and keeps it when stretched", () => {
+    const [from, to] = [{ x: 0, y: 0 }, { x: 100, y: 0 }];
+    expect(bendThrough(from, to, { x: 50, y: -20 })).toBeCloseTo(-20);
+    const m: Mark = { id: "a", kind: "bigarrow", from, to, color: [1, 0, 0], width: 4, bend: 20 };
+    const b = markBounds(m);
+    expect(b.height).toBeCloseTo(20);
+    const r = resizeMark(m, { ...b, width: b.width * 2, height: b.height * 2 });
+    expect(r.kind === "bigarrow" && r.bend).toBeCloseTo(40);
   });
 
   it("bends the elbow arrow across first", () => {

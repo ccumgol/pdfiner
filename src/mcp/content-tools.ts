@@ -15,7 +15,7 @@ const MAX_QUERY = 200;
 const MAX_FIELD_VALUE = 2000;
 
 /** Tools that send page text, pictures or form values to the assistant. */
-export const CONTENT_TOOLS: ReadonlySet<string> = new Set(["get_page_text", "find_text", "render_page", "get_form_fields", "list_marks"]);
+export const CONTENT_TOOLS: ReadonlySet<string> = new Set(["get_page_text", "find_text", "render_page", "get_form_fields", "list_marks", "replace_text"]);
 
 /** The page's own text, or the text recognized on it. */
 async function linesOf(ctx: McpContext, page: PageRef): Promise<{ source: "text" | "recognized" | "none"; lines: readonly OcrLine[] }> {

@@ -159,7 +159,7 @@ const writeInk: Writer<"ink"> = (page, m, ctx) => {
 
 const writeBigArrow: Writer<"bigarrow"> = (page, m) => {
   const a = page.createAnnotation("Polygon");
-  a.setVertices(bigArrowOutline(m.from, m.to, m.width).map(toPoint));
+  a.setVertices(bigArrowOutline(m.from, m.to, m.width, m.bend).map(toPoint));
   a.setColor(color(m.color));
   a.setInteriorColor(color(m.color));
   a.setBorderWidth(0.5);

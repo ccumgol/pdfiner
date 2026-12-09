@@ -156,8 +156,13 @@ function ShapeOf({ m, url }: { m: Mark; url?: string }) {
   }
 }
 
-/** Inner padding of a callout's text, in points. */
-export const CALLOUT_PAD = 4;
+/**
+ * Inner padding of a callout's text, in points. Matches the saved file: the
+ * appearance mupdf writes for a FreeText callout puts the text about 2pt
+ * inside a 1pt border, and its inner box (/RD) moves the border too, so
+ * the file cannot have more room; the screen follows the file.
+ */
+export const CALLOUT_PAD = 2;
 
 /** One mark. `hidden` keeps its place but draws nothing (while it is edited). */
 export function MarkShape({ mark, size, hidden }: { mark: Mark; size: Size; hidden?: boolean }) {

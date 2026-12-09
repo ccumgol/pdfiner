@@ -60,7 +60,15 @@ export type InkMark = Common & {
   readonly pen?: PenKind;
 };
 /** A thick filled arrow that widens from a pointed tail (see shapes.ts). */
-export type BigArrowMark = Common & { readonly kind: "bigarrow"; readonly from: Point; readonly to: Point; readonly color: Rgb; readonly width: number };
+export type BigArrowMark = Common & {
+  readonly kind: "bigarrow";
+  readonly from: Point;
+  readonly to: Point;
+  readonly color: Rgb;
+  readonly width: number;
+  /** How far the middle of the arrow bows out of the straight line, in points (sign = side); absent = straight. */
+  readonly bend?: number;
+};
 /** An arrow with one right-angle bend: across first, then up or down. */
 export type ElbowMark = Common & { readonly kind: "elbow"; readonly from: Point; readonly to: Point; readonly color: Rgb; readonly width: number };
 /** A numbered circle (1, 2, 3...) for marking steps. */
