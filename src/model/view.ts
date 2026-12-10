@@ -11,9 +11,29 @@ export type ViewSettings = {
   readonly fit: FitMode;
   readonly continuous: boolean;
   readonly twoUp: boolean;
+  /** Magnification on top of the fit: 1 is the fitted size. */
+  readonly zoom: number;
 };
 
-export const DEFAULT_VIEW: ViewSettings = { sidebar: true, fit: "page", continuous: true, twoUp: false };
+export const DEFAULT_VIEW: ViewSettings = { sidebar: true, fit: "page", continuous: true, twoUp: false, zoom: 1 };
+
+/** Zoom steps that Zoom In and Zoom Out move between (shares of the fitted size). */
+export const ZOOM_STEPS: readonly number[] = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
+const ZOOM_MIN = ZOOM_STEPS[0];
+const ZOOM_MAX = ZOOM_STEPS[ZOOM_STEPS.length - 1];
+/** Steps closer than this count as the same, so rounding never skips one. */
+const ZOOM_EPSILON = 0.001;
+
+/** The next zoom step in `direction` (1 in, -1 out), staying within the steps. */
+export function stepZoom(zoom: number, direction: 1 | -1): number {
+  const next = direction > 0
+    ? ZOOM_STEPS.find((z) => z > zoom + ZOOM_EPSILON)
+    : [...ZOOM_STEPS].reverse().find((z) => z < zoom - ZOOM_EPSILON);
+  return next ?? (direction > 0 ? ZOOM_MAX : ZOOM_MIN);
+}
+
+export const canZoom = (zoom: number, direction: 1 | -1) =>
+  direction > 0 ? zoom < ZOOM_MAX - ZOOM_EPSILON : zoom > ZOOM_MIN + ZOOM_EPSILON;
 
 const VIEW_KEY = "pdfiner.view";
 
@@ -47,7 +67,8 @@ export function fitScale(pages: readonly Size[], view: Size, fit: FitMode, gap: 
   return fit === "width" || view.height <= 0 ? byWidth : Math.min(byWidth, view.height / height);
 }
 
-const isSettings = (v: unknown): v is ViewSettings => {
+/** Settings saved before zoom existed have none; they are kept, at the fitted size. */
+const isSettings = (v: unknown): v is Omit<ViewSettings, "zoom"> & { zoom?: unknown } => {
   if (typeof v !== "object" || v === null) return false;
   const s = v as Record<string, unknown>;
   return (
@@ -56,11 +77,15 @@ const isSettings = (v: unknown): v is ViewSettings => {
   );
 };
 
+const validZoom = (z: unknown) => (typeof z === "number" && z >= ZOOM_MIN && z <= ZOOM_MAX ? z : 1);
+
 /** The view used last time on this computer. */
 export function loadView(storage: Pick<Storage, "getItem">): ViewSettings {
   try {
     const parsed: unknown = JSON.parse(storage.getItem(VIEW_KEY) ?? "null");
-    return isSettings(parsed) ? parsed : DEFAULT_VIEW;
+    if (!isSettings(parsed)) return DEFAULT_VIEW;
+    const { sidebar, fit, continuous, twoUp, zoom } = parsed;
+    return { sidebar, fit, continuous, twoUp, zoom: validZoom(zoom) };
   } catch (err) {
     console.warn("saved view settings are unreadable", err);
     return DEFAULT_VIEW;

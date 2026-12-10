@@ -1,13 +1,15 @@
 // Tools and style controls of the annotate screen.
-import { Trash2 } from "lucide-react";
+import { BringToFront, ChevronDown, ChevronUp, SendToBack, Trash2, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useMessages } from "../../i18n/context";
 import type { MarkTool } from "../../i18n/marks-messages";
 import { colorGroup } from "../../model/mark-draft";
+import { canRestack, type Restack } from "../../model/mark-order";
 import { hexToRgb, rgbToHex } from "../../model/marks";
 import { IconButton } from "../ui/IconButton";
 import { InTopBar } from "../ui/top-bar";
 import { ExtraOptions } from "./ExtraOptions";
+import { FontSizeField } from "./FontSizeField";
 import { TOOL_ICONS } from "./tool-icons";
 import type { AnnotateState } from "../../state/useAnnotate";
 
@@ -23,7 +25,31 @@ const WIDTH_KINDS = ["rect", "roundrect", "ellipse", "line", "arrow", "bigarrow"
 const TEXT_SIZE_KINDS = ["text", "callout", "badge"];
 const WIDTHS = [1, 2, 3, 5, 8];
 const ERASER_WIDTHS = [4, 8, 12, 20, 32, 48];
-const FONT_SIZES = [8, 10, 12, 14, 18, 24, 32, 48];
+
+const RESTACKS: readonly (readonly [Restack, LucideIcon])[] = [
+  ["front", BringToFront],
+  ["forward", ChevronUp],
+  ["backward", ChevronDown],
+  ["back", SendToBack],
+];
+
+/** Moves the selected mark over or under the others. */
+function RestackButtons({ st, id }: { st: AnnotateState; id: string }) {
+  const t = useMessages();
+  return (
+    <span className="segmented" role="group" aria-label={t.markRestackLabel}>
+      {RESTACKS.map(([how, icon]) => (
+        <IconButton key={how} icon={icon} label={t.markRestack[how]} onClick={() => st.restackSelected(how)} disabled={!canRestack(st.marks, id, how)} />
+      ))}
+    </span>
+  );
+}
+
+/** The selected text's own size, else the size new text gets. */
+function shownFontSize(st: AnnotateState): number {
+  const m = st.selected;
+  return m && (m.kind === "text" || m.kind === "callout") ? m.size : st.style.fontSize;
+}
 
 /**
  * A colour input that applies its colour once, when the picker closes
@@ -111,15 +137,9 @@ export function AnnotateBar({ st, onPicture, onSignature, onStamp, hasForm }: Pr
           {t.markFill}
         </label>
       )}
-      {usesText && (
-        <label className="annotate-field">
-          {t.markFontSize}
-          <select value={st.style.fontSize} onChange={(e) => st.setStyle({ fontSize: Number(e.target.value) })}>
-            {FONT_SIZES.map((s) => <option key={s} value={s}>{s} pt</option>)}
-          </select>
-        </label>
-      )}
+      {usesText && <FontSizeField value={shownFontSize(st)} onChange={(fontSize) => st.setStyle({ fontSize })} />}
       <ExtraOptions st={st} />
+      {st.selected && <RestackButtons st={st} id={st.selected.id} />}
       {st.selected && <IconButton icon={Trash2} label={t.markDelete} showLabel onClick={st.removeSelected} />}
     </div>
     </InTopBar>

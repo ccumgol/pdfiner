@@ -316,13 +316,17 @@ textarea.form-field { resize: none; line-height: 1.2; }
 .props-facts dd { margin: 2px 0 0; color: #6e6e73; }
 
 .page-view { height: 100%; overflow: auto; padding: 24px; box-sizing: border-box; background: #e8e8ed; }
-.page-view:not(.continuous) { display: flex; align-items: center; justify-content: center; }
-.spread { display: flex; justify-content: center; align-items: flex-start; gap: 16px; }
+/* Pages centre with margin: auto, so a zoomed page wider or taller than the view still scrolls to every edge. */
+.page-view:not(.continuous) { display: flex; }
+.page-view:not(.continuous) > .spread { margin: auto; }
+.spread { display: flex; align-items: flex-start; gap: 16px; width: fit-content; margin-inline: auto; }
 .page-view.continuous .spread + .spread { margin-top: 16px; }
 .view-page { box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); background: #fff; }
 
 .view-bar { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-top: 1px solid #d2d2d7; background: #f5f5f7; font-size: 12px; }
 .view-page-number { min-width: 90px; text-align: center; color: #6e6e73; }
+.zoom-level { min-width: 48px; padding: 2px 4px; border: none; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; border-radius: 4px; }
+.zoom-level:hover { background: rgb(0 0 0 / 0.06); }
 .segmented { display: inline-flex; }
 .segmented button + button { margin-left: -1px; }
 @media (prefers-color-scheme: dark) {
@@ -412,3 +416,9 @@ textarea.form-field { resize: none; line-height: 1.2; }
   padding: 2px 6px; border-radius: 4px;
   background: #fff7e0; color: #6b4a00; border: 1px solid #e8c46a; pointer-events: none; z-index: 2;
 }
+/* Font size: a box to type in and a small list of common sizes beside it. */
+.font-size-field input { width: 56px; }
+.font-size-unit { color: #6e6e73; font-size: 12px; }
+.font-size-presets { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 4px; color: #3a3a3c; }
+.font-size-presets:hover { background: rgb(0 0 0 / 0.06); }
+.font-size-presets select { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

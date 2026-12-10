@@ -1,8 +1,9 @@
 // Top bar: files, the big tools and undo. The main commands keep their
 // names next to the icons; the rest are icons with a tooltip (see
 // IconButton). Page and document commands sit in the properties panel.
-import { AppWindow, Bot, CircleHelp, Columns2, Crop, FilePlus2, FolderOpen, PenLine, Redo2, Save, SaveAll, Tags, Undo2, WandSparkles } from "lucide-react";
+import { AppWindow, Bot, CircleHelp, Columns2, Crop, FilePlus2, FolderOpen, PenLine, Redo2, Save, SaveAll, Tags, Undo2, WandSparkles, ZoomIn, ZoomOut } from "lucide-react";
 import { useMessages } from "../i18n/context";
+import { canZoom } from "../model/view";
 import type { Workspace } from "../state/useWorkspace";
 import { IconButton } from "./ui/IconButton";
 
@@ -29,6 +30,9 @@ type Props = {
   labelsOn: boolean;
   onToggleLabels: () => void;
   onHelp: () => void;
+  /** One zoom step of the page view; absent when the page view is not shown (thumbnail grid). */
+  onZoom?: (direction: 1 | -1) => void;
+  zoom: number;
   /** Crop screen, annotate screen or wizard open: their buttons are off. */
   cropping: boolean;
 };
@@ -52,6 +56,13 @@ export function Toolbar(p: Props) {
       <IconButton icon={PenLine} label={t.annotate} showLabel onClick={p.onAnnotate} disabled={!hasPages || cropping} />
       <IconButton icon={WandSparkles} label={t.wizard} showLabel onClick={p.onWizard} disabled={cropping} />
       <span className="spacer" />
+      {p.onZoom && (
+        <>
+          <IconButton icon={ZoomOut} label={t.viewZoomOut} shortcut="CmdOrCtrl+-" onClick={() => p.onZoom?.(-1)} disabled={!hasPages || cropping || !canZoom(p.zoom, -1)} />
+          <IconButton icon={ZoomIn} label={t.viewZoomIn} shortcut="CmdOrCtrl+=" onClick={() => p.onZoom?.(1)} disabled={!hasPages || cropping || !canZoom(p.zoom, 1)} />
+          <span className="sep" />
+        </>
+      )}
       <IconButton icon={Undo2} label={t.undo} shortcut="CmdOrCtrl+Z" onClick={ws.undo} disabled={!ws.canUndo || busy} />
       <IconButton icon={Redo2} label={t.redo} shortcut="CmdOrCtrl+Shift+Z" onClick={ws.redo} disabled={!ws.canRedo || busy} />
       <span className="sep" />

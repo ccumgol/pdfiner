@@ -44,6 +44,8 @@ export const marksEn = {
   markFontSize: "Text size",
   markFill: "Fill",
   markDelete: "Delete",
+  markRestack: { front: "Bring to Front", forward: "Bring Forward", backward: "Send Backward", back: "Send to Back" },
+  markRestackLabel: "Order",
   markPen: "Pen type",
   markPens: { pen: "Pen", brush: "Brush", pencil: "Pencil", marker: "Highlighter" },
   markMosaic: "Effect",
@@ -53,6 +55,7 @@ export const marksEn = {
   markZoom: "Zoom",
   markNumber: "Number",
   markSerif: "Serif",
+  markFontSizes: "Common sizes",
   markKeepFont: "Keep the original font",
   markFontKept: (font: string) => `Saved in the original font (${font}).`,
   markFontMissing: (chars: string, serif: boolean) =>
@@ -150,6 +153,8 @@ export const marksKo: MarksMessages = {
   markFontSize: "글자 크기",
   markFill: "채우기",
   markDelete: "삭제",
+  markRestack: { front: "맨 앞으로", forward: "앞으로", backward: "뒤로", back: "맨 뒤로" },
+  markRestackLabel: "순서",
   markPen: "펜 종류",
   markPens: { pen: "펜", brush: "붓", pencil: "연필", marker: "형광펜" },
   markMosaic: "효과",
@@ -159,6 +164,7 @@ export const marksKo: MarksMessages = {
   markZoom: "배율",
   markNumber: "번호",
   markSerif: "명조체",
+  markFontSizes: "자주 쓰는 크기",
   markKeepFont: "원본 글꼴 유지",
   markFontKept: (font: string) => `원본 글꼴(${font})로 저장됩니다.`,
   markFontMissing: (chars: string, serif: boolean) =>

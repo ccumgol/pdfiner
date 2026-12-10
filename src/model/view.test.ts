@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_VIEW, fitScale, loadView, spreadOf, spreads, storeView } from "./view";
+import { canZoom, DEFAULT_VIEW, fitScale, loadView, spreadOf, spreads, stepZoom, storeView } from "./view";
 
 describe("spreads", () => {
   it("shows one page at a time", () => {
@@ -57,5 +57,23 @@ describe("loadView", () => {
     expect(loadView(storage)).toEqual(DEFAULT_VIEW);
     storage.setItem("pdfiner.view", JSON.stringify({ fit: "huge" }));
     expect(loadView(storage)).toEqual(DEFAULT_VIEW);
+  });
+});
+
+describe("zoom steps", () => {
+  it("moves to the next step in or out, and stops at the ends", () => {
+    expect(stepZoom(1, 1)).toBe(1.1);
+    expect(stepZoom(1, -1)).toBe(0.9);
+    expect(stepZoom(1.2, 1)).toBe(1.25);
+    expect(stepZoom(5, 1)).toBe(5);
+    expect(stepZoom(0.25, -1)).toBe(0.25);
+    expect(canZoom(5, 1)).toBe(false);
+    expect(canZoom(5, -1)).toBe(true);
+  });
+
+  it("reads views saved before zoom existed at the fitted size", () => {
+    const old = { sidebar: true, fit: "width", continuous: false, twoUp: false };
+    expect(loadView({ getItem: () => JSON.stringify(old) })).toEqual({ ...old, zoom: 1 });
+    expect(loadView({ getItem: () => JSON.stringify({ ...old, zoom: 99 }) }).zoom).toBe(1);
   });
 });

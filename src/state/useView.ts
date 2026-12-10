@@ -1,6 +1,6 @@
 // The view settings (remembered on this computer) and which page is in view.
 import { useCallback, useState } from "react";
-import { loadView, storeView, type ViewSettings } from "../model/view";
+import { loadView, stepZoom, storeView, type ViewSettings } from "../model/view";
 import type { Workspace } from "./useWorkspace";
 
 export function useView(ws: Workspace) {
@@ -13,6 +13,15 @@ export function useView(ws: Workspace) {
   const setView = useCallback((change: Partial<ViewSettings>) => {
     setViewState((prev) => {
       const next = { ...prev, ...change };
+      storeView(localStorage, next);
+      return next;
+    });
+  }, []);
+
+  /** One zoom step in (1) or out (-1). */
+  const zoom = useCallback((direction: 1 | -1) => {
+    setViewState((prev) => {
+      const next = { ...prev, zoom: stepZoom(prev.zoom, direction) };
       storeView(localStorage, next);
       return next;
     });
@@ -35,7 +44,7 @@ export function useView(ws: Workspace) {
     if (next !== index && ws.order[next]) goTo(ws.order[next]);
   };
 
-  return { view, setView, currentKey, index, jump, goTo, follow: setCurrent, page };
+  return { view, setView, zoom, currentKey, index, jump, goTo, follow: setCurrent, page };
 }
 
 export type ViewState = ReturnType<typeof useView>;

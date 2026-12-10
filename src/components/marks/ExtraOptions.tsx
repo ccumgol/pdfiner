@@ -5,31 +5,19 @@ import { useMessages } from "../../i18n/context";
 import { fontLabel, missingChars } from "../../model/font-reuse";
 import type { EditTextMark, MosaicEffect, PenKind } from "../../model/marks";
 import type { AnnotateState } from "../../state/useAnnotate";
+import { FontSizeField } from "./FontSizeField";
 
 const PENS: readonly PenKind[] = ["pen", "brush", "pencil", "marker"];
 const MOSAICS: readonly MosaicEffect[] = ["pixelate", "blur"];
 const STRENGTHS = [4, 6, 8, 12, 16, 24];
 const ZOOMS = [1.5, 2, 3, 4];
-const SIZE_STEP_PT = 0.5;
 
 /** Size and font of a selected rewritten line, and what it said before. */
 function EditTextOptions({ st, m }: { st: AnnotateState; m: EditTextMark }) {
   const t = useMessages();
   return (
     <>
-      <label className="annotate-field">
-        {t.markFontSize}
-        <input
-          type="number"
-          min={1}
-          step={SIZE_STEP_PT}
-          value={m.size}
-          onChange={(e) => {
-            const size = Number(e.target.value);
-            if (size > 0) st.setStyle({ fontSize: size });
-          }}
-        />
-      </label>
+      <FontSizeField value={m.size} onChange={(fontSize) => st.setStyle({ fontSize })} />
       {m.originalFont && (
         <label className="annotate-field">
           <input type="checkbox" checked={m.keepFont !== false} onChange={(e) => st.setStyle({ keepFont: e.target.checked })} />

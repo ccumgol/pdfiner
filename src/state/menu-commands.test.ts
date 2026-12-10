@@ -12,7 +12,7 @@ function fakeDoc(pages: number, selected: number, inTool = false): Doc {
   return {
     ws: { pages: Array.from({ length: pages }), selection: { keys }, canUndo: true, canRedo: false, undo: noop, redo: noop, selectAll: noop, clearSelection: noop, rotate: noop, duplicate: noop, remove: noop },
     io: { openDialog: noop, saveAsNew: noop, exportSelection: noop },
-    views: { view: DEFAULT_VIEW, setView: noop, page: noop },
+    views: { view: DEFAULT_VIEW, setView: noop, zoom: noop, page: noop },
     ocr: { start: noop, state: { kind: "idle" } },
     busy: false,
     inTool,

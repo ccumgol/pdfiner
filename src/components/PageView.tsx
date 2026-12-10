@@ -87,7 +87,7 @@ export function PageView({ ws, view, currentKey, onCurrent, jump }: Props) {
     <div ref={rootRef} className={`page-view ${view.continuous ? "continuous" : ""}`} onScroll={onScroll}>
       {shown.map((g) => {
         const pages = groups[g].map((i) => ws.pages[i]);
-        const scale = fitScale(pages.map(displaySize), room, view.fit, GAP_PX);
+        const scale = fitScale(pages.map(displaySize), room, view.fit, GAP_PX) * view.zoom;
         return (
           <div key={pages.map((p) => p.key).join("+")} className="spread" data-spread={g}>
             {pages.map((p) => (

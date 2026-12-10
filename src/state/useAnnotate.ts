@@ -1,6 +1,7 @@
 // State of the annotate screen: which page, which tool, the current style,
 // the selected mark and the text being typed. Every finished change goes
 // to the workspace as one undoable step.
+import { restackMark, type Restack } from "../model/mark-order";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { MarkTool } from "../i18n/marks-messages";
 import { colorGroup, DEFAULT_STYLE, DEFAULT_TOOL_COLORS, type MarkStyle, type ToolColors } from "../model/mark-draft";
@@ -169,6 +170,10 @@ export function useAnnotate(ws: Workspace, startKey: string, firstTool: MarkTool
     finishEditing,
     add: (m: Mark) => change(addMark(m)),
     replace: (m: Mark) => change(replaceMark(m)),
+    /** Moves the selected mark in the stacking order. */
+    restackSelected: (how: Restack) => {
+      if (selected) change(restackMark(selected.id, how));
+    },
     removeSelected: () => {
       if (!selected) return;
       change(removeMark(selected.id));

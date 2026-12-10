@@ -23,9 +23,12 @@ const isTyping = (e: KeyboardEvent) =>
 
 /**
  * Keys for the focused document. With the native menu, its accelerators
- * (undo, redo, select all) come through the menu, so only Delete and Escape
+ * (undo, redo, select all, zoom) come through the menu, so only Delete and Escape
  * are handled here; in a browser all of them are. Tools handle their own keys.
  */
+/** Cmd/Ctrl with these keys zooms the page view (with the native menu, its accelerators do). */
+const ZOOM_KEYS: Readonly<Record<string, 1 | -1>> = { "=": 1, "+": 1, "-": -1 };
+
 function useShortcuts(doc: Doc, menuKeys: boolean) {
   const { ws } = doc;
   const onPages = !doc.inTool;
@@ -41,13 +44,14 @@ function useShortcuts(doc: Doc, menuKeys: boolean) {
       else if (!onPages) return;
       else if ((key === "delete" || key === "backspace") && ws.selection.keys.size > 0) void ws.remove();
       else if (!menuKeys && mod && key === "a") ws.selectAll();
+      else if (!menuKeys && mod && ZOOM_KEYS[key] && doc.views.view.sidebar) doc.views.zoom(ZOOM_KEYS[key]);
       else if (key === "escape") ws.clearSelection();
       else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [ws, onPages, enabled, menuKeys]);
+  }, [ws, onPages, enabled, menuKeys, doc.views]);
 }
 
 /** Cmd/Ctrl+A in a text field selects its text, not the pages. */
@@ -124,6 +128,8 @@ export default function App() {
           labelsOn={labels.on}
           onToggleLabels={labels.toggle}
           onHelp={() => setHelp("manual")}
+          onZoom={doc.views.view.sidebar ? doc.views.zoom : undefined}
+          zoom={doc.views.view.zoom}
           cropping={doc.inTool}
         />
         <div ref={setTopBar} className="top-bar" />

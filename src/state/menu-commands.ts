@@ -2,7 +2,7 @@
 // The same list drives the native menu (platform/menu.ts) on macOS and
 // Windows; accelerators use Tauri's "CmdOrCtrl+…" form.
 import type { Messages } from "../i18n/messages";
-import type { ViewSettings } from "../model/view";
+import { canZoom, type ViewSettings } from "../model/view";
 import type { Doc } from "./useDocument";
 
 export type Command = {
@@ -72,7 +72,7 @@ function editMenu(t: Messages, doc: Doc): MenuSection {
 }
 
 function viewMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
-  const { view, setView, page } = doc.views;
+  const { view, setView, zoom, page } = doc.views;
   const on = !doc.inTool && doc.ws.pages.length > 0;
   const paged = on && view.sidebar;
   const set = (change: Partial<ViewSettings>) => () => setView(change);
@@ -81,8 +81,10 @@ function viewMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
     items: [
       check("sidebar", t.viewSidebar, view.sidebar, set({ sidebar: !view.sidebar }), on, "CmdOrCtrl+Alt+S"),
       "-",
-      check("fit-page", t.viewFitPage, view.fit === "page", set({ fit: "page" }), paged, "CmdOrCtrl+0"),
-      check("fit-width", t.viewFitWidth, view.fit === "width", set({ fit: "width" }), paged, "CmdOrCtrl+9"),
+      cmd("zoom-in", t.viewZoomIn, () => zoom(1), paged && canZoom(view.zoom, 1), "CmdOrCtrl+="),
+      cmd("zoom-out", t.viewZoomOut, () => zoom(-1), paged && canZoom(view.zoom, -1), "CmdOrCtrl+-"),
+      check("fit-page", t.viewFitPage, view.fit === "page" && view.zoom === 1, set({ fit: "page", zoom: 1 }), paged, "CmdOrCtrl+0"),
+      check("fit-width", t.viewFitWidth, view.fit === "width" && view.zoom === 1, set({ fit: "width", zoom: 1 }), paged, "CmdOrCtrl+9"),
       check("continuous", t.viewContinuous, view.continuous, set({ continuous: !view.continuous }), paged),
       check("two-up", t.viewTwoUp, view.twoUp, set({ twoUp: !view.twoUp }), paged),
       "-",

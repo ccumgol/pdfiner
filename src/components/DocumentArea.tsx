@@ -101,10 +101,10 @@ export function DocumentArea({ ws, views, dragOut, onSendPages, ...panel }: Prop
       </div>
       {onSendPages ? (
         <InTopBar>
-          <ViewBar view={view} onChange={setView} page={views.index + 1} total={ws.pages.length} onPage={views.page} inTopBar />
+          <ViewBar view={view} onChange={setView} onZoom={views.zoom} page={views.index + 1} total={ws.pages.length} onPage={views.page} inTopBar />
         </InTopBar>
       ) : (
-        <ViewBar view={view} onChange={setView} page={views.index + 1} total={ws.pages.length} onPage={views.page} />
+        <ViewBar view={view} onChange={setView} onZoom={views.zoom} page={views.index + 1} total={ws.pages.length} onPage={views.page} />
       )}
     </div>
   );
