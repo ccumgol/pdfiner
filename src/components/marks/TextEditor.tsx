@@ -7,7 +7,7 @@ import { missingChars } from "../../model/font-reuse";
 import { rgbToHex, type EditTextMark } from "../../model/marks";
 import type { Editing } from "../../state/useAnnotate";
 import { EditTextCover, editTextStyle } from "./EditTextView";
-import { CALLOUT_PAD, MARK_FONT, uprightBoxStyle } from "./MarkView";
+import { CALLOUT_PAD, MARK_FONT, textBoxStyle, uprightBoxStyle } from "./MarkView";
 
 const NOTE_BOX = { width: 180, height: 90 };
 const NOTE_FONT_PT = 11;
@@ -78,7 +78,7 @@ export function TextEditor({ editing, onDone }: Props) {
 
   const style: CSSProperties =
     mark.kind === "text"
-      ? { ...uprightBoxStyle(mark.rect, mark.turn), fontSize: mark.size, color: rgbToHex(mark.color) }
+      ? { ...uprightBoxStyle(mark.rect, mark.turn), ...textBoxStyle(mark, true), fontSize: mark.size, color: rgbToHex(mark.color) }
       : mark.kind === "callout"
         ? { ...uprightBoxStyle(mark.rect), padding: CALLOUT_PAD, boxSizing: "border-box", fontSize: mark.size, color: rgbToHex(mark.color) }
         : { left: mark.at.x, top: mark.at.y, ...NOTE_BOX, fontSize: NOTE_FONT_PT };

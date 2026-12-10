@@ -1,6 +1,7 @@
 // Pure helpers for drawing marks with the mouse: the mark a drag makes,
 // new text boxes and notes, hit tests and corner resizing. Points are in the
 // page's unrotated space.
+import { DEFAULT_TEXT_BOX, withTextBoxLook, type TextBoxLook } from "./text-box";
 import type { CropRect } from "./crop";
 import type { Rotation } from "./pages";
 import {
@@ -38,6 +39,8 @@ export type MarkStyle = {
   readonly serif: boolean;
   /** Rewritten text stays in the page's own font when it can (M7-3). */
   readonly keepFont: boolean;
+  /** Background, margin and text placement of text boxes. */
+  readonly textBox: TextBoxLook;
 };
 export type DrawTool =
   | "whiteout" | "rect" | "roundrect" | "ellipse" | "line" | "arrow" | "bigarrow" | "elbow" | "highlight" | "ink" | "erase"
@@ -50,6 +53,7 @@ export const DRAW_TOOLS: readonly string[] = [
 export const DEFAULT_STYLE: MarkStyle = {
   color: [0.85, 0.1, 0.1], width: 2, fontSize: 14, fill: false, eraserWidth: 12,
   pen: "pen", mosaic: "pixelate", strength: 8, round: false, zoom: 2, serif: false, keepFont: true,
+  textBox: DEFAULT_TEXT_BOX,
 };
 /** Corner radius of rounded rectangles, in points. */
 export const ROUND_RADIUS_PT = 8;
@@ -132,7 +136,8 @@ export function newTextMark(id: string, at: Point, style: MarkStyle, page: CropR
   const height = Math.min(box.height, page.height);
   const x = Math.min(Math.max(box.x, page.x), page.x + page.width - width);
   const y = Math.min(Math.max(box.y, page.y), page.y + page.height - height);
-  const mark: TextMark = { id, kind: "text", rect: { x, y, width, height }, text: "", size: style.fontSize, color: style.color };
+  const plain: TextMark = { id, kind: "text", rect: { x, y, width, height }, text: "", size: style.fontSize, color: style.color };
+  const mark = withTextBoxLook(plain, style.textBox);
   return turn ? { ...mark, turn } : mark;
 }
 

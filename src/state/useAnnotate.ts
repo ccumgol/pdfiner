@@ -1,6 +1,7 @@
 // State of the annotate screen: which page, which tool, the current style,
 // the selected mark and the text being typed. Every finished change goes
 // to the workspace as one undoable step.
+import { withTextBoxLook } from "../model/text-box";
 import { restackMark, type Restack } from "../model/mark-order";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { MarkTool } from "../i18n/marks-messages";
@@ -25,8 +26,10 @@ function grown<M extends Editing["mark"]>(mark: M, shownHeight?: number): M {
 /** Applies the style to a mark that has the matching property. */
 function restyle(m: Mark, style: Partial<MarkStyle>): Mark {
   switch (m.kind) {
-    case "text":
-      return { ...m, color: style.color ?? m.color, size: style.fontSize ?? m.size };
+    case "text": {
+      const base = { ...m, color: style.color ?? m.color, size: style.fontSize ?? m.size };
+      return style.textBox ? withTextBoxLook(base, style.textBox) : base;
+    }
     case "callout":
       return { ...m, color: style.color ?? m.color, size: style.fontSize ?? m.size };
     case "edittext":

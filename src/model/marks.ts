@@ -3,6 +3,7 @@
 // page in the page's unrotated space (points, top-left origin, the same
 // space as crops), so rotation, crop and undo need nothing special. On save
 // each mark becomes a standard PDF annotation (see engine/marks-ops.ts).
+import type { TextAlign, TextVAlign } from "./text-box";
 import type { OriginalFont } from "./font-reuse";
 import type { CropRect, Size } from "./crop";
 import type { PageRef, Rotation } from "./pages";
@@ -22,6 +23,14 @@ export type TextMark = Common & {
   readonly color: Rgb;
   /** Page rotation it was written for: it reads upright when the page is turned so. */
   readonly turn?: Rotation;
+  /** Background colour (none: clear). See text-box.ts. */
+  readonly fill?: Rgb;
+  /** Inner margin in points (none: 0). */
+  readonly padding?: number;
+  /** Horizontal place of the text (none: left). */
+  readonly align?: TextAlign;
+  /** Vertical place of the text (none: top). */
+  readonly valign?: TextVAlign;
 };
 /** A picture (or an image signature); its bytes live in the asset store. */
 export type ImageMark = Common & {

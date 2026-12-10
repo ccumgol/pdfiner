@@ -142,3 +142,44 @@ describe("marks on turned pages", () => {
     }
   });
 });
+
+describe("text box look", () => {
+  const box = { x: 100, y: 100, width: 200, height: 120 };
+  const text = (extra: Partial<Extract<Mark, { kind: "text" }>>): Mark => ({ id: "t", kind: "text", rect: box, text: "Hello", size: 12, color: [0, 0, 0], ...extra });
+  const annots = (marks: Mark[]) => openPdf(composeWith(marks)).loadPage(0).getAnnotations();
+
+  it("keeps a plain box as one clear FreeText filling the box", () => {
+    const [a, ...rest] = annots([text({})]);
+    expect(rest).toHaveLength(0);
+    expect(a.getType()).toBe("FreeText");
+    expect(a.getQuadding()).toBe(0);
+    expect(a.getColor()).toEqual([]);
+  });
+
+  it("gives a box without margin its background as the FreeText's own colour", () => {
+    const [a, ...rest] = annots([text({ fill: [1, 1, 0], align: "right" })]);
+    expect(rest).toHaveLength(0);
+    expect(a.getColor()).toEqual([1, 1, 0]);
+    expect(a.getQuadding()).toBe(2);
+  });
+
+  it("puts the background under a box with a margin and keeps the text inside the margin", () => {
+    const [bg, a] = annots([text({ fill: [0, 0, 1], padding: 10, align: "center" })]);
+    expect(bg.getType()).toBe("Square");
+    expect(bg.getInteriorColor()).toEqual([0, 0, 1]);
+    expect(a.getType()).toBe("FreeText");
+    expect(a.getQuadding()).toBe(1);
+    const [x0, , x1] = a.getRect();
+    expect(x0).toBeCloseTo(110, 0);
+    expect(x1).toBeCloseTo(290, 0);
+  });
+
+  it("moves the text down for middle and bottom", () => {
+    const top = (valign: "middle" | "bottom") => annots([text({ valign })])[0].getRect()[1];
+    const middle = top("middle");
+    const bottom = top("bottom");
+    expect(middle).toBeGreaterThan(box.y + 30);
+    expect(bottom).toBeGreaterThan(middle + 30);
+    expect(bottom).toBeLessThan(box.y + box.height);
+  });
+});

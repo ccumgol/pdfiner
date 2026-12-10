@@ -217,6 +217,8 @@ button.link { border: 0; background: none; padding: 0; color: #007aff; text-deco
 .mark-layer { pointer-events: none; }
 .mark-svg { position: absolute; left: 0; top: 0; overflow: visible; }
 .mark-text { white-space: pre-wrap; overflow-wrap: anywhere; overflow: hidden; }
+.mark-text-box { display: flex; flex-direction: column; }
+.mark-text-box > span { display: block; }
 
 /* Annotate screen */
 .annotate-screen { flex: 1; display: flex; flex-direction: column; min-height: 0; }
@@ -422,3 +424,4 @@ textarea.form-field { resize: none; line-height: 1.2; }
 .font-size-presets { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 4px; color: #3a3a3c; }
 .font-size-presets:hover { background: rgb(0 0 0 / 0.06); }
 .font-size-presets select { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.padding-field input { width: 48px; }

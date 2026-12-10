@@ -9,6 +9,7 @@ import { bigArrowOutline, calloutLine, elbowPoints } from "../model/shapes";
 import { writeBadge, writeMagnifier, writePenStrokes, writeRoundRect, writeSpotlight, type DrawCtx } from "./drawn-annots";
 import { SIGN_HERE_FILL, SIGN_HERE_INK, SIGN_HERE_TEXT, signHereShape } from "../model/sign-here";
 import { PdfOpsError } from "./errors";
+import { innerBox, textBoxLook, vOffset, type TextAlign } from "../model/text-box";
 
 /** Image bytes by asset id. */
 export type AssetBytes = Readonly<Record<string, Uint8Array>>;
@@ -68,14 +69,60 @@ function turnImage(image: mupdf.Image, deg: number): mupdf.Image {
   }
 }
 
+const QUADDING: Readonly<Record<TextAlign, number>> = { left: 0, center: 1, right: 2 };
+
+/** Lowest point (page space, y down) of the text mupdf drew for `a`; null when it drew none. */
+function textBottom(a: mupdf.PDFAnnotation): number | null {
+  a.update();
+  const list = a.toDisplayList();
+  try {
+    const text = list.toStructuredText("");
+    try {
+      const blocks = (JSON.parse(text.asJSON()) as { blocks?: { bbox: { y: number; h: number } }[] }).blocks ?? [];
+      return blocks.length === 0 ? null : Math.max(...blocks.map((b) => b.bbox.y + b.bbox.h));
+    } finally {
+      text.destroy();
+    }
+  } finally {
+    list.destroy();
+  }
+}
+
+/** A borderless filled box under a text box whose text sits inside a margin or lower down. */
+function writeTextBackground(page: mupdf.PDFPage, r: CropRect, fill: Rgb): void {
+  const bg = page.createAnnotation("Square");
+  bg.setRect(toRect(r));
+  bg.setColor(color(fill));
+  bg.setInteriorColor(color(fill));
+  bg.setBorderWidth(0);
+  bg.update();
+}
+
+/**
+ * A FreeText annotation. Its text fills /Rect from the top, so a margin
+ * shrinks /Rect and a lower place moves its top down; the background then
+ * goes on a box of its own underneath. Text turned on the page keeps the top.
+ */
 const writeText: Writer<"text"> = (page, m, ctx) => {
+  const look = textBoxLook(m);
+  const shifted = look.padding > 0 || look.valign !== "top";
+  if (look.fill && shifted) writeTextBackground(page, m.rect, look.fill);
+  const inner = innerBox(m.rect, look.padding);
+  const turn = uprightTurn(ctx, m.turn);
   const a = page.createAnnotation("FreeText");
-  a.setRect(toRect(m.rect));
+  a.setRect(toRect(inner));
   // Set even when 0: without /Rotate mupdf guesses from the page instead.
-  a.getObject().put("Rotate", uprightTurn(ctx, m.turn));
+  a.getObject().put("Rotate", turn);
   a.setContents(m.text);
   a.setDefaultAppearance(FONT, m.size, color(m.color));
   a.setBorderWidth(0);
+  a.setQuadding(QUADDING[look.align]);
+  // On a FreeText /C is the background of /Rect.
+  if (look.fill && !shifted) a.setColor(color(look.fill));
+  if (look.valign === "top" || turn !== 0) return a;
+  const bottom = textBottom(a);
+  const dy = bottom === null ? 0 : vOffset(look.valign, inner.height, bottom - inner.y);
+  if (dy > 0) a.setRect(toRect({ ...inner, y: inner.y + dy, height: inner.height - dy }));
   return a;
 };
 

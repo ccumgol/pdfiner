@@ -3,7 +3,8 @@
 // apply for free. Shapes are SVG; text boxes are HTML so they wrap.
 import type { CSSProperties } from "react";
 import type { CropRect } from "../../model/crop";
-import { isSideways, NOTE_SIZE, rgbToHex, type LineMark, type Mark, type NoteMark, type SignHereMark } from "../../model/marks";
+import { isSideways, NOTE_SIZE, rgbToHex, type LineMark, type Mark, type NoteMark, type SignHereMark, type TextMark } from "../../model/marks";
+import { textBoxLook, type TextVAlign } from "../../model/text-box";
 import { SIGN_HERE_FILL, SIGN_HERE_INK, SIGN_HERE_TEXT, signHereShape } from "../../model/sign-here";
 import type { Rotation } from "../../model/pages";
 import { useAssets } from "./assets-context";
@@ -164,6 +165,21 @@ function ShapeOf({ m, url }: { m: Mark; url?: string }) {
  */
 export const CALLOUT_PAD = 2;
 
+const JUSTIFY: Readonly<Record<TextVAlign, CSSProperties["justifyContent"]>> = { top: "flex-start", middle: "center", bottom: "flex-end" };
+
+/** Background, margin and text placement of a text box, as CSS (also used by its editor). */
+export function textBoxStyle(m: TextMark, editing = false): CSSProperties {
+  const look = textBoxLook(m);
+  return {
+    boxSizing: "border-box",
+    padding: look.padding,
+    textAlign: look.align,
+    ...(look.fill ? { background: rgbToHex(look.fill) } : {}),
+    // A textarea cannot sit its text lower, so the editor keeps it at the top.
+    ...(editing ? {} : { justifyContent: JUSTIFY[look.valign] }),
+  };
+}
+
 /** One mark. `hidden` keeps its place but draws nothing (while it is edited). */
 export function MarkShape({ mark, size, hidden }: { mark: Mark; size: Size; hidden?: boolean }) {
   const assets = useAssets();
@@ -172,12 +188,17 @@ export function MarkShape({ mark, size, hidden }: { mark: Mark; size: Size; hidd
   if (mark.kind === "text") {
     const style: CSSProperties = {
       ...uprightBoxStyle(mark.rect, mark.turn),
+      ...textBoxStyle(mark),
       fontSize: mark.size,
       lineHeight: TEXT_LINE_HEIGHT,
       color: rgbToHex(mark.color),
       fontFamily: MARK_FONT,
     };
-    return <div className="mark-text" style={style}>{mark.text}</div>;
+    return (
+      <div className="mark-text mark-text-box" style={style}>
+        <span>{mark.text}</span>
+      </div>
+    );
   }
   const url = mark.kind === "image" ? assets.get(mark.asset)?.url : undefined;
   const svg = (
