@@ -1,12 +1,15 @@
 // Rewriting the page's own text (M7). Finding lines uses mupdf's structured
 // text. Saving removes the old line (only its text on a born-digital page;
 // on a scan, the picture under it too, then paper colour on top) and writes
-// the new text on the old baseline in an embedded substitute font, which is
-// cut down to the glyphs used when the file is saved.
+// the new text on the old baseline: in the line's own font when that font
+// already draws every character (M7-3), otherwise in an embedded substitute
+// font, which is cut down to the glyphs used when the file is saved.
 import * as mupdf from "mupdf";
 import type { EditTextMark, Mark } from "../model/marks";
 import { fontAsset, fontOf, type FontFamily, type PageLines, type TextLine } from "../model/text-edit";
+import { charsOf, keepsFont, keptTextArray } from "../model/font-reuse";
 import { PdfOpsError } from "./errors";
+import { pageFonts, type PageFont } from "./font-reuse-ops";
 import { appendContent, apply, fmt, pageToPdf, putFontResource } from "./page-content";
 
 type Bbox = { x: number; y: number; w: number; h: number };
@@ -29,6 +32,8 @@ const SERIF_NAME = /myeong|batang|serif|times|mincho|song|georgia|garamond|roman
 const SANS_NAME = /gothic|sans|dotum|gulim|arial|helvet|malgun|nanumsquare|verdana|calibri/i;
 const FONT_NAMES: Record<FontFamily, string> = { sans: "NanumGothic", serif: "NanumMyeongjo" };
 const RESOURCE: Record<FontFamily, string> = { sans: "PfEditSans", serif: "PfEditSerif" };
+/** Resource names of the page's own fonts put back for kept lines (PfKeep0, PfKeep1, …). */
+const KEPT_RESOURCE = "PfKeep";
 
 const round = (v: number) => Math.round(v * 10) / 10;
 
@@ -46,7 +51,15 @@ function toLine(l: StextLine): TextLine {
     baseline: round(l.y),
     size: round(l.font.size),
     serif: isSerif(l.font),
+    font: l.font.name,
   };
+}
+
+/** Characters each reusable font of the lines can draw (scans get none: their text is not drawn). */
+function reusableFonts(doc: mupdf.PDFDocument, i: number, lines: readonly TextLine[]): Record<string, string> {
+  const fonts = pageFonts(doc, i);
+  const used = new Set(lines.map((l) => l.font));
+  return Object.fromEntries([...fonts].filter(([name]) => used.has(name)).map(([name, f]) => [name, charsOf(f.codes)]));
 }
 
 /** The lines of text on page `i`, and whether the page is a scan. */
@@ -64,7 +77,8 @@ export function pageLines(doc: mupdf.PDFDocument, i: number): PageLines {
       .filter((l) => l.wmode === 0 && l.bbox.h <= l.font.size * MAX_HEIGHT_EM)
       .map(toLine);
     const pictured = blocks.filter((b) => b.type === "image").reduce((sum, b) => sum + b.bbox.w * b.bbox.h, 0);
-    return { lines, scan: pictured >= SCAN_COVER_SHARE * (x1 - x0) * (y1 - y0) };
+    const scan = pictured >= SCAN_COVER_SHARE * (x1 - x0) * (y1 - y0);
+    return { lines, scan, fonts: scan ? {} : reusableFonts(doc, i, lines) };
   } finally {
     stext.destroy();
   }
@@ -116,14 +130,14 @@ function glyphHex(font: mupdf.Font, text: string): string {
   return gids.map((g) => g.toString(16).padStart(4, "0")).join("");
 }
 
-/** Text operators writing `m.text` on its baseline, upright in page space. */
-function textOp(m: EditTextMark, font: mupdf.Font, toPdf: mupdf.Matrix): string {
+/** Text operators showing `shown` (a string or array operand and its operator) for `m`, upright on its baseline. */
+function textOp(m: EditTextMark, resource: string, shown: string, toPdf: mupdf.Matrix): string {
   const [ox, oy] = apply(toPdf, m.rect.x, m.baseline);
   const [rx, ry] = apply(toPdf, m.rect.x + 1, m.baseline);
   const [ux, uy] = apply(toPdf, m.rect.x, m.baseline - 1);
   const tm = [rx - ox, ry - oy, ux - ox, uy - oy, ox, oy].map(fmt).join(" ");
   const color = m.color.map(fmt).join(" ");
-  return `BT /${RESOURCE[fontOf(m)]} ${fmt(m.size)} Tf ${color} rg ${tm} Tm <${glyphHex(font, m.text)}> Tj ET`;
+  return `BT /${resource} ${fmt(m.size)} Tf ${color} rg ${tm} Tm ${shown} ET`;
 }
 
 /** A rect `r` (page space) as a PDF path in the page's own space. */
@@ -167,6 +181,46 @@ function removeOld(page: mupdf.PDFPage, edits: readonly EditTextMark[]): void {
 
 export const isEditText = (m: Mark): m is EditTextMark => m.kind === "edittext";
 
+/** How one edit is written: its font resource and the shown text with its operator. */
+type Written = { readonly resource: string; readonly shown: string };
+
+/**
+ * Edits written in the page's own font (M7-3), with that font put back under
+ * a name of ours: removing the old line can drop it from the resources.
+ */
+function keptWriting(
+  doc: mupdf.PDFDocument,
+  i: number,
+  edits: readonly EditTextMark[],
+  fonts: ReadonlyMap<string, PageFont>,
+): Map<EditTextMark, Written> {
+  const names = [...new Set(edits.filter(keepsFont).map((m) => m.originalFont!.name))];
+  const out = new Map<EditTextMark, Written>();
+  names.forEach((name, k) => {
+    const font = fonts.get(name);
+    if (!font) return;
+    const resource = `${KEPT_RESOURCE}${k}`;
+    edits.filter((m) => keepsFont(m) && m.originalFont!.name === name).forEach((m) => {
+      const array = keptTextArray(m.text, font.codes);
+      if (array !== null) out.set(m, { resource, shown: `${array} TJ` });
+    });
+    if ([...out.values()].some((w) => w.resource === resource)) putFontResource(doc, i, resource, font.ref);
+  });
+  return out;
+}
+
+/** Edits written in the substitute fonts, embedding each family once. */
+function substituteWriting(
+  doc: mupdf.PDFDocument,
+  i: number,
+  edits: readonly EditTextMark[],
+  assets: Readonly<Record<string, Uint8Array>>,
+): Map<EditTextMark, Written> {
+  const fonts = new Map(edits.map((m) => [fontOf(m), fontFor(doc, fontOf(m), assets)]));
+  fonts.forEach(({ ref }, family) => putFontResource(doc, i, RESOURCE[family], ref));
+  return new Map(edits.map((m) => [m, { resource: RESOURCE[fontOf(m)], shown: `<${glyphHex(fonts.get(fontOf(m))!.font, m.text)}> Tj` }]));
+}
+
 /**
  * Writes page `i`'s rewritten lines into its content. Returns "none" when
  * there are none, "cover" when picture pixels were changed (the scan should
@@ -180,15 +234,19 @@ export function bakeTextEdits(
 ): "none" | "text" | "cover" {
   const edits = marks.filter(isEditText);
   if (edits.length === 0) return "none";
-  const fonts = new Map(edits.map((m) => [fontOf(m), fontFor(doc, fontOf(m), assets)]));
-  const page = doc.loadPage(i);
-  removeOld(page, edits);
+  const shown = edits.filter((m) => m.text.trim() !== "");
+  const keptFonts = pageFonts(doc, i);
+  removeOld(doc.loadPage(i), edits);
+  const kept = keptWriting(doc, i, shown, keptFonts);
+  const written = new Map([...substituteWriting(doc, i, shown.filter((m) => !kept.has(m)), assets), ...kept]);
   const toPdf = pageToPdf(doc, i);
-  fonts.forEach(({ ref }, family) => putFontResource(doc, i, RESOURCE[family], ref));
-  const ops = edits.flatMap((m) => [
-    ...(m.cover ? [`q ${m.paper.map(fmt).join(" ")} rg ${rectPath(m.rect, toPdf)} f Q`] : []),
-    ...(m.text.trim() === "" ? [] : [textOp(m, fonts.get(fontOf(m))!.font, toPdf)]),
-  ]);
+  const ops = edits.flatMap((m) => {
+    const w = written.get(m);
+    return [
+      ...(m.cover ? [`q ${m.paper.map(fmt).join(" ")} rg ${rectPath(m.rect, toPdf)} f Q`] : []),
+      ...(w ? [textOp(m, w.resource, w.shown, toPdf)] : []),
+    ];
+  });
   appendContent(doc, i, ops.join("\n"));
   return edits.some((m) => m.cover) ? "cover" : "text";
 }

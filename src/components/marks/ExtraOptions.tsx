@@ -2,6 +2,7 @@
 // effect and strength, round spotlight, magnifier zoom. Shown for the
 // current tool or the selected mark.
 import { useMessages } from "../../i18n/context";
+import { fontLabel, missingChars } from "../../model/font-reuse";
 import type { EditTextMark, MosaicEffect, PenKind } from "../../model/marks";
 import type { AnnotateState } from "../../state/useAnnotate";
 
@@ -29,13 +30,29 @@ function EditTextOptions({ st, m }: { st: AnnotateState; m: EditTextMark }) {
           }}
         />
       </label>
+      {m.originalFont && (
+        <label className="annotate-field">
+          <input type="checkbox" checked={m.keepFont !== false} onChange={(e) => st.setStyle({ keepFont: e.target.checked })} />
+          {t.markKeepFont}
+        </label>
+      )}
       <label className="annotate-field">
         <input type="checkbox" checked={m.serif} onChange={(e) => st.setStyle({ serif: e.target.checked })} />
         {t.markSerif}
       </label>
+      <FontNote m={m} />
       <span className="muted edit-original" title={m.original}>{t.markEditOriginal(m.original)}</span>
     </>
   );
+}
+
+/** Which font the line is saved in, and why when it is not the original. */
+function FontNote({ m }: { m: EditTextMark }) {
+  const t = useMessages();
+  if (!m.originalFont || m.keepFont === false) return null;
+  const missing = missingChars(m.text, m.originalFont);
+  const note = missing.length === 0 ? t.markFontKept(fontLabel(m.originalFont.name)) : t.markFontMissing(missing.join(" "), m.serif);
+  return <span className="muted edit-font-note" role="status">{note}</span>;
 }
 
 export function ExtraOptions({ st }: { st: AnnotateState }) {

@@ -2,7 +2,9 @@
 // box (or Escape, or Cmd/Ctrl+Enter) finishes; Enter makes a new line.
 // A rewritten line (M7) is one line, so Enter finishes it.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { rgbToHex } from "../../model/marks";
+import { useMessages } from "../../i18n/context";
+import { missingChars } from "../../model/font-reuse";
+import { rgbToHex, type EditTextMark } from "../../model/marks";
 import type { Editing } from "../../state/useAnnotate";
 import { EditTextCover, editTextStyle } from "./EditTextView";
 import { CALLOUT_PAD, MARK_FONT, uprightBoxStyle } from "./MarkView";
@@ -14,6 +16,18 @@ const EM_PER_CHAR = 0.6;
 const EDIT_LINE_HEIGHT = 1.2;
 /** keyCode browsers report for keys taken by an input method. */
 const IME_KEY_CODE = 229;
+/** The font tip sits this many font sizes below the line's baseline. */
+const TIP_GAP_EM = 0.5;
+
+/** Under a rewritten line: the characters its own font lacks, so the line will be saved in the substitute. */
+function FontTip({ m }: { m: EditTextMark }) {
+  const t = useMessages();
+  if (!m.originalFont || m.keepFont === false) return null;
+  const missing = missingChars(m.text, m.originalFont);
+  if (missing.length === 0) return null;
+  const style: CSSProperties = { position: "absolute", left: m.rect.x, top: m.baseline + m.size * TIP_GAP_EM };
+  return <div className="edit-font-tip" role="status" style={style}>{t.markFontMissing(missing.join(" "), m.serif)}</div>;
+}
 
 /** `shownHeight` is how tall the typed text is, in page points, as shown. */
 type Props = { editing: Editing; onDone: (text: string, shownHeight?: number) => void };
@@ -35,13 +49,15 @@ export function TextEditor({ editing, onDone }: Props) {
   }, []);
 
   if (mark.kind === "edittext") {
+    const live = { ...mark, text };
     return (
       <>
         <EditTextCover m={mark} />
+        <FontTip m={live} />
         <input
           ref={(el) => el?.focus()}
           className="mark-editor mark-editor-edittext"
-          style={{ ...editTextStyle(mark), width: Math.max(mark.rect.width, text.length * mark.size * EM_PER_CHAR), height: mark.size * EDIT_LINE_HEIGHT }}
+          style={{ ...editTextStyle(live), width: Math.max(mark.rect.width, text.length * mark.size * EM_PER_CHAR), height: mark.size * EDIT_LINE_HEIGHT }}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onBlur={finish}

@@ -3,6 +3,7 @@
 // page in the page's unrotated space (points, top-left origin, the same
 // space as crops), so rotation, crop and undo need nothing special. On save
 // each mark becomes a standard PDF annotation (see engine/marks-ops.ts).
+import type { OriginalFont } from "./font-reuse";
 import type { CropRect, Size } from "./crop";
 import type { PageRef, Rotation } from "./pages";
 
@@ -117,7 +118,8 @@ export type SignHereMark = Common & {
 /**
  * A line of the page's own text, rewritten (M7). On save the old line is
  * removed (on a scan, the area is painted `paper` first) and `text` is
- * written in its place with an embedded substitute font.
+ * written in its place: in the page's own font when it has every character,
+ * otherwise in an embedded substitute font.
  */
 export type EditTextMark = Common & {
   readonly kind: "edittext";
@@ -135,6 +137,10 @@ export type EditTextMark = Common & {
   readonly paper: Rgb;
   /** True on a scan page: the area is painted over, not only its text removed. */
   readonly cover: boolean;
+  /** The page font the line was drawn in, when it can be reused (M7-3). */
+  readonly originalFont?: OriginalFont;
+  /** False when the person chose the substitute font over the page's own. */
+  readonly keepFont?: boolean;
 };
 
 export type Mark =

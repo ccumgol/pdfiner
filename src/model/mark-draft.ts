@@ -36,6 +36,8 @@ export type MarkStyle = {
   readonly zoom: number;
   /** Rewritten text uses the serif (Myeongjo) font. */
   readonly serif: boolean;
+  /** Rewritten text stays in the page's own font when it can (M7-3). */
+  readonly keepFont: boolean;
 };
 export type DrawTool =
   | "whiteout" | "rect" | "roundrect" | "ellipse" | "line" | "arrow" | "bigarrow" | "elbow" | "highlight" | "ink" | "erase"
@@ -47,7 +49,7 @@ export const DRAW_TOOLS: readonly string[] = [
 
 export const DEFAULT_STYLE: MarkStyle = {
   color: [0.85, 0.1, 0.1], width: 2, fontSize: 14, fill: false, eraserWidth: 12,
-  pen: "pen", mosaic: "pixelate", strength: 8, round: false, zoom: 2, serif: false,
+  pen: "pen", mosaic: "pixelate", strength: 8, round: false, zoom: 2, serif: false, keepFont: true,
 };
 /** Corner radius of rounded rectangles, in points. */
 export const ROUND_RADIUS_PT = 8;

@@ -53,6 +53,10 @@ export const marksEn = {
   markZoom: "Zoom",
   markNumber: "Number",
   markSerif: "Serif",
+  markKeepFont: "Keep the original font",
+  markFontKept: (font: string) => `Saved in the original font (${font}).`,
+  markFontMissing: (chars: string, serif: boolean) =>
+    `The original font lacks ${chars}, so the line is saved in ${serif ? "Nanum Myeongjo" : "Nanum Gothic"}.`,
   markEditOriginal: (text: string) => `Was: ${text}`,
   markEditNoLines: "No text to edit was found on this page. For a scan, run text recognition first.",
   markHint: {
@@ -81,7 +85,7 @@ export const marksEn = {
     mosaic: "Drag over what should be hidden. On save the area is baked into the page and the text under it is removed.",
     spotlight: "Drag around what matters: the rest of the page is dimmed.",
     magnifier: "Press on the centre and drag out: what is under the circle is shown larger.",
-    edittext: "Click a line of the page's text to rewrite it there. New text is saved in a Nanum font; on a scan the spot is covered in paper colour.",
+    edittext: "Click a line of the page's text to rewrite it there. New text keeps the line's own font when it has every character, otherwise a Nanum font; on a scan the spot is covered in paper colour.",
   } satisfies Record<MarkTool, string>,
   flattenOnSave: "Bake marks into the pages when saving",
   flattenHint: "Baked marks look the same everywhere but can no longer be moved or deleted.",
@@ -155,6 +159,10 @@ export const marksKo: MarksMessages = {
   markZoom: "배율",
   markNumber: "번호",
   markSerif: "명조체",
+  markKeepFont: "원본 글꼴 유지",
+  markFontKept: (font: string) => `원본 글꼴(${font})로 저장됩니다.`,
+  markFontMissing: (chars: string, serif: boolean) =>
+    `원본 글꼴에 없는 글자(${chars})가 있어 이 줄은 ${serif ? "나눔명조" : "나눔고딕"}로 저장됩니다.`,
   markEditOriginal: (text: string) => `원래 글자: ${text}`,
   markEditNoLines: "이 페이지에서 고칠 수 있는 글자를 찾지 못했습니다. 스캔이면 먼저 '텍스트 인식'을 하세요.",
   markHint: {
@@ -183,7 +191,7 @@ export const marksKo: MarksMessages = {
     mosaic: "가릴 곳을 끌어서 덮으세요. 저장하면 페이지에 구워지고 아래 글자는 지워집니다.",
     spotlight: "강조할 곳을 끌어서 두르면 나머지가 어두워집니다.",
     magnifier: "가운데를 누르고 바깥쪽으로 끄세요. 원 안이 크게 보입니다.",
-    edittext: "페이지에 있는 글자 줄을 누르면 그 자리에서 고칠 수 있습니다. 새 글자는 나눔 글꼴로 저장되고, 스캔에서는 그 자리를 종이 색으로 덮습니다.",
+    edittext: "페이지에 있는 글자 줄을 누르면 그 자리에서 고칠 수 있습니다. 새 글자가 원래 글꼴에 모두 있으면 원래 글꼴로, 아니면 나눔 글꼴로 저장되고, 스캔에서는 그 자리를 종이 색으로 덮습니다.",
   },
   flattenOnSave: "저장할 때 주석을 페이지에 굽기",
   flattenHint: "구운 주석은 어디서나 똑같이 보이지만 더 이상 옮기거나 지울 수 없습니다.",

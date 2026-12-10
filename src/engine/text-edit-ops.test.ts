@@ -16,8 +16,8 @@ const WHITE: [number, number, number] = [1, 1, 1];
 
 const edited = (bytes: Uint8Array, change: (m: EditTextMark) => EditTextMark, assets = FONTS) => {
   const doc = openPdf(bytes);
-  const { lines, scan } = pageLines(doc, 0);
-  const mark = change(newEditTextMark("e1", lines[0], scan, WHITE));
+  const found = pageLines(doc, 0);
+  const mark = change(newEditTextMark("e1", found.lines[0], found, WHITE));
   return composePdf([{ doc, srcIndex: 0, rotation: 0, marks: [mark] }], { assets });
 };
 
@@ -68,7 +68,68 @@ describe("saving rewritten lines", () => {
   });
 
   it("fails clearly without the font", () => {
-    expect(() => edited(makePdf(1), (m) => ({ ...m, text: "x" }), {})).toThrow(/font/);
+    expect(() => edited(makePdf(1), (m) => ({ ...m, text: "x", keepFont: false }), {})).toThrow(/font/);
+  });
+});
+
+/** A page with one line of `text` in `font`, embedded with a ToUnicode map and cut down to the used glyphs. */
+function embeddedFontPdf(font: mupdf.Font, text: string): Uint8Array {
+  const doc = new mupdf.PDFDocument();
+  const ref = doc.addFont(font);
+  const hex = [...text].map((ch) => font.encodeCharacter(ch.codePointAt(0) ?? 0).toString(16).padStart(4, "0")).join("");
+  doc.insertPage(-1, doc.addPage([0, 0, 612, 792], 0, { Font: { F1: ref } }, `BT /F1 20 Tf 72 700 Td <${hex}> Tj ET`));
+  doc.subsetFonts();
+  const buffer = doc.saveToBuffer("garbage");
+  try {
+    return buffer.asUint8Array().slice();
+  } finally {
+    buffer.destroy();
+    doc.destroy();
+  }
+}
+
+const decoded = (bytes: Uint8Array) => new TextDecoder("latin1").decode(bytes);
+
+describe("keeping the page's own font (M7-3)", () => {
+  it("offers the line's font with the characters it already draws", () => {
+    const found = pageLines(openPdf(embeddedFontPdf(new mupdf.Font("Times-Roman"), "Total 2024")), 0);
+    const font = found.lines[0].font!;
+    expect(font).toMatch(/Times-Roman$/);
+    expect([...found.fonts![font]].sort().join("")).toBe(" 024Talot");
+    expect(newEditTextMark("e", found.lines[0], found, WHITE).originalFont?.name).toBe(font);
+  });
+
+  it("writes the new text in the line's own font when it has every character", () => {
+    const out = edited(embeddedFontPdf(new mupdf.Font("Times-Roman"), "Total 2024"), (m) => ({ ...m, text: "Total 4202" }));
+    expect(pageTextLines(openPdf(out), 0).map((l) => l.text)).toEqual(["Total 4202"]);
+    expect(pageLines(openPdf(out), 0).lines[0].font).toMatch(/Times-Roman$/);
+    expect(decoded(out)).not.toContain("NanumGothic");
+  });
+
+  it("falls back to the substitute font when a character is missing", () => {
+    const out = edited(embeddedFontPdf(new mupdf.Font("Times-Roman"), "Total 2024"), (m) => ({ ...m, text: "Total 2025" }));
+    expect(pageTextLines(openPdf(out), 0).map((l) => l.text)).toEqual(["Total 2025"]);
+    // Times is a serif font, so the serif substitute stands in for it.
+    expect(pageLines(openPdf(out), 0).lines[0].font).toMatch(/NanumMyeongjo$/);
+  });
+
+  it("uses the substitute when the person turns the original off", () => {
+    const out = edited(embeddedFontPdf(new mupdf.Font("Times-Roman"), "Total 2024"), (m) => ({ ...m, text: "Total", keepFont: false }));
+    expect(pageLines(openPdf(out), 0).lines[0].font).toMatch(/NanumMyeongjo$/);
+  });
+
+  it("keeps a Korean font for Hangul it already holds", () => {
+    const nanum = new mupdf.Font("NanumMyeongjo", FONTS[fontAsset("serif")]);
+    const out = edited(embeddedFontPdf(nanum, "합계 금액"), (m) => ({ ...m, text: "금액 합계" }));
+    // The font maps its space glyph to U+00A0, as its own text already reads.
+    expect(pageTextLines(openPdf(out), 0).map((l) => l.text.replace(/\u00a0/g, " "))).toEqual(["금액 합계"]);
+    expect(pageLines(openPdf(out), 0).lines[0].font).toMatch(/NanumMyeongjo$/);
+  });
+
+  it("keeps a plain Latin font the reader supplies", () => {
+    const out = edited(makePdf(1), (m) => ({ ...m, text: "Page 2" }), {});
+    expect(pageTextLines(openPdf(out), 0).map((l) => l.text)).toEqual(["Page 2"]);
+    expect(pageLines(openPdf(out), 0).lines[0].font).toBe("Helvetica");
   });
 });
 
@@ -82,7 +143,7 @@ describe("rotated pages", () => {
     doc.insertPage(-1, doc.addPage([0, 0, 612, 792], rotate, { Font: { F1: helv } }, `BT /F1 20 Tf ${UPRIGHT[rotate]} Tm (Old line here) Tj ET`));
     const src = openPdf(doc.saveToBuffer("").asUint8Array().slice());
     const [old] = pageLines(src, 0).lines;
-    const mark = { ...newEditTextMark("e", old, false, WHITE), text: "새 줄 New" };
+    const mark = { ...newEditTextMark("e", old, { lines: [], scan: false }, WHITE), text: "새 줄 New" };
     const [now] = pageLines(openPdf(composePdf([{ doc: src, srcIndex: 0, rotation: 0, marks: [mark] }], { assets: FONTS })), 0).lines;
     expect(now.text).toBe("새 줄 New");
     expect(now.rect.x).toBeCloseTo(old.rect.x, -1);
@@ -102,7 +163,7 @@ describe("review fixes", () => {
     const bytes = helvPage("BT /F1 20 Tf 18 TL 72 700 Td (Qypgj Line one) Tj T* (Hqypgj Line two) Tj T* (Hlkbd Line three) Tj ET");
     const src = openPdf(bytes);
     const middle = pageLines(src, 0).lines[1];
-    const out = composePdf([{ doc: src, srcIndex: 0, rotation: 0, marks: [{ ...newEditTextMark("e", middle, false, WHITE), text: "two" }] }], { assets: FONTS });
+    const out = composePdf([{ doc: src, srcIndex: 0, rotation: 0, marks: [{ ...newEditTextMark("e", middle, { lines: [], scan: false }, WHITE), text: "two" }] }], { assets: FONTS });
     // The new text is drawn after the page's own content, so it reads last.
     expect(pageTextLines(openPdf(out), 0).map((l) => l.text).sort()).toEqual(["Hlkbd Line three", "Qypgj Line one", "two"]);
   });
@@ -116,7 +177,7 @@ describe("review fixes", () => {
     const line = { text: "Alice Smith", x: 100, y: 200, w: 240, h: 20 };
     const scan = openPdf(makeScanPdf("jpeg", 0));
     const recognized = { text: line.text, rect: { x: 100, y: 200, width: 240, height: 20 }, baseline: 216, size: 16, serif: false };
-    const mark = { ...newEditTextMark("e", recognized, true, WHITE), text: "" };
+    const mark = { ...newEditTextMark("e", recognized, { lines: [], scan: true }, WHITE), text: "" };
     const out = composePdf([{ doc: scan, srcIndex: 0, rotation: 0, ocr: [line], marks: [mark] }], { assets: FONTS });
     expect(pageTextLines(openPdf(out), 0)).toEqual([]);
   });

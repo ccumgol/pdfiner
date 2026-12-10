@@ -2,6 +2,7 @@
 // lines; this turns a line into an edit mark and says which substitute
 // fonts a save needs.
 import type { CropRect } from "./crop";
+import type { OriginalFont } from "./font-reuse";
 import type { EditTextMark, Rgb } from "./marks";
 import type { OcrLine } from "./ocr";
 import type { PageRef } from "./pages";
@@ -14,10 +15,19 @@ export type TextLine = {
   /** Font size as the page draws it. */
   readonly size: number;
   readonly serif: boolean;
+  /** Name of the page font the line is drawn in (its BaseFont). */
+  readonly font?: string;
 };
 
-/** The page's lines, and whether the page is a scan (its text sits on a picture). */
-export type PageLines = { readonly lines: readonly TextLine[]; readonly scan: boolean };
+/**
+ * The page's lines, whether the page is a scan (its text sits on a picture),
+ * and for each page font that can be reused, the characters it can draw.
+ */
+export type PageLines = {
+  readonly lines: readonly TextLine[];
+  readonly scan: boolean;
+  readonly fonts?: Readonly<Record<string, string>>;
+};
 
 /** Recognized lines sit on the picture: font size and baseline as the text layer writes them. */
 const OCR_SIZE_SHARE = 0.8;
@@ -34,7 +44,7 @@ const fromOcr = (l: OcrLine): TextLine => ({
 /** The file's own lines plus text recognized here and not saved yet (a page with recognized text is a scan). */
 export function withRecognized(found: PageLines, ocr: readonly OcrLine[] | undefined): PageLines {
   const recognized = (ocr ?? []).map(fromOcr);
-  return { lines: [...found.lines, ...recognized], scan: found.scan || recognized.length > 0 };
+  return { ...found, lines: [...found.lines, ...recognized], scan: found.scan || recognized.length > 0 };
 }
 
 export type FontFamily = "sans" | "serif";
@@ -45,7 +55,14 @@ const BLACK: Rgb = [0, 0, 0];
 /** The size is kept within the line's height, so the new text fits where the old was. */
 const MAX_SIZE_PER_HEIGHT = 1;
 
-export function newEditTextMark(id: string, line: TextLine, scan: boolean, paper: Rgb): EditTextMark {
+/** The line's page font, when it can be reused (never on a scan, where the text is not drawn). */
+function originalFontOf(line: TextLine, found: PageLines): OriginalFont | undefined {
+  const chars = line.font === undefined ? undefined : found.fonts?.[line.font];
+  return found.scan || chars === undefined ? undefined : { name: line.font!, chars };
+}
+
+export function newEditTextMark(id: string, line: TextLine, found: PageLines, paper: Rgb): EditTextMark {
+  const originalFont = originalFontOf(line, found);
   return {
     id,
     kind: "edittext",
@@ -57,7 +74,8 @@ export function newEditTextMark(id: string, line: TextLine, scan: boolean, paper
     color: BLACK,
     serif: line.serif,
     paper,
-    cover: scan,
+    cover: found.scan,
+    ...(originalFont ? { originalFont } : {}),
   };
 }
 
@@ -74,7 +92,11 @@ export function sameArea(a: CropRect, b: CropRect): boolean {
   return w * h > 0.5 * Math.min(a.width * a.height, b.width * b.height);
 }
 
-/** Substitute fonts the pages' edits use. */
+/**
+ * Substitute fonts the pages' edits may use. Edits meant to keep the page's
+ * own font count too: the save falls back to the substitute if that font
+ * turns out unusable.
+ */
 export function usedFonts(pages: readonly PageRef[]): Set<FontFamily> {
   const out = new Set<FontFamily>();
   pages.forEach((p) => p.marks?.forEach((m) => m.kind === "edittext" && out.add(fontOf(m))));

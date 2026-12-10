@@ -100,7 +100,7 @@ function editLineAt(st: AnnotateState, found: PageLines, p: Point, picture: Page
   if (!line) return;
   const existing = st.marks.find((m) => m.kind === "edittext" && sameArea(m.rect, line.rect));
   if (existing?.kind === "edittext") return st.startEditing(existing, false);
-  const mark = newEditTextMark(newMarkId(), line, found.scan, WHITE);
+  const mark = newEditTextMark(newMarkId(), line, found, WHITE);
   // The editor opens at once; the paper colour, read off the picture, follows (white if unreadable).
   st.startEditing(mark, true);
   if (!picture) return;

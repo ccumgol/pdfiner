@@ -29,7 +29,13 @@ function restyle(m: Mark, style: Partial<MarkStyle>): Mark {
     case "callout":
       return { ...m, color: style.color ?? m.color, size: style.fontSize ?? m.size };
     case "edittext":
-      return { ...m, color: style.color ?? m.color, size: style.fontSize ?? m.size, serif: style.serif ?? m.serif };
+      return {
+        ...m,
+        color: style.color ?? m.color,
+        size: style.fontSize ?? m.size,
+        serif: style.serif ?? m.serif,
+        keepFont: style.keepFont ?? m.keepFont,
+      };
     case "badge":
       return { ...m, color: style.color ?? m.color };
     case "mosaic":

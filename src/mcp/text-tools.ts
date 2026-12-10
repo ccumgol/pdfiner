@@ -1,9 +1,10 @@
 // The MCP tool that rewrites the page's own text (M7 "Edit text"): lines
 // holding `find` get `find` replaced and are saved the way the Edit text
-// tool saves them (old line removed, new text in the built-in font).
+// tool saves them (old line removed, new text in the line's own font when
+// it has every character, otherwise the built-in font).
 import { hexToRgb, newMarkId, type EditTextMark, type Mark, type Rgb } from "../model/marks";
 import type { PageRef } from "../model/pages";
-import { newEditTextMark, sameArea, type TextLine } from "../model/text-edit";
+import { newEditTextMark, sameArea, type PageLines, type TextLine } from "../model/text-edit";
 import { checkText, numberOf, pickPage, ToolError, type Args, type McpContext, type Tool } from "./tool-kit";
 
 const MAX_FIND = 200;
@@ -18,9 +19,9 @@ function paperOf(value: unknown): Rgb {
 }
 
 /** The line's edit: the one already there (its current text), or a new one. */
-function editFor(marks: readonly Mark[], line: TextLine, scan: boolean, paper: Rgb): EditTextMark {
+function editFor(marks: readonly Mark[], line: TextLine, found: PageLines, paper: Rgb): EditTextMark {
   const existing = marks.find((m): m is EditTextMark => m.kind === "edittext" && sameArea(m.rect, line.rect));
-  return existing ?? newEditTextMark(newMarkId(), line, scan, paper);
+  return existing ?? newEditTextMark(newMarkId(), line, found, paper);
 }
 
 /** Replaces each found line's edit, or adds it. */
@@ -40,7 +41,7 @@ async function replaceText(ctx: McpContext, args: Args) {
   const found = await ctx.textLines(page);
   const marks = page.marks ?? [];
   const edits = found.lines
-    .map((line) => ({ line, edit: editFor(marks, line, found.scan, paper) }))
+    .map((line) => ({ line, edit: editFor(marks, line, found, paper) }))
     .filter(({ edit }) => edit.text.includes(find))
     .map(({ edit }) => ({ ...edit, text: edit.text.split(find).join(replace) }));
   if (edits.length === 0) throw new ToolError(`page ${numberOf(ctx, page)} has no line of its own text with "${find}" (find_text shows the lines; text inside pictures needs run_ocr first)`);
