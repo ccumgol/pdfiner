@@ -58,6 +58,11 @@ describe("the menu bar", () => {
     expect(find(fakeDoc(0, 0), "save-new")?.enabled).toBe(false);
   });
 
+  it("offers Export as Pictures once a document is open", () => {
+    expect(find(fakeDoc(0, 0), "pictures")?.enabled).toBe(false);
+    expect(find(fakeDoc(2, 0), "pictures")).toMatchObject({ enabled: true, label: en.exportPictures });
+  });
+
   it("keeps the scan clean-up wizard in the File menu", () => {
     const [file, , , , tools] = buildMenus(en, fakeDoc(2, 0), app);
     const ids = (m: typeof file) => m.items.map((i) => (i === "-" ? "-" : i.id));

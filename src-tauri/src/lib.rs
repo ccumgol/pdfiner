@@ -32,6 +32,7 @@ pub fn run() {
             files::write_pdf_in_folder,
             files::write_pdf,
             files::keep_saved,
+            files::write_picture_in_folder,
             google_fonts::google_fonts_list,
             google_fonts::google_font_file,
             scanner::list_scanners,

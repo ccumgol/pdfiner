@@ -3,12 +3,15 @@
 // file picker or drag-and-drop, and saving downloads the PDF.
 import type { DropPoint, OpenedFile, SaveTarget } from "./files";
 
+/** PDFs and the pictures that open as pages (as in the app). */
+const OPENABLE = /\.(pdf|png|jpe?g|gif|bmp|tiff?)$/i;
+
 const files = new Map<number, File>();
 let nextId = 1;
 
 function register(list: Iterable<File>): OpenedFile[] {
   return [...list]
-    .filter((f) => f.name.toLowerCase().endsWith(".pdf"))
+    .filter((f) => OPENABLE.test(f.name))
     .map((file) => {
       const id = nextId++;
       files.set(id, file);
@@ -20,7 +23,7 @@ export function openPdfDialog(): Promise<OpenedFile[]> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = "application/pdf,.pdf";
+    input.accept = "application/pdf,.pdf,image/png,image/jpeg,image/gif,image/bmp,image/tiff,.tif,.tiff";
     input.multiple = true;
     input.onchange = () => resolve(register(input.files ?? []));
     input.oncancel = () => resolve([]);
@@ -43,7 +46,8 @@ function download(name: string, bytes: Uint8Array): void {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-const editedName = (id: number) => (files.get(id)?.name ?? "document.pdf").replace(/(\.pdf)?$/i, "_edited.pdf");
+const editedName = (id: number) =>
+  (files.get(id)?.name ?? "document.pdf").replace(/(\.(pdf|png|jpe?g|gif|bmp|tiff?))?$/i, "_edited.pdf");
 
 export async function pickSaveTarget(sourceId: number): Promise<SaveTarget | null> {
   return { id: sourceId, path: editedName(sourceId) };
@@ -60,6 +64,11 @@ export async function pickOutputFolder(sourceId: number): Promise<SaveTarget | n
 }
 
 export async function writePdfInFolder(_folder: SaveTarget, fileName: string, bytes: Uint8Array): Promise<string> {
+  download(fileName, bytes);
+  return fileName;
+}
+
+export async function writePictureInFolder(_folder: SaveTarget, fileName: string, bytes: Uint8Array): Promise<string> {
   download(fileName, bytes);
   return fileName;
 }

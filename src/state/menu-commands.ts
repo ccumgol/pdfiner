@@ -66,6 +66,7 @@ function fileMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
     cmd("overwrite", t.overwrite, () => void doc.confirmOverwrite(), has && idle),
     cmd("export", t.exportSelection, io.exportSelection, doc.ws.selection.keys.size > 0 && idle, "CmdOrCtrl+E"),
     cmd("split", t.split, () => doc.setDialog("split"), has && idle),
+    cmd("pictures", t.exportPictures, () => doc.setDialog("pictures"), has && idle),
     cmd("protect", t.protect, () => doc.setDialog("protect"), has && idle),
   ];
   return { title: t.menuFile, items };

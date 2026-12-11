@@ -15,6 +15,12 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 const PDF_MAGIC: &[u8] = b"%PDF-";
+/// Pictures that open as one-page documents (the engine turns them into PDF).
+const PICTURE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "gif", "bmp", "tif", "tiff"];
+/// Start bytes of those pictures: PNG, JPEG, GIF, BMP, TIFF (both byte orders).
+const PICTURE_MAGICS: &[&[u8]] = &[b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"BM", b"II*\0", b"MM\0*"];
+/// Pictures written by "Export as Pictures", by extension.
+const EXPORT_MAGICS: &[(&str, &[u8])] = &[("png", b"\x89PNG"), ("jpg", b"\xff\xd8\xff")];
 const HEADER_SEARCH_LIMIT: usize = 1024;
 const EDITED_SUFFIX: &str = "_edited";
 const MAX_FILE_NAME_CHARS: usize = 200;
@@ -80,6 +86,10 @@ pub fn looks_like_pdf(bytes: &[u8]) -> bool {
     head.windows(PDF_MAGIC.len()).any(|w| w == PDF_MAGIC)
 }
 
+pub fn looks_like_picture(bytes: &[u8]) -> bool {
+    PICTURE_MAGICS.iter().any(|m| bytes.starts_with(m))
+}
+
 fn display_name(path: &Path) -> String {
     path.file_name()
         .map(|s| s.to_string_lossy().into_owned())
@@ -89,6 +99,15 @@ fn display_name(path: &Path) -> String {
 fn is_pdf_path(path: &Path) -> bool {
     path.extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
+}
+
+/// PDFs and the pictures that open as pages.
+fn is_openable_path(path: &Path) -> bool {
+    is_pdf_path(path)
+        || path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| PICTURE_EXTENSIONS.iter().any(|p| e.eq_ignore_ascii_case(p)))
 }
 
 fn register_opened(reg: &mut Registry, paths: impl IntoIterator<Item = PathBuf>) -> Vec<OpenedFile> {
@@ -178,7 +197,7 @@ pub struct Dropped {
 /// Called from a window's drag-and-drop event: registers dropped PDFs
 /// (files the user chose by dropping them) and tells that window.
 pub fn handle_drop(app: &AppHandle, label: &str, paths: &[PathBuf], at: (f64, f64)) {
-    let pdfs: Vec<PathBuf> = paths.iter().filter(|p| is_pdf_path(p)).cloned().collect();
+    let pdfs: Vec<PathBuf> = paths.iter().filter(|p| is_openable_path(p)).cloned().collect();
     if pdfs.is_empty() {
         return;
     }
@@ -205,7 +224,7 @@ pub async fn open_pdf_dialog(
     let picked = app
         .dialog()
         .file()
-        .add_filter("PDF", &["pdf"])
+        .add_filter("PDF, PNG, JPEG…", &[&["pdf"], PICTURE_EXTENSIONS].concat())
         .blocking_pick_files();
     let Some(picked) = picked else {
         return Ok(Vec::new());
@@ -227,8 +246,8 @@ pub fn read_opened(id: u32, registry: State<'_, FileRegistry>) -> Result<Respons
         .cloned()
         .ok_or_else(|| format!("unknown file id {id}"))?;
     let bytes = fs::read(&path).map_err(|e| format!("cannot read {}: {e}", display_name(&path)))?;
-    if !looks_like_pdf(&bytes) {
-        return Err(format!("{} is not a PDF", display_name(&path)));
+    if !looks_like_pdf(&bytes) && !looks_like_picture(&bytes) {
+        return Err(format!("{} is not a PDF or a picture", display_name(&path)));
     }
     Ok(Response::new(bytes))
 }
@@ -283,6 +302,9 @@ pub fn overwrite_target(source_id: u32, registry: State<'_, FileRegistry>) -> Re
         .get(&source_id)
         .cloned()
         .ok_or_else(|| format!("unknown file id {source_id}"))?;
+    if !is_pdf_path(&path) {
+        return Err("a picture is never overwritten with a PDF; save it as a new file".into());
+    }
     let id = reg.next();
     reg.save_targets.insert(id, path.clone());
     Ok(SaveTarget {
@@ -318,13 +340,18 @@ pub async fn pick_output_folder(
 
 /// Accepts only a plain file name ending in .pdf: no folders, no "..", no control chars.
 pub fn sanitize_file_name(name: &str) -> Option<String> {
+    sanitize_name_with(name, "pdf")
+}
+
+/// A safe plain file name ending in `.{ext}` (any case), or None.
+fn sanitize_name_with(name: &str, ext: &str) -> Option<String> {
     let name = name.trim();
     let forbidden = |c: char| c.is_control() || matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|');
     if name.is_empty()
         || name.chars().count() > MAX_FILE_NAME_CHARS
         || name.starts_with('.')
         || name.chars().any(forbidden)
-        || !name.to_lowercase().ends_with(".pdf")
+        || !name.to_lowercase().ends_with(&format!(".{ext}"))
     {
         return None;
     }
@@ -337,16 +364,16 @@ fn free_path(dir: &Path, name: &str) -> Result<PathBuf, String> {
     if !first.exists() {
         return Ok(first);
     }
-    let stem = name.strip_suffix(".pdf").or_else(|| name.strip_suffix(".PDF")).unwrap_or(name);
+    let (stem, ext) = name.rsplit_once('.').unwrap_or((name, "pdf"));
     (2..MAX_NAME_ATTEMPTS)
-        .map(|n| dir.join(format!("{stem} ({n}).pdf")))
+        .map(|n| dir.join(format!("{stem} ({n}).{ext}")))
         .find(|p| !p.exists())
         .ok_or_else(|| format!("too many files named {name}"))
 }
 
 fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
     // Write to a temp file first, then rename, so a crash never leaves half a PDF.
-    let tmp = path.with_extension("pdf.tmp");
+    let tmp = path.with_extension("part");
     fs::write(&tmp, bytes).map_err(|e| format!("cannot write {}: {e}", display_name(path)))?;
     fs::rename(&tmp, path).map_err(|e| {
         let _ = fs::remove_file(&tmp);
@@ -383,6 +410,34 @@ pub fn write_pdf_in_folder(request: Request<'_>, registry: State<'_, FileRegistr
     let decoded = percent_decode(raw_name).ok_or("bad x-file-name encoding")?;
     let name = sanitize_file_name(&decoded).ok_or("invalid file name")?;
     let bytes = pdf_body(&request)?;
+    let dir = lock(&registry)?
+        .folders
+        .get(&folder_id)
+        .cloned()
+        .ok_or_else(|| format!("unknown folder {folder_id}"))?;
+    let path = free_path(&dir, &name)?;
+    write_atomic(&path, bytes)?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+/// Writes one exported page picture into a chosen folder; never overwrites.
+/// Headers: `x-folder-id`, `x-file-name` (URI-encoded, ending in .png or .jpg). Returns the written path.
+#[tauri::command]
+pub fn write_picture_in_folder(request: Request<'_>, registry: State<'_, FileRegistry>) -> Result<String, String> {
+    let folder_id: u32 = header(&request, "x-folder-id")?
+        .parse()
+        .map_err(|_| "bad x-folder-id header")?;
+    let decoded = percent_decode(header(&request, "x-file-name")?).ok_or("bad x-file-name encoding")?;
+    let (name, magic) = EXPORT_MAGICS
+        .iter()
+        .find_map(|(ext, magic)| sanitize_name_with(&decoded, ext).map(|n| (n, *magic)))
+        .ok_or("invalid picture file name")?;
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected raw picture bytes".into());
+    };
+    if !bytes.starts_with(magic) {
+        return Err("the data does not match the picture type of its name".into());
+    }
     let dir = lock(&registry)?
         .folders
         .get(&folder_id)
@@ -490,6 +545,19 @@ mod tests {
     fn recognizes_pdf_paths() {
         assert!(is_pdf_path(Path::new("/x/Scan.PDF")));
         assert!(!is_pdf_path(Path::new("/x/scan.png")));
+        assert!(is_openable_path(Path::new("/x/scan.PNG")));
+        assert!(is_openable_path(Path::new("/x/photo.jpeg")));
+        assert!(!is_openable_path(Path::new("/x/notes.txt")));
+    }
+
+    #[test]
+    fn recognizes_pictures_and_their_names() {
+        assert!(looks_like_picture(b"\x89PNG\r\n"));
+        assert!(looks_like_picture(b"\xff\xd8\xff\xe0"));
+        assert!(!looks_like_picture(b"%PDF-1.7"));
+        assert_eq!(sanitize_name_with("doc_p001.png", "png").as_deref(), Some("doc_p001.png"));
+        assert_eq!(sanitize_name_with("doc_p001.png", "jpg"), None);
+        assert_eq!(sanitize_name_with("../x.png", "png"), None);
     }
 
     #[test]

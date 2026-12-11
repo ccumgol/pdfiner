@@ -8,6 +8,7 @@ import { savePassword } from "../model/protection";
 import type { PageRef } from "../model/pages";
 import type { Messages } from "../i18n/messages";
 import type { RangeGroup } from "../model/ranges";
+import { pictureFileNames, type PictureOptions } from "../model/picture-export";
 import {
   confirmDialog,
   openPdfDialog,
@@ -19,6 +20,7 @@ import {
   pickSaveTarget,
   writePdf,
   writePdfInFolder,
+  writePictureInFolder,
   type OpenedFile,
   type SaveTarget,
 } from "../platform/files";
@@ -63,8 +65,8 @@ export function assetsFor(ws: Workspace, pages: readonly PageRef[]): Record<stri
   return out;
 }
 
-/** "주보.pdf" -> "주보" */
-export const stemOf = (name: string) => name.replace(/\.pdf$/i, "") || "document";
+/** "주보.pdf" -> "주보" (also for a picture opened as a page: "photo.jpg" -> "photo") */
+export const stemOf = (name: string) => name.replace(/\.(pdf|png|jpe?g|gif|bmp|tiff?)$/i, "") || "document";
 
 export function useFileActions(ws: Workspace, t: Messages) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -220,6 +222,34 @@ export function useFileActions(ws: Workspace, t: Messages) {
     [compose, first, run, ws.pages],
   );
 
+  /** Writes the pages at `indices` as one picture file each, with all edits, into a chosen folder. */
+  const exportPictures = useCallback(
+    (indices: readonly number[], options: Omit<PictureOptions, "scope">) =>
+      run("save", async () => {
+        if (!first || indices.length === 0) return null;
+        const folder = await pickOutputFolder(first.file.id);
+        if (!folder) return null;
+        const [pdf] = await compose([indices.map((i) => ws.pages[i])]);
+        const engine = ws.engine();
+        // The composed copy is unencrypted only when no password is set; open it with the same one.
+        const { docId } = await engine.call("open", { bytes: pdf, password: savePassword(ws.protection, ws.sources) });
+        try {
+          const { files } = await engine.call("pictures", {
+            docId,
+            indices: indices.map((_, i) => i),
+            dpi: options.dpi,
+            format: options.format,
+          });
+          const names = pictureFileNames(stemOf(first.file.name), indices.map((i) => i + 1), ws.pages.length, options.format);
+          for (const [i, bytes] of files.entries()) await writePictureInFolder(folder, names[i], bytes);
+          return { kind: "savedMany", count: files.length, folder: folder.path };
+        } finally {
+          await engine.call("close", { docId });
+        }
+      }),
+    [compose, first, run, ws],
+  );
+
   const selectedPages = ws.pages.filter((p) => ws.selection.keys.has(p.key));
 
   return {
@@ -239,6 +269,7 @@ export function useFileActions(ws: Workspace, t: Messages) {
     overwrite: () => writeOne(ws.pages, overwriteTarget),
     exportSelection: () => writeOne(selectedPages, pickSaveTarget),
     split,
+    exportPictures,
     saveTo,
   };
 }

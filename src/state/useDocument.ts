@@ -14,7 +14,7 @@ import { useWorkspace, type Workspace } from "./useWorkspace";
 
 /** Full-screen tools that replace the page view. */
 export type Screen = { kind: "pages" } | { kind: "crop"; key: string } | { kind: "annotate"; key: string } | { kind: "wizard" };
-export type DialogName = "split" | "protect" | null;
+export type DialogName = "split" | "protect" | "pictures" | null;
 
 /** The page a tool opens on: the last clicked selected page, else the one in view. */
 export function startKey(ws: Workspace, inView: string | null): string | null {
@@ -62,7 +62,10 @@ export function useDocument(t: Messages, askPassword: AskPassword) {
     /** Asks first, then writes over the first opened file. */
     confirmOverwrite: async () => {
       const name = io.workingName;
-      if (!name || !(await confirmDialog(t.confirmOverwrite(name), t.confirmOverwriteTitle))) return;
+      if (!name) return;
+      // A picture opened as a page is never written over with a PDF: save a new file instead.
+      if (!/\.pdf$/i.test(name)) return io.saveAs();
+      if (!(await confirmDialog(t.confirmOverwrite(name), t.confirmOverwriteTitle))) return;
       await io.overwrite();
     },
     busy: io.status.kind === "busy",

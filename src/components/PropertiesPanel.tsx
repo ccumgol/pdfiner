@@ -1,7 +1,7 @@
 // Right panel: what the selected pages are, and the commands for them and
 // for the whole document. When a command with options is chosen (split,
 // password), its options take the panel's place until done (M11-4).
-import { Copy, FileOutput, Lock, RotateCcw, RotateCw, ScanText, Split, Trash2 } from "lucide-react";
+import { Copy, FileOutput, ImageDown, Lock, RotateCcw, RotateCw, ScanText, Split, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMessages } from "../i18n/context";
 import { displaySize, type PageRef } from "../model/pages";
@@ -16,6 +16,7 @@ type Props = {
   busy: boolean;
   onExport: () => void;
   onSplit: () => void;
+  onPictures: () => void;
   onProtect: () => void;
   /** Starts text recognition; absent where there is no OCR engine (browser). */
   onOcr?: () => void;
@@ -48,7 +49,7 @@ export function PropertiesPanel({ ws, options, ...actions }: Props) {
   );
 }
 
-function Actions({ ws, busy, onExport, onSplit, onProtect, onOcr, ocrBusy }: Omit<Props, "options">) {
+function Actions({ ws, busy, onExport, onSplit, onPictures, onProtect, onOcr, ocrBusy }: Omit<Props, "options">) {
   const t = useMessages();
   const selected = ws.pages.filter((p) => ws.selection.keys.has(p.key));
   const some = selected.length > 0;
@@ -70,6 +71,7 @@ function Actions({ ws, busy, onExport, onSplit, onProtect, onOcr, ocrBusy }: Omi
         <h3>{t.propsDocActions}</h3>
         <div className="props-buttons">
           <IconButton icon={Split} label={t.split} showLabel onClick={onSplit} disabled={busy} />
+          <IconButton icon={ImageDown} label={t.exportPictures} showLabel onClick={onPictures} disabled={busy} />
           <IconButton icon={Lock} label={t.protect} showLabel pressed={locked} onClick={onProtect} disabled={busy} />
           {onOcr && <IconButton icon={ScanText} label={t.ocrButton} hint={t.ocrHint} showLabel onClick={onOcr} disabled={busy || ocrBusy} />}
         </div>

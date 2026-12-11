@@ -24,6 +24,7 @@ type Props = {
   busy: boolean;
   onExport: () => void;
   onSplit: () => void;
+  onPictures: () => void;
   onProtect: () => void;
   onOcr?: () => void;
   ocrBusy: boolean;

@@ -39,6 +39,12 @@ const tauri = {
       headers: { "x-folder-id": String(folder.id), "x-file-name": encodeURIComponent(fileName) },
     }),
 
+  /** Writes one exported page picture (.png or .jpg) into the folder; never overwrites. Returns the final path. */
+  writePictureInFolder: (folder: SaveTarget, fileName: string, bytes: Uint8Array) =>
+    invoke<string>("write_picture_in_folder", bytes, {
+      headers: { "x-folder-id": String(folder.id), "x-file-name": encodeURIComponent(fileName) },
+    }),
+
   /** PDFs dropped onto this window (already registered on the Rust side). */
   onPdfDropped: (handler: (files: OpenedFile[], at: DropPoint) => void) =>
     listen<Dropped>(DROPPED_EVENT, ({ payload }) => handler(payload.files, { x: payload.x, y: payload.y })),
@@ -87,6 +93,7 @@ export const {
   writePdf,
   pickOutputFolder,
   writePdfInFolder,
+  writePictureInFolder,
   onPdfDropped,
   onFileDragOver,
   confirmDialog,

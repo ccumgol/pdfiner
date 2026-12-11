@@ -3,6 +3,7 @@ import type { Mark } from "../model/marks";
 import type { OcrLine } from "../model/ocr";
 import type { PageLines } from "../model/text-edit";
 import type { FieldInfo, FieldValues } from "./form-ops";
+import type { PictureFormat } from "./picture-file";
 import type { PageInfo, PageRect, RenderedPage, Rotation } from "./pdf-ops";
 
 export type DocId = number;
@@ -37,7 +38,7 @@ export type OpenedDoc = {
 };
 
 export type EngineMethods = {
-  /** Opens a PDF; a protected one fails with needs-password / wrong-password until `password` is right. */
+  /** Opens a PDF, or a picture (PNG, JPEG, GIF, BMP, TIFF) as a one-page PDF; a protected one fails with needs-password / wrong-password until `password` is right. */
   open: { params: { bytes: Uint8Array; password?: string }; result: OpenedDoc };
   close: { params: { docId: DocId }; result: null };
   render: {
@@ -62,6 +63,11 @@ export type EngineMethods = {
   textLines: { params: { docId: DocId; index: number }; result: PageLines };
   /** One page per scanned image (JPEG or PNG), sized by the scan's DPI. */
   imagesToPdf: { params: { images: Uint8Array[]; dpi: number }; result: { bytes: Uint8Array } };
+  /** Each page of `indices` as a picture file. */
+  pictures: {
+    params: { docId: DocId; indices: number[]; dpi: number; format: PictureFormat };
+    result: { files: Uint8Array[] };
+  };
   /** Builds one PDF per group, from pages of any open documents. */
   compose: {
     params: {

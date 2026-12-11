@@ -16,6 +16,8 @@ import { AssetsContext } from "./marks/assets-context";
 import { OcrStatus } from "./OcrStatus";
 import { ProtectDialog, ProtectForm } from "./security/ProtectDialog";
 import { SplitDialog, SplitForm } from "./SplitDialog";
+import { PicturesDialog, PicturesForm } from "./PicturesDialog";
+import { scopeIndices, type PictureOptions, type PictureScope } from "../model/picture-export";
 import { WizardScreen } from "./wizard/WizardScreen";
 
 function statusText(t: Messages, status: Status): string | null {
@@ -47,6 +49,17 @@ type Props = {
   onFocus?: () => void;
 };
 
+/** Positions of the pages "Export as Pictures" covers for `scope`. */
+function pictureIndices(doc: Doc, scope: PictureScope): number[] {
+  const { ws, views } = doc;
+  return scopeIndices(scope, ws.pages.map((p) => p.key), ws.selection.keys, views.currentKey);
+}
+
+function pictureCounts(doc: Doc): Record<PictureScope, number> {
+  const count = (scope: PictureScope) => pictureIndices(doc, scope).length;
+  return { all: count("all"), selected: count("selected"), current: count("current") };
+}
+
 /** Props of the split and password forms, wired to this document. */
 function commandForms(doc: Doc) {
   const { ws, io } = doc;
@@ -58,6 +71,14 @@ function commandForms(doc: Doc) {
       onDone: (next: Protection | null) => {
         close();
         if (next) ws.setProtection(next);
+      },
+    },
+    pictures: {
+      counts: pictureCounts(doc),
+      onCancel: close,
+      onExport: ({ scope, ...options }: PictureOptions) => {
+        close();
+        void io.exportPictures(pictureIndices(doc, scope), options);
       },
     },
     split: {
@@ -76,6 +97,7 @@ function CommandOptions({ doc }: { doc: Doc }) {
   const forms = commandForms(doc);
   if (doc.dialog === "protect") return <ProtectForm {...forms.protect} />;
   if (doc.dialog === "split") return <SplitForm {...forms.split} />;
+  if (doc.dialog === "pictures") return <PicturesForm {...forms.pictures} />;
   return null;
 }
 
@@ -112,6 +134,7 @@ function Body({ doc, onSendPages }: Pick<Props, "doc" | "onSendPages">) {
       busy={doc.busy}
       onExport={io.exportSelection}
       onSplit={() => doc.setDialog("split")}
+      onPictures={() => doc.setDialog("pictures")}
       onProtect={() => doc.setDialog("protect")}
       onOcr={hasOcr ? () => void doc.ocr.start() : undefined}
       options={hasPanel(doc, Boolean(onSendPages)) && doc.dialog ? <CommandOptions doc={doc} /> : null}
@@ -128,6 +151,7 @@ function CommandDialogs({ doc, open }: { doc: Doc; open: boolean }) {
     <>
       <ProtectDialog open={open && doc.dialog === "protect"} {...forms.protect} />
       <SplitDialog open={open && doc.dialog === "split"} {...forms.split} />
+      <PicturesDialog open={open && doc.dialog === "pictures"} {...forms.pictures} />
     </>
   );
 }

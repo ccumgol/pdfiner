@@ -4,8 +4,9 @@ import type * as mupdf from "mupdf";
 import { detectSkew } from "./deskew-ops";
 import { hasXfa, readFields } from "./form-ops";
 import { imagesToPdf } from "./scan-to-pdf";
+import { isPictureBytes, pagePicture, pictureToPdf } from "./picture-file";
 import { ocrPicture, pageHasText } from "./ocr-picture";
-import { composePdf, detectContent, getPageInfos, openPdf, PdfOpsError, renderPage } from "./pdf-ops";
+import { composePdf, detectContent, getPageInfos, isPdfBytes, openPdf, PdfOpsError, renderPage } from "./pdf-ops";
 import type { DocId, EngineMethods, MethodName } from "./protocol";
 import { pageLines } from "./text-edit-ops";
 import { pageTextLines } from "./text-ops";
@@ -41,7 +42,8 @@ type Handlers = {
 
 export const handlers: Handlers = {
   open(state, { bytes, password }) {
-    const doc = openPdf(bytes, password);
+    const pdf = !isPdfBytes(bytes) && isPictureBytes(bytes) ? pictureToPdf(bytes) : bytes;
+    const doc = openPdf(pdf, password);
     return { docId: state.add(doc), pages: getPageInfos(doc), fields: readFields(doc), xfa: hasXfa(doc) };
   },
   close(state, { docId }) {
@@ -70,6 +72,10 @@ export const handlers: Handlers = {
   },
   imagesToPdf(_state, { images, dpi }) {
     return { bytes: imagesToPdf(images, dpi) };
+  },
+  pictures(state, { docId, indices, dpi, format }) {
+    const doc = state.get(docId);
+    return { files: indices.map((i) => pagePicture(doc, i, dpi, format)) };
   },
   compose(state, { groups, resaveImages, assets, flatten, password }) {
     const files = groups.map((group) =>
