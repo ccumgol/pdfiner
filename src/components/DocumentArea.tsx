@@ -3,6 +3,7 @@
 // hidden; the properties panel on the right (not in split view, where the
 // menus carry its commands) and the view bar below (in split view, the
 // view options of the side in use go to the window's top bar).
+import { SidePanel } from "./side/SidePanel";
 import { useEffect, type ReactNode } from "react";
 import { useMessages } from "../i18n/context";
 import type { ViewState } from "../state/useView";
@@ -14,7 +15,6 @@ import type { DragOutHandlers } from "./useDragOut";
 import { InTopBar } from "./ui/top-bar";
 import { ViewBar } from "./ViewBar";
 
-const SIDEBAR_THUMB_PX = 120;
 const PAGING_KEYS: Record<string, -1 | 1> = { PageUp: -1, ArrowLeft: -1, PageDown: 1, ArrowRight: 1 };
 
 type Props = {
@@ -59,21 +59,24 @@ export function DocumentArea({ ws, views, dragOut, onSendPages, ...panel }: Prop
   return (
     <div className="doc-area">
       <div className="doc-main">
-        {view.sidebar && (
-          <aside className="side-panel pages-panel" aria-label={t.panelPages}>
-            <h2 className="panel-title">{t.panelPages}</h2>
+        {view.sidebar && view.panel && (
+          <SidePanel
+            ws={ws}
+            views={views}
+            pages={(thumbWidth) => (
             <div className="grid-wrap sidebar">
               <PageGrid
                 ws={ws}
                 dragOut={dragOut}
                 vertical
-                thumbWidth={SIDEBAR_THUMB_PX}
+                thumbWidth={thumbWidth}
                 currentKey={currentKey}
                 onActivate={(key) => goTo(key)}
                 onSendPages={onSendPages}
               />
             </div>
-          </aside>
+            )}
+          />
         )}
         {view.sidebar ? (
           <main className="center">

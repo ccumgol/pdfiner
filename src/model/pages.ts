@@ -1,6 +1,8 @@
 // The workspace page list. Pages may come from several source documents
 // (merging), and every edit returns a new list (immutable), which makes
 // undo/redo a matter of swapping lists.
+import { newBookmarkId, withoutBookmarks, type Bookmark } from "./outline";
+import { isPageTag, type PageTag } from "./page-tags";
 import type { DocId } from "../engine/protocol";
 import type { CropRect } from "./crop";
 import type { FieldValues } from "../engine/form-ops";
@@ -30,23 +32,30 @@ export type PageRef = {
   readonly fields?: FieldValues;
   /** Recognized text (unrotated page space), saved as invisible text. */
   readonly ocr?: readonly OcrLine[];
+  /** Table of contents entries pointing at this page (see outline.ts). */
+  readonly bookmarks?: readonly Bookmark[];
+  /** Coloured tags (see page-tags.ts). */
+  readonly tags?: readonly PageTag[];
 };
 
 let keyCounter = 0;
 export const newKey = (): string => `p${++keyCounter}`;
 
-export function pagesFromDoc(
-  docId: DocId,
-  pages: readonly { index: number; width: number; height: number }[],
-): PageRef[] {
-  return pages.map((p) => ({
-    key: newKey(),
-    docId,
-    srcIndex: p.index,
-    rotation: 0,
-    width: p.width,
-    height: p.height,
-  }));
+type FoundPage = {
+  index: number;
+  width: number;
+  height: number;
+  bookmarks?: readonly { title: string; level: number }[];
+  tags?: readonly string[];
+};
+
+export function pagesFromDoc(docId: DocId, pages: readonly FoundPage[]): PageRef[] {
+  return pages.map((p) => {
+    const page: PageRef = { key: newKey(), docId, srcIndex: p.index, rotation: 0, width: p.width, height: p.height };
+    const bookmarks = (p.bookmarks ?? []).map((b) => ({ id: newBookmarkId(), title: b.title, level: b.level }));
+    const tags = (p.tags ?? []).filter(isPageTag);
+    return { ...page, ...(bookmarks.length > 0 ? { bookmarks } : {}), ...(tags.length > 0 ? { tags } : {}) };
+  });
 }
 
 const inSet = (keys: ReadonlySet<string>) => (p: PageRef) => keys.has(p.key);
@@ -78,7 +87,7 @@ export function deletePages(list: readonly PageRef[], keys: ReadonlySet<string>)
 
 /** Inserts a copy of each selected page right after the original. */
 export function duplicatePages(list: readonly PageRef[], keys: ReadonlySet<string>): PageRef[] {
-  return list.flatMap((p) => (keys.has(p.key) ? [p, { ...p, key: newKey() }] : [p]));
+  return list.flatMap((p) => (keys.has(p.key) ? [p, { ...withoutBookmarks(p), key: newKey() }] : [p]));
 }
 
 /**

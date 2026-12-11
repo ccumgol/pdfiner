@@ -77,7 +77,9 @@ export default function App() {
   const openNewWindow = hasWindows ? () => void newWindow().catch(doc.io.reportError) : undefined;
   useShortcuts(doc, hasMenu);
 
-  const names = split.docs.flatMap((d) => d.ws.sources.map((s) => s.file.name)).join(" + ");
+  const names = split.docs
+    .flatMap((d) => (d.io.movedOn && d.io.workingName ? [d.io.workingName] : d.ws.sources.map((s) => s.file.name)))
+    .join(" + ");
   useDocWindow({ names, add: first.io.add, onDrop: split.onDrop, appName: t.appName, menuKeys: hasMenu, onError: first.io.reportError });
 
   const menus = buildMenus(t, doc, {
@@ -115,8 +117,11 @@ export default function App() {
           busy={doc.busy}
           onOpen={doc.io.openDialog}
           onOpenNew={hasWindows ? doc.io.openInNewWindow : undefined}
+          onInsert={doc.io.insertDialog}
+          panelOpen={doc.views.panelOpen}
+          onTogglePanel={doc.views.togglePanel}
           onNewWindow={openNewWindow}
-          onSave={doc.io.saveAsNew}
+          onSave={doc.io.saveAs}
           onOverwrite={() => void doc.confirmOverwrite()}
           onCrop={doc.crop}
           onWizard={doc.wizard}

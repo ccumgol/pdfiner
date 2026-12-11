@@ -30,6 +30,7 @@ pub fn run() {
             files::pick_output_folder,
             files::write_pdf_in_folder,
             files::write_pdf,
+            files::keep_saved,
             scanner::list_scanners,
             scanner::scan,
             scanner::cancel_scan,

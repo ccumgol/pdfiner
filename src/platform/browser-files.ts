@@ -96,6 +96,15 @@ export async function confirmDialog(message: string): Promise<boolean> {
   return window.confirm(message);
 }
 
+export async function chooseDialog(message: string): Promise<boolean> {
+  return window.confirm(message);
+}
+
+/** A downloaded file cannot be opened again from the page, so the window keeps its file. */
+export async function keepSaved(): Promise<OpenedFile | null> {
+  return null;
+}
+
 export async function keepPdf(bytes: Uint8Array, fileName: string): Promise<OpenedFile> {
   return register([new File([bytes as BlobPart], fileName, { type: "application/pdf" })])[0];
 }

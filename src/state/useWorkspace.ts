@@ -1,6 +1,8 @@
 // The workspace: open source files, the page list built from them, the
 // selection, and undo history. Page edits are undoable; file I/O lives in
 // useFileActions.
+import { addBookmark, removeBookmark, updateBookmark } from "../model/outline";
+import { toggleTag, type PageTag } from "../model/page-tags";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { canRedo, canUndo, emptyHistory, execute, redo, undo, type History } from "../commands/history";
 import { PdfEngine } from "../engine/client";
@@ -53,7 +55,7 @@ export type Source = {
 /** What opening files found that the user should hear about. */
 export type AddResult = { readonly added: number; readonly xfa: readonly string[]; readonly skipped: readonly string[] };
 
-export type EditLabel = "add" | "rotate" | "delete" | "duplicate" | "move" | "crop" | "skew" | "mark" | "form" | "ocr";
+export type EditLabel = "add" | "rotate" | "delete" | "duplicate" | "move" | "crop" | "skew" | "mark" | "form" | "ocr" | "outline" | "tag";
 
 export type { Asset } from "./useAssets";
 
@@ -187,6 +189,14 @@ export function useWorkspace(askPassword: AskPassword = noPassword) {
   const markPage = (key: string, change: (marks: readonly Mark[]) => readonly Mark[]) =>
     edit("mark", (l) => editMarks(l, key, change));
 
+  /** Table of contents and page tag changes, each one undoable step. */
+  const outline = {
+    add: (key: string, title: string, level?: number) => edit("outline", (l) => addBookmark(l, key, title, level)),
+    update: (id: string, change: { title?: string; level?: number }) => edit("outline", (l) => updateBookmark(l, id, change)),
+    remove: (id: string) => edit("outline", (l) => removeBookmark(l, id)),
+  };
+  const tagPages = (targets: ReadonlySet<string>, tag: PageTag) => edit("tag", (l) => toggleTag(l, targets, tag));
+
   const step = useCallback(async (fn: (h: History) => Promise<History>) => {
     const next = await fn(historyRef.current);
     historyRef.current = next;
@@ -217,6 +227,8 @@ export function useWorkspace(askPassword: AskPassword = noPassword) {
     flattenMarks,
     setFlattenMarks,
     markPage,
+    outline,
+    tagPages,
     ocrPages,
     fillField,
     protection,

@@ -20,6 +20,10 @@ export type ComposeRef = {
   fields?: FieldValues;
   /** Recognized text in the unrotated page space. */
   ocr?: readonly OcrLine[];
+  /** Table of contents entries pointing at this page. */
+  bookmarks?: readonly { title: string; level: number }[];
+  /** Page tags. */
+  tags?: readonly string[];
 };
 
 /** What opening a file tells the UI besides its pages. */

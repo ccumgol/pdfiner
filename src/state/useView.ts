@@ -27,6 +27,11 @@ export function useView(ws: Workspace) {
     });
   }, []);
 
+  /** Opens or closes the side panel; from the thumbnail grid it goes back to the pages with the panel open. */
+  const togglePanel = useCallback(() => {
+    setView(view.sidebar ? { panel: !view.panel } : { sidebar: true, panel: true });
+  }, [setView, view.sidebar, view.panel]);
+
   const currentKey = current !== null && ws.order.includes(current) ? current : (ws.order[0] ?? null);
   const index = currentKey === null ? -1 : ws.order.indexOf(currentKey);
 
@@ -44,7 +49,7 @@ export function useView(ws: Workspace) {
     if (next !== index && ws.order[next]) goTo(ws.order[next]);
   };
 
-  return { view, setView, zoom, currentKey, index, jump, goTo, follow: setCurrent, page };
+  return { view, setView, zoom, togglePanel, panelOpen: view.sidebar && view.panel, currentKey, index, jump, goTo, follow: setCurrent, page };
 }
 
 export type ViewState = ReturnType<typeof useView>;

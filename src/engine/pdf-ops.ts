@@ -1,5 +1,7 @@
 // Pure PDF operations on top of mupdf. No DOM or worker code here, so the
 // same functions run inside the Web Worker and in Vitest (Node).
+import { outlineTree } from "../model/outline";
+import { readBookmarks, readPageTags, writeOutline, writePageTags } from "./outline-ops";
 import * as mupdf from "mupdf";
 import type { OcrLine } from "../model/ocr";
 import { sameArea } from "../model/text-edit";
@@ -22,6 +24,10 @@ export type PageInfo = {
   index: number;
   width: number;
   height: number;
+  /** Table of contents entries pointing at this page. */
+  bookmarks?: { title: string; level: number }[];
+  /** Page tags saved by PDFiner. */
+  tags?: string[];
 };
 
 /** A rectangle in page space: points, top-left origin, unrotated (like getBounds). */
@@ -75,9 +81,12 @@ function assertPage(doc: mupdf.PDFDocument, index: number): void {
 
 export function getPageInfos(doc: mupdf.PDFDocument): PageInfo[] {
   const infos: PageInfo[] = [];
+  const bookmarks = readBookmarks(doc);
   for (let index = 0; index < doc.countPages(); index++) {
     const [x0, y0, x1, y1] = doc.loadPage(index).getBounds();
-    infos.push({ index, width: x1 - x0, height: y1 - y0 });
+    const found = bookmarks.get(index);
+    const tags = readPageTags(doc, index);
+    infos.push({ index, width: x1 - x0, height: y1 - y0, ...(found ? { bookmarks: found } : {}), ...(tags.length > 0 ? { tags } : {}) });
   }
   return infos;
 }
@@ -197,6 +206,10 @@ export type ComposePage = {
   fields?: FieldValues;
   /** Recognized text, in the unrotated page space; saved as invisible text. */
   ocr?: readonly OcrLine[];
+  /** Table of contents entries pointing at this page. */
+  bookmarks?: readonly { title: string; level: number }[];
+  /** Page tags. */
+  tags?: readonly string[];
 };
 
 /**
@@ -252,7 +265,7 @@ type Shared = {
   subset?: boolean;
 };
 
-function addPage(s: Shared, { doc, srcIndex, rotation, crop, skew, marks, ocr }: ComposePage, i: number): void {
+function addPage(s: Shared, { doc, srcIndex, rotation, crop, skew, marks, ocr, tags }: ComposePage, i: number): void {
   assertPage(doc, srcIndex);
   if (!isRotation(rotation)) {
     throw new PdfOpsError("bad-rotation", `Rotation must be 0, 90, 180 or 270`);
@@ -279,6 +292,7 @@ function addPage(s: Shared, { doc, srcIndex, rotation, crop, skew, marks, ocr }:
   if (marks) writeMarks(out, i, marks, options.assets ?? {}, options.flatten);
   if (crop) cropPage(out, i, crop);
   addRotation(out, i, rotation);
+  writePageTags(out, i, tags);
 }
 
 export function composePdf(pages: readonly ComposePage[], options: ComposeOptions = {}): Uint8Array {
@@ -290,6 +304,7 @@ export function composePdf(pages: readonly ComposePage[], options: ComposeOption
     restores.forEach((restore) => restore());
     restores.length = 0;
     writeLinks(s.out, s.links, outPlaces(pages));
+    writeOutline(s.out, outlineTree(pages.flatMap((p, pageIndex) => (p.bookmarks ?? []).map((b) => ({ ...b, pageIndex })))));
     finishForm(s.out, s.maps);
     pages.forEach(({ fields }, i) => fields && fillFields(s.out, i, fields));
     if (options.flatten) s.out.bake(true, false);

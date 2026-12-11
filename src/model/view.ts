@@ -4,6 +4,9 @@
 // scrolling, one or two side by side.
 
 export type FitMode = "page" | "width";
+/** What the side panel shows: thumbnails, the table of contents, the marks, or page tags. */
+export type PanelTab = "pages" | "outline" | "marks" | "tags";
+export const PANEL_TABS: readonly PanelTab[] = ["pages", "outline", "marks", "tags"];
 
 export type ViewSettings = {
   /** Thumbnails in a side panel and the pages in the middle; else a thumbnail grid. */
@@ -13,9 +16,21 @@ export type ViewSettings = {
   readonly twoUp: boolean;
   /** Magnification on top of the fit: 1 is the fitted size. */
   readonly zoom: number;
+  /** The side panel is open (with `sidebar`); closing it leaves more room for the pages. */
+  readonly panel: boolean;
+  readonly tab: PanelTab;
+  /** Side panel width in CSS pixels (see clampPanelWidth). */
+  readonly panelWidth: number;
 };
 
-export const DEFAULT_VIEW: ViewSettings = { sidebar: true, fit: "page", continuous: true, twoUp: false, zoom: 1 };
+/** The narrowest side panel: room for one column of thumbnails and the tab buttons. */
+export const PANEL_MIN_PX = 168;
+export const PANEL_MAX_PX = 480;
+export const clampPanelWidth = (px: number) => Math.round(Math.max(PANEL_MIN_PX, Math.min(px, PANEL_MAX_PX)));
+
+export const DEFAULT_VIEW: ViewSettings = {
+  sidebar: true, fit: "page", continuous: true, twoUp: false, zoom: 1, panel: true, tab: "pages", panelWidth: 200,
+};
 
 /** Zoom steps that Zoom In and Zoom Out move between (shares of the fitted size). */
 export const ZOOM_STEPS: readonly number[] = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
@@ -67,8 +82,8 @@ export function fitScale(pages: readonly Size[], view: Size, fit: FitMode, gap: 
   return fit === "width" || view.height <= 0 ? byWidth : Math.min(byWidth, view.height / height);
 }
 
-/** Settings saved before zoom existed have none; they are kept, at the fitted size. */
-const isSettings = (v: unknown): v is Omit<ViewSettings, "zoom"> & { zoom?: unknown } => {
+/** Settings saved before zoom or the panel tabs existed lack them; they get the defaults. */
+const isSettings = (v: unknown): v is Pick<ViewSettings, "sidebar" | "fit" | "continuous" | "twoUp"> & Record<"zoom" | "panel" | "tab" | "panelWidth", unknown> => {
   if (typeof v !== "object" || v === null) return false;
   const s = v as Record<string, unknown>;
   return (
@@ -84,8 +99,14 @@ export function loadView(storage: Pick<Storage, "getItem">): ViewSettings {
   try {
     const parsed: unknown = JSON.parse(storage.getItem(VIEW_KEY) ?? "null");
     if (!isSettings(parsed)) return DEFAULT_VIEW;
-    const { sidebar, fit, continuous, twoUp, zoom } = parsed;
-    return { sidebar, fit, continuous, twoUp, zoom: validZoom(zoom) };
+    const { sidebar, fit, continuous, twoUp, zoom, panel, tab, panelWidth } = parsed;
+    return {
+      sidebar, fit, continuous, twoUp,
+      zoom: validZoom(zoom),
+      panel: typeof panel === "boolean" ? panel : true,
+      tab: PANEL_TABS.find((x) => x === tab) ?? "pages",
+      panelWidth: typeof panelWidth === "number" && Number.isFinite(panelWidth) ? clampPanelWidth(panelWidth) : DEFAULT_VIEW.panelWidth,
+    };
   } catch (err) {
     console.warn("saved view settings are unreadable", err);
     return DEFAULT_VIEW;

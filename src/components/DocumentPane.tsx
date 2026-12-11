@@ -89,7 +89,7 @@ function Body({ doc, onSendPages }: Pick<Props, "doc" | "onSendPages">) {
   const { ws, io, screen } = doc;
   switch (screen.kind) {
     case "wizard":
-      return <WizardScreen ws={ws} onOpen={io.openDialog} onSave={io.saveAsNew} onClose={doc.closeScreen} />;
+      return <WizardScreen ws={ws} onOpen={io.openDialog} onSave={io.saveAs} onClose={doc.closeScreen} />;
     case "crop":
       return <CropScreen ws={ws} startKey={screen.key} onDone={doc.closeScreen} />;
     case "annotate":

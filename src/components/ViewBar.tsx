@@ -1,6 +1,6 @@
 // The view bar: the page panel switch, paging, and how pages are fitted.
 // Icons with tooltips (names too when "Show Button Names" is on).
-import { BookOpen, ChevronLeft, ChevronRight, MoveHorizontal, PanelLeft, RectangleVertical, Rows3, ZoomIn, ZoomOut } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, MoveHorizontal, LayoutGrid, RectangleVertical, Rows3, ZoomIn, ZoomOut } from "lucide-react";
 import { useMessages } from "../i18n/context";
 import { canZoom, type ViewSettings } from "../model/view";
 import { IconButton } from "./ui/IconButton";
@@ -22,7 +22,7 @@ export function ViewBar({ view, onChange: set, onZoom, page, total, onPage, inTo
   const t = useMessages();
   return (
     <div className={inTopBar ? "view-bar view-bar-top" : "view-bar"} role="toolbar" aria-label={t.menuView}>
-      <IconButton icon={PanelLeft} label={t.viewSidebar} hint={`${t.viewSidebar}: ${t.viewSidebarHint}`} shortcut="CmdOrCtrl+Alt+S" pressed={view.sidebar} onClick={() => set({ sidebar: !view.sidebar })} />
+      <IconButton icon={LayoutGrid} label={t.viewGrid} hint={t.viewGridHint} shortcut="CmdOrCtrl+Alt+G" pressed={!view.sidebar} onClick={() => set({ sidebar: !view.sidebar })} />
       {view.sidebar && (
         <>
           <span className="sep" />

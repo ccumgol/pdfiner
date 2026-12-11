@@ -1,5 +1,6 @@
 // One page thumbnail. Renders while near the viewport (images come from the
 // ThumbnailStore cache when possible); crop and rotation are shown with CSS.
+import { TAG_COLORS } from "../model/page-tags";
 import { useEffect, useRef, useState } from "react";
 import type { ThumbnailStore } from "../engine/thumbnails";
 import { useMessages } from "../i18n/context";
@@ -35,12 +36,15 @@ function isOnScreen(box: HTMLElement | null): boolean {
   return r.bottom > v.top && r.top < v.bottom;
 }
 
+/** Thumbnails are drawn in width steps, so a sidebar being resized does not redraw them all the time. */
+const RENDER_STEP_PX = 40;
+
 export function PageThumb({ thumbs, page, number, selected, note, widthPx = THUMB_WIDTH_PX }: Props) {
   const t = useMessages();
   const boxRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   const area = page.crop ?? page;
-  const pagePx = page.width * pixelsPerPoint(area, page, widthPx);
+  const pagePx = page.width * pixelsPerPoint(area, page, Math.ceil(widthPx / RENDER_STEP_PX) * RENDER_STEP_PX);
   const priority = () => (isOnScreen(boxRef.current) ? ON_SCREEN_PRIORITY : PRELOAD_PRIORITY);
   const { url, failed } = usePageImage(thumbs, page, pagePx, visible, priority);
 
@@ -63,6 +67,11 @@ export function PageThumb({ thumbs, page, number, selected, note, widthPx = THUM
       </div>
       <figcaption>
         {number}
+        {page.tags && (
+          <span className="thumb-tags" aria-hidden>
+            {page.tags.map((tag) => <span key={tag} className="tag-dot" style={{ background: TAG_COLORS[tag] }} />)}
+          </span>
+        )}
         {note && <span className="thumb-note">{note}</span>}
       </figcaption>
     </figure>

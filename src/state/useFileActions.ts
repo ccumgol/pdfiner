@@ -1,5 +1,6 @@
 // Opening, saving, exporting and splitting. Turns workspace pages into
 // output PDFs via the engine and writes them through the Rust side.
+import { insertBefore } from "../model/selection";
 import { useCallback, useState } from "react";
 import type { ComposeRef } from "../engine/protocol";
 import { hasWhiteout, usedAssets } from "../model/marks";
@@ -10,6 +11,9 @@ import type { RangeGroup } from "../model/ranges";
 import {
   confirmDialog,
   openPdfDialog,
+  canKeepSaved,
+  chooseDialog,
+  keepSaved,
   overwriteTarget,
   pickOutputFolder,
   pickSaveTarget,
@@ -42,7 +46,12 @@ export const toRef = (p: PageRef): ComposeRef => ({
   marks: p.marks,
   fields: p.fields,
   ocr: p.ocr,
+  bookmarks: p.bookmarks?.map(({ title, level }) => ({ title, level })),
+  tags: p.tags,
 });
+
+/** The last part of a path, on either platform. */
+const fileNameOf = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
 /** Bytes of the pictures the pages' marks use, by asset id. */
 export function assetsFor(ws: Workspace, pages: readonly PageRef[]): Record<string, Uint8Array> {
@@ -59,7 +68,10 @@ export const stemOf = (name: string) => name.replace(/\.pdf$/i, "") || "document
 
 export function useFileActions(ws: Workspace, t: Messages) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  /** The file this window edits and overwrites: the first opened one, until Save As moves on to a new file. */
+  const [working, setWorking] = useState<OpenedFile | null>(null);
   const first = ws.sources[0];
+  const workingFile = working ?? first?.file ?? null;
 
   /**
    * Builds one PDF per group. A whiteout only covers what is under it, so
@@ -114,6 +126,15 @@ export function useFileActions(ws: Workspace, t: Messages) {
     }
   }, [add]);
 
+  /** Inserts chosen PDFs after the last selected page (at the end when none is). */
+  const insertDialog = useCallback(async () => {
+    try {
+      await add(await openPdfDialog(), insertBefore(ws.selection, ws.order));
+    } catch (err) {
+      setStatus({ kind: "error", action: "open", message: messageOf(err) });
+    }
+  }, [add, ws.selection, ws.order]);
+
   /** Shows an error from window and drag actions in the status line. */
   const reportError = useCallback((err: unknown) => {
     setStatus({ kind: "error", action: "open", message: messageOf(err) });
@@ -135,17 +156,32 @@ export function useFileActions(ws: Workspace, t: Messages) {
     [compose],
   );
 
+  /** Writes `pages` to the target `getTarget` gives; `after` runs once the file is written. */
   const writeOne = useCallback(
-    (pages: PageRef[], getTarget: (sourceId: number) => Promise<SaveTarget | null>) =>
+    (pages: PageRef[], getTarget: (sourceId: number) => Promise<SaveTarget | null>, after?: (target: SaveTarget) => Promise<void>) =>
       run("save", async () => {
-        if (!first || pages.length === 0) return null;
-        const target = await getTarget(first.file.id);
+        if (!workingFile || pages.length === 0) return null;
+        const target = await getTarget(workingFile.id);
         if (!target) return null;
         const files = await compose([pages]);
         await writePdf(target, files[0]);
+        await after?.(target);
         return { kind: "saved", path: target.path };
       }),
-    [compose, first, run],
+    [compose, workingFile, run],
+  );
+
+  /** After Save As: asks which file this window goes on editing, and moves to the new one if chosen. */
+  const chooseWorking = useCallback(
+    async (target: SaveTarget) => {
+      if (!canKeepSaved || !workingFile) return;
+      const newName = fileNameOf(target.path);
+      const toNew = await chooseDialog(t.saveAsContinue(newName, workingFile.name), t.saveAsContinueTitle, t.continueWithNew, t.continueWithOld);
+      if (!toNew) return;
+      const kept = await keepSaved(target);
+      if (kept) setWorking(kept);
+    },
+    [t, workingFile],
   );
 
   /**
@@ -189,12 +225,17 @@ export function useFileActions(ws: Workspace, t: Messages) {
   return {
     status,
     openDialog,
+    insertDialog,
     /** Absent where there is only one window (browser). */
     openInNewWindow: hasWindows ? openInNewWindow : undefined,
     composeQuiet,
     reportError,
     add,
-    saveAsNew: () => writeOne(ws.pages, pickSaveTarget),
+    saveAs: () => writeOne(ws.pages, pickSaveTarget, chooseWorking),
+    /** The name of the file Overwrite writes to (null before anything is open). */
+    workingName: workingFile?.name ?? null,
+    /** Save As moved this window on to a file of its own. */
+    movedOn: working !== null,
     overwrite: () => writeOne(ws.pages, overwriteTarget),
     exportSelection: () => writeOne(selectedPages, pickSaveTarget),
     split,

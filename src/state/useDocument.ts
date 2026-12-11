@@ -61,7 +61,7 @@ export function useDocument(t: Messages, askPassword: AskPassword) {
     setDialog,
     /** Asks first, then writes over the first opened file. */
     confirmOverwrite: async () => {
-      const name = ws.sources[0]?.file.name;
+      const name = io.workingName;
       if (!name || !(await confirmDialog(t.confirmOverwrite(name), t.confirmOverwriteTitle))) return;
       await io.overwrite();
     },

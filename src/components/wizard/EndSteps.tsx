@@ -70,7 +70,7 @@ export function SaveStep({ wiz, ws, selected, onSelect, onSave, nav }: SaveProps
             <input type="checkbox" checked={ws.resaveImages} onChange={(e) => ws.setResaveImages(e.target.checked)} />
             {t.resaveImages}
           </label>
-          <button className="primary" onClick={onSave}>{t.saveAsNew}</button>
+          <button className="primary" onClick={onSave}>{t.saveAs}</button>
         </>
       }
       nav={nav}

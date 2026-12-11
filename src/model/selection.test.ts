@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clickSelect, emptySelection, pruneSelection, selectAll, selectedInOrder } from "./selection";
+import { clickSelect, emptySelection, insertBefore, pruneSelection, selectAll, selectedInOrder } from "./selection";
 
 const order = ["a", "b", "c", "d", "e"];
 const plain = { toggle: false, range: false };
@@ -38,5 +38,20 @@ describe("selection", () => {
   it("lists selected keys in page order", () => {
     const s = { keys: new Set(["d", "a"]), anchor: "d" };
     expect(selectedInOrder(s, order)).toEqual(["a", "d"]);
+  });
+});
+
+describe("where inserted PDFs go", () => {
+  const order = ["a", "b", "c", "d"];
+  const sel = (...keys: string[]) => ({ keys: new Set(keys), anchor: keys[0] ?? null });
+
+  it("goes after the last selected page, in page order", () => {
+    expect(insertBefore(sel("c", "a"), order)).toBe("d");
+    expect(insertBefore(sel("b"), order)).toBe("c");
+  });
+
+  it("goes to the end with nothing selected or the last page selected", () => {
+    expect(insertBefore(sel(), order)).toBeNull();
+    expect(insertBefore(sel("d"), order)).toBeNull();
   });
 });

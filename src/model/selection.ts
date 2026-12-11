@@ -46,3 +46,12 @@ export function pruneSelection(sel: Selection, order: readonly string[]): Select
 /** Selected keys in list order. */
 export const selectedInOrder = (sel: Selection, order: readonly string[]): string[] =>
   order.filter((k) => sel.keys.has(k));
+
+/**
+ * Where inserted pages go: the page they go before, so they land right after
+ * the last selected page; null (the end) when nothing is selected.
+ */
+export function insertBefore(sel: Selection, order: readonly string[]): string | null {
+  const last = order.reduce((at, key, i) => (sel.keys.has(key) ? i : at), -1);
+  return last < 0 ? null : (order[last + 1] ?? null);
+}

@@ -44,10 +44,14 @@ function fileMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
   const idle = !doc.busy;
   const items: MenuItemSpec[] = [
     ...(app.newWindow ? [cmd("new-window", t.newWindow, app.newWindow, true, "CmdOrCtrl+N")] : []),
-    cmd("open", has ? t.addFiles : t.open, io.openDialog, idle, "CmdOrCtrl+O"),
-    ...(app.openNewWindow ? [cmd("open-new", t.menuOpenNewWindow, app.openNewWindow, idle, "CmdOrCtrl+Shift+O")] : []),
+    // A window holds one document: with one open, Open goes to a new window
+    // (where there are windows) and Insert adds pages to this one.
+    cmd("open", t.open, has && app.openNewWindow ? app.openNewWindow : io.openDialog, idle && (!has || !!app.openNewWindow), "CmdOrCtrl+O"),
+    cmd("insert", t.insertFiles, io.insertDialog, has && idle, "CmdOrCtrl+Shift+I"),
     "-",
-    cmd("save-new", t.saveAsNew, io.saveAsNew, has && idle, "CmdOrCtrl+S"),
+    cmd("wizard", t.wizard, doc.wizard, !doc.inTool),
+    "-",
+    cmd("save-new", t.saveAs, io.saveAs, has && idle, "CmdOrCtrl+S"),
     cmd("overwrite", t.overwrite, () => void doc.confirmOverwrite(), has && idle),
     cmd("export", t.exportSelection, io.exportSelection, doc.ws.selection.keys.size > 0 && idle, "CmdOrCtrl+E"),
     cmd("split", t.split, () => doc.setDialog("split"), has && idle),
@@ -72,14 +76,15 @@ function editMenu(t: Messages, doc: Doc): MenuSection {
 }
 
 function viewMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
-  const { view, setView, zoom, page } = doc.views;
+  const { view, setView, zoom, page, togglePanel } = doc.views;
   const on = !doc.inTool && doc.ws.pages.length > 0;
   const paged = on && view.sidebar;
   const set = (change: Partial<ViewSettings>) => () => setView(change);
   return {
     title: t.menuView,
     items: [
-      check("sidebar", t.viewSidebar, view.sidebar, set({ sidebar: !view.sidebar }), on, "CmdOrCtrl+Alt+S"),
+      check("panel", t.viewPanel, view.sidebar && view.panel, togglePanel, on, "CmdOrCtrl+Alt+S"),
+      check("grid", t.viewGrid, !view.sidebar, set({ sidebar: !view.sidebar }), on, "CmdOrCtrl+Alt+G"),
       "-",
       cmd("zoom-in", t.viewZoomIn, () => zoom(1), paged && canZoom(view.zoom, 1), "CmdOrCtrl+="),
       cmd("zoom-out", t.viewZoomOut, () => zoom(-1), paged && canZoom(view.zoom, -1), "CmdOrCtrl+-"),
@@ -116,7 +121,6 @@ function toolsMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
   const items: MenuItemSpec[] = [
     cmd("crop", t.crop, doc.crop, ready, "CmdOrCtrl+K"),
     cmd("annotate", t.annotate, doc.annotate, ready, "CmdOrCtrl+Shift+A"),
-    cmd("wizard", t.wizard, doc.wizard, !doc.inTool),
     ...(app.ocr ? [cmd("ocr", t.ocrButton, () => void doc.ocr.start(), ready && doc.ocr.state.kind !== "running")] : []),
     ...(app.openMcp ? ["-" as const, cmd("mcp", t.mcpButton, app.openMcp)] : []),
   ];

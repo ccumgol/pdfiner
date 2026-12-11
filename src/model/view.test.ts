@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canZoom, DEFAULT_VIEW, fitScale, loadView, spreadOf, spreads, stepZoom, storeView } from "./view";
+import { canZoom, clampPanelWidth, DEFAULT_VIEW, fitScale, loadView, PANEL_MAX_PX, PANEL_MIN_PX, spreadOf, spreads, stepZoom, storeView } from "./view";
 
 describe("spreads", () => {
   it("shows one page at a time", () => {
@@ -73,7 +73,20 @@ describe("zoom steps", () => {
 
   it("reads views saved before zoom existed at the fitted size", () => {
     const old = { sidebar: true, fit: "width", continuous: false, twoUp: false };
-    expect(loadView({ getItem: () => JSON.stringify(old) })).toEqual({ ...old, zoom: 1 });
+    expect(loadView({ getItem: () => JSON.stringify(old) })).toEqual({ ...old, zoom: 1, panel: true, tab: "pages", panelWidth: DEFAULT_VIEW.panelWidth });
     expect(loadView({ getItem: () => JSON.stringify({ ...old, zoom: 99 }) }).zoom).toBe(1);
+  });
+});
+
+describe("side panel width", () => {
+  it("never goes below the page-thumbnail width or above the maximum", () => {
+    expect(clampPanelWidth(50)).toBe(PANEL_MIN_PX);
+    expect(clampPanelWidth(9999)).toBe(PANEL_MAX_PX);
+    expect(clampPanelWidth(250.4)).toBe(250);
+  });
+
+  it("keeps a saved width within the limits", () => {
+    const saved = { ...DEFAULT_VIEW, panelWidth: 20 };
+    expect(loadView({ getItem: () => JSON.stringify(saved) }).panelWidth).toBe(PANEL_MIN_PX);
   });
 });

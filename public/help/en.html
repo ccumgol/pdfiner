@@ -27,8 +27,8 @@
 
 <h2 id="open">1. Opening and merging</h2>
 <ul>
-<li>Choose <b>Open PDF…</b> or drop PDFs on the window.</li>
-<li>With a document open, <b>Add PDFs…</b> or dropping adds the pages to it (merging). Dropped files go where the blue line shows.</li>
+<li>Choose <b>Open PDF…</b> (<kbd>⌘O</kbd>) or drop PDFs on the window. When the window already has a document, the file opens in a new window.</li>
+<li><b>Insert PDF…</b> (<kbd>⇧⌘I</kbd>) puts the chosen PDF's pages into this document (merging), right after the selected pages, or at the end when none is selected. Dropped files go where the blue line shows.</li>
 <li><b>New Window</b> (<kbd>⌘N</kbd> / <kbd>Ctrl+N</kbd>): each window has its own pages and its own undo.</li>
 <li>Password-protected PDFs ask for the password when opened.</li>
 </ul>
@@ -37,7 +37,14 @@
 <ul>
 <li><b>Top toolbar</b>: files, the big tools (Straighten &amp; crop, Add &amp; annotate, Scan clean-up), undo, split view and the AI assistant. Hover an icon to see its name and shortcut.</li>
 <li><b>Show Button Names</b> (the tag button, or the View menu) writes the names next to all icons.</li>
-<li><b>Page panel</b> on the left: thumbnails. Hide it to see all thumbnails in a grid.</li>
+<li><b>Sidebar</b> on the left: open and close it with the leftmost top button (<kbd>⌥⌘S</kbd>); closed, the pages get wider. It has four tabs.
+<ul>
+<li><b>Pages</b>: thumbnails.</li>
+<li><b>Contents</b>: PDF bookmarks. Go to a page, press Add Bookmark and type a name. Double-click to rename; the buttons below indent, outdent and remove. Click an entry to go to its page. Bookmarks move with their pages and are saved in the PDF.</li>
+<li><b>Marks</b>: the text, shapes, signatures and other marks, page by page. Click one to go to its page.</li>
+<li><b>Tags</b>: select pages and click a colour to tag them; click again to untag. Tagged pages are listed by colour, one click away. Tags are saved in the PDF and come back when PDFiner opens it again.</li>
+</ul></li>
+<li><b>All Thumbnails</b> (leftmost view bar button, <kbd>⌥⌘G</kbd>): all pages as a thumbnail grid in the middle.</li>
 <li><b>Middle</b>: the pages themselves. The view bar picks Fit Page, Fit Width, Continuous and Two Pages. Zoom with <kbd>⌘=</kbd> and <kbd>⌘-</kbd>, the View menu or the magnifier buttons in the top bar and view bar; click the percentage or a fit button to go back to the fitted size.</li>
 <li><b>Properties panel</b> on the right: what you can do with the selected pages, and the options of the command in use.</li>
 </ul>
@@ -63,7 +70,7 @@
 </ul>
 
 <h2 id="wizard">6. Scan clean-up wizard</h2>
-<p>Cleans a double-sided scan step by step: import → straighten → paper and placement → pages to check → save. Each step shows a preview to approve, and you can go back. With a scanner connected you can scan right in the wizard (resolution, colour, flatbed or feeder, duplex).</p>
+<p>Open it from the File menu or the top bar. It cleans a double-sided scan step by step: import → straighten → paper and placement → pages to check → save. Each step shows a preview to approve, and you can go back. With a scanner connected you can scan right in the wizard (resolution, colour, flatbed or feeder, duplex).</p>
 
 <h2 id="annotate">7. Add &amp; annotate</h2>
 <table>
@@ -105,7 +112,7 @@
 
 <h2 id="save">11. Saving</h2>
 <ul>
-<li><b>Save as new file…</b> (<kbd>⌘S</kbd>) is the default; the original stays as it was.</li>
+<li><b>Save As…</b> (<kbd>⌘S</kbd>) is the default; the original stays as it was. After saving, choose <b>Continue with New File</b> or <b>Continue with Old File</b>. With the new file, the window title and Overwrite Original point at it.</li>
 <li><b>Overwrite original</b> asks once more before changing the original. Documents without an original file (such as fresh scans) cannot be overwritten.</li>
 </ul>
 
@@ -120,8 +127,9 @@
 <p><kbd>⌘</kbd> on macOS is <kbd>Ctrl</kbd> on Windows.</p>
 <table>
 <tr><td><kbd>⌘N</kbd></td><td>New window</td></tr>
-<tr><td><kbd>⌘O</kbd></td><td>Open / add PDFs</td></tr>
-<tr><td><kbd>⌘S</kbd></td><td>Save as new file</td></tr>
+<tr><td><kbd>⌘O</kbd></td><td>Open PDF</td></tr>
+<tr><td><kbd>⇧⌘I</kbd></td><td>Insert PDF</td></tr>
+<tr><td><kbd>⌘S</kbd></td><td>Save As</td></tr>
 <tr><td><kbd>⌘E</kbd></td><td>Export selected pages</td></tr>
 <tr><td><kbd>⌘Z</kbd> / <kbd>⇧⌘Z</kbd></td><td>Undo / redo</td></tr>
 <tr><td><kbd>⌘A</kbd></td><td>Select all pages</td></tr>
@@ -129,7 +137,8 @@
 <tr><td><kbd>⌘D</kbd></td><td>Duplicate</td></tr>
 <tr><td><kbd>⌘K</kbd></td><td>Straighten &amp; crop</td></tr>
 <tr><td><kbd>⇧⌘A</kbd></td><td>Add &amp; annotate</td></tr>
-<tr><td><kbd>⌥⌘S</kbd></td><td>Show / hide the page panel</td></tr>
+<tr><td><kbd>⌥⌘S</kbd></td><td>Open / close the sidebar</td></tr>
+<tr><td><kbd>⌥⌘G</kbd></td><td>All thumbnails</td></tr>
 <tr><td><kbd>⌘0</kbd> / <kbd>⌘9</kbd></td><td>Fit page / fit width</td></tr>
 <tr><td><kbd>⌘=</kbd> / <kbd>⌘-</kbd></td><td>Zoom in / zoom out</td></tr>
 <tr><td><kbd>⌥⌘D</kbd></td><td>Split view</td></tr>

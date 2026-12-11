@@ -32,6 +32,9 @@ struct Registry {
     opened: HashMap<u32, PathBuf>,
     save_targets: HashMap<u32, PathBuf>,
     folders: HashMap<u32, PathBuf>,
+    /// Save targets already written, by target id, until the window keeps
+    /// editing the new file (keep_saved) or forgets them.
+    written: HashMap<u32, PathBuf>,
     /// Opened files that are fresh scans in the temporary scan folder:
     /// never overwritten, and saved to Documents by default.
     scanned: HashSet<u32>,
@@ -420,7 +423,25 @@ pub fn write_pdf(request: Request<'_>, registry: State<'_, FileRegistry>) -> Res
         .save_targets
         .remove(&target_id)
         .ok_or_else(|| format!("unknown save target {target_id}"))?;
-    write_atomic(&path, bytes)
+    write_atomic(&path, bytes)?;
+    let mut reg = lock(&registry)?;
+    reg.written.clear();
+    reg.written.insert(target_id, path);
+    Ok(())
+}
+
+/// Makes the file just written to save target `target_id` an opened file,
+/// so the window can go on editing it (Save As, "continue with the new file").
+#[tauri::command]
+pub fn keep_saved(target_id: u32, registry: State<'_, FileRegistry>) -> Result<OpenedFile, String> {
+    let mut reg = lock(&registry)?;
+    let path = reg
+        .written
+        .remove(&target_id)
+        .ok_or_else(|| format!("nothing was saved to target {target_id}"))?;
+    register_opened(&mut reg, [path])
+        .pop()
+        .ok_or_else(|| "could not register the saved file".to_string())
 }
 
 #[cfg(test)]

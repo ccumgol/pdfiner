@@ -11,8 +11,8 @@ function fakeDoc(pages: number, selected: number, inTool = false): Doc {
   const keys = new Set(Array.from({ length: selected }, (_, i) => `k${i}`));
   return {
     ws: { pages: Array.from({ length: pages }), selection: { keys }, canUndo: true, canRedo: false, undo: noop, redo: noop, selectAll: noop, clearSelection: noop, rotate: noop, duplicate: noop, remove: noop },
-    io: { openDialog: noop, saveAsNew: noop, exportSelection: noop },
-    views: { view: DEFAULT_VIEW, setView: noop, zoom: noop, page: noop },
+    io: { openDialog: noop, insertDialog: noop, saveAs: noop, exportSelection: noop },
+    views: { view: DEFAULT_VIEW, setView: noop, zoom: noop, page: noop, togglePanel: noop },
     ocr: { start: noop, state: { kind: "idle" } },
     busy: false,
     inTool,
@@ -41,14 +41,29 @@ describe("the menu bar", () => {
     const doc = fakeDoc(3, 0);
     expect(find(doc, "undo")?.enabled).toBe(true);
     expect(find(doc, "redo")?.enabled).toBe(false);
-    expect(find(doc, "sidebar")?.checked).toBe(DEFAULT_VIEW.sidebar);
+    expect(find(doc, "panel")?.checked).toBe(DEFAULT_VIEW.panel);
+    expect(find(doc, "grid")?.checked).toBe(!DEFAULT_VIEW.sidebar);
     expect(find(doc, "split-view")?.checked).toBe(false);
   });
 
-  it("opens files when empty and adds them otherwise", () => {
-    expect(find(fakeDoc(0, 0), "open")?.label).toBe(en.open);
-    expect(find(fakeDoc(2, 0), "open")?.label).toBe(en.addFiles);
+  it("opens into this window when empty, else a new one, and inserts only into a document", () => {
+    const newWindow = () => "new";
+    const withWindows = { ...app, openNewWindow: newWindow };
+    const open = (pages: number, a = app) => buildMenus(en, fakeDoc(pages, 0), a).flatMap((m) => m.items).find((i): i is Command => i !== "-" && i.id === "open");
+    expect(open(0)?.label).toBe(en.open);
+    expect(open(2, withWindows)?.run).toBe(newWindow);
+    expect(open(2)?.enabled).toBe(false);
+    expect(find(fakeDoc(0, 0), "insert")?.enabled).toBe(false);
+    expect(find(fakeDoc(2, 0), "insert")?.label).toBe(en.insertFiles);
     expect(find(fakeDoc(0, 0), "save-new")?.enabled).toBe(false);
+  });
+
+  it("keeps the scan clean-up wizard in the File menu", () => {
+    const [file, , , , tools] = buildMenus(en, fakeDoc(2, 0), app);
+    const ids = (m: typeof file) => m.items.map((i) => (i === "-" ? "-" : i.id));
+    expect(ids(file)).toContain("wizard");
+    expect(ids(tools)).not.toContain("wizard");
+    expect(ids(file)).not.toContain("open-new");
   });
 
   it("changes its signature only when something shown changes", () => {

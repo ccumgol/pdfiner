@@ -50,12 +50,22 @@ const tauri = {
 
   confirmDialog: (message: string, title?: string) => ask(message, { title, kind: "warning" }),
 
+  /** A question with two named answers; true for `yes`. */
+  chooseDialog: (message: string, title: string, yes: string, no: string) =>
+    ask(message, { title, kind: "info", okLabel: yes, cancelLabel: no }),
+
+  /** Opens the file just written to `target` for editing in this window; null where that cannot be done. */
+  keepSaved: (target: SaveTarget) => invoke<OpenedFile>("keep_saved", { targetId: target.id }) as Promise<OpenedFile | null>,
+
   /** Keeps PDF bytes made in the app (pages from the other side of split view) like an opened file. */
   keepPdf: (bytes: Uint8Array, fileName: string) =>
     invoke<OpenedFile>("keep_pdf", bytes, { headers: { "x-file-name": encodeURIComponent(fileName) } }),
 };
 
 const impl: typeof tauri = isTauri() ? tauri : browser;
+
+/** Save As can go on editing the new file (not in a browser, where saving downloads). */
+export const canKeepSaved = isTauri();
 
 export const {
   openPdfDialog,
@@ -68,5 +78,7 @@ export const {
   onPdfDropped,
   onFileDragOver,
   confirmDialog,
+  chooseDialog,
+  keepSaved,
   keepPdf,
 } = impl;
