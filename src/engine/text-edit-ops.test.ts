@@ -1,7 +1,7 @@
 import * as mupdf from "mupdf";
 import { describe, expect, it } from "vitest";
 import type { EditTextMark } from "../model/marks";
-import { fontAsset, newEditTextMark } from "../model/text-edit";
+import { fontAsset, newEditTextMark, usedFonts } from "../model/text-edit";
 import { makePdf } from "../test/fixtures";
 import { makeScanPdf } from "../test/scan-fixtures";
 import { composePdf, openPdf } from "./pdf-ops";
@@ -53,6 +53,27 @@ describe("saving rewritten lines", () => {
     const doc = openPdf(out);
     expect(pageLines(doc, 0).lines[0].text).toBe("명조 글자");
     expect(new TextDecoder().decode(out.slice(0, 200_000))).toContain("NanumMyeongjo");
+  });
+
+  it("writes a chosen Google font, and no bundled font when it has every letter", () => {
+    // Nanum Myeongjo stands in for a downloaded family here.
+    const assets = { ...FONTS, [fontAsset("web:Test Font")]: font("NanumMyeongjo.otf") };
+    const out = edited(makePdf(1), (m) => ({ ...m, text: "새 글꼴", webFont: "Test Font" }), assets);
+    const text = new TextDecoder().decode(out.slice(0, 200_000));
+    expect(text).toContain("PfEditW");
+    expect(text).not.toContain("PfEditSans");
+    expect(pageLines(openPdf(out), 0).lines[0].text).toBe("새 글꼴");
+  });
+
+  it("asks for both the Google font and the bundled one when saving", () => {
+    const page = { key: "a", docId: 1, srcIndex: 0, rotation: 0 as const, width: 1, height: 1 };
+    const mark = { ...newEditTextMark("e", pageLines(openPdf(makePdf(1)), 0).lines[0], { lines: [], scan: false }, WHITE), webFont: "Gaegu" };
+    expect([...usedFonts([{ ...page, marks: [mark] }])].sort()).toEqual(["sans", "web:Gaegu"]);
+  });
+
+  it("leaves text under an added line in place", () => {
+    const out = edited(makePdf(1), (m) => ({ ...m, text: "추가", original: "", addedLine: true }));
+    expect(pageTextLines(openPdf(out), 0).map((l) => l.text).join(" ")).toContain("Page 1");
   });
 
   it("removes the line when the new text is empty", () => {

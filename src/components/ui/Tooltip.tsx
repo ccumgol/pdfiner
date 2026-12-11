@@ -2,6 +2,7 @@
 // after a short pause under the pointer or on keyboard focus. Unlike the
 // native `title`, it appears quickly and matches the app's look.
 import { useEffect, useState } from "react";
+import { useSettings } from "../../state/settings-context";
 
 const SHOW_DELAY_MS = 350;
 const GAP_PX = 6;
@@ -19,6 +20,7 @@ function tipFor(el: HTMLElement): Tip | null {
 const tipped = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>("[data-tip]") : null);
 
 export function Tooltip() {
+  const enabled = useSettings().settings.tooltips;
   const [tip, setTip] = useState<Tip | null>(null);
   useEffect(() => {
     let timer = 0;
@@ -50,7 +52,7 @@ export function Tooltip() {
       window.removeEventListener("blur", hide);
     };
   }, []);
-  if (!tip) return null;
+  if (!tip || !enabled) return null;
   return (
     <div className={`tooltip ${tip.above ? "tooltip-above" : ""}`} role="tooltip" style={{ left: tip.x, top: tip.y }}>
       {tip.text}

@@ -15,6 +15,9 @@ type Dropped = { files: OpenedFile[]; x: number; y: number };
 
 const DROPPED_EVENT = "pdf-dropped";
 
+/** A Google Fonts family as the font search lists it. */
+export type GoogleFont = { family: string; category: string; korean: boolean; popularity: number };
+
 const tauri = {
   openPdfDialog: () => invoke<OpenedFile[]>("open_pdf_dialog"),
 
@@ -57,12 +60,21 @@ const tauri = {
   /** Opens the file just written to `target` for editing in this window; null where that cannot be done. */
   keepSaved: (target: SaveTarget) => invoke<OpenedFile>("keep_saved", { targetId: target.id }) as Promise<OpenedFile | null>,
 
+  /** The Google Fonts families (M7-6), downloaded the first time and kept for a week. */
+  googleFontsList: () => invoke<GoogleFont[]>("google_fonts_list"),
+
+  /** The regular font file of a Google Fonts family, downloaded once and then kept. */
+  googleFontFile: (family: string) => invoke<ArrayBuffer>("google_font_file", { family }).then((b) => new Uint8Array(b)),
+
   /** Keeps PDF bytes made in the app (pages from the other side of split view) like an opened file. */
   keepPdf: (bytes: Uint8Array, fileName: string) =>
     invoke<OpenedFile>("keep_pdf", bytes, { headers: { "x-file-name": encodeURIComponent(fileName) } }),
 };
 
 const impl: typeof tauri = isTauri() ? tauri : browser;
+
+/** Google Fonts need the app (a web page cannot fetch the font files). */
+export const canUseGoogleFonts = isTauri();
 
 /** Save As can go on editing the new file (not in a browser, where saving downloads). */
 export const canKeepSaved = isTauri();
@@ -80,5 +92,7 @@ export const {
   confirmDialog,
   chooseDialog,
   keepSaved,
+  googleFontsList,
+  googleFontFile,
   keepPdf,
 } = impl;

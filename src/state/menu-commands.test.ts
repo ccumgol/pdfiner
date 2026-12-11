@@ -24,7 +24,7 @@ function fakeDoc(pages: number, selected: number, inTool = false): Doc {
   } as unknown as Doc;
 }
 
-const app = { ocr: true, split: false, toggleSplit: noop, labels: false, toggleLabels: noop, openHelp: noop };
+const app = { ocr: true, split: false, toggleSplit: noop, labels: false, toggleLabels: noop, openHelp: noop, openSettings: noop };
 const find = (doc: Doc, id: string) =>
   buildMenus(en, doc, app)
     .flatMap((m) => m.items)
@@ -64,6 +64,15 @@ describe("the menu bar", () => {
     expect(ids(file)).toContain("wizard");
     expect(ids(tools)).not.toContain("wizard");
     expect(ids(file)).not.toContain("open-new");
+  });
+
+  it("puts Settings in the macOS app menu, else at the end of Tools", () => {
+    const ids = (sections: ReturnType<typeof buildMenus>) => sections.map((m) => [m.appMenu ?? false, m.items.map((i) => (i === "-" ? "-" : i.id))]);
+    const mac = buildMenus(en, fakeDoc(1, 0), { ...app, settingsInAppMenu: true });
+    expect(ids(mac)[0]).toEqual([true, ["settings"]]);
+    const win = buildMenus(en, fakeDoc(1, 0), app);
+    expect(win.some((m) => m.appMenu)).toBe(false);
+    expect(win[4].items.at(-1)).toMatchObject({ id: "settings", accel: "CmdOrCtrl+," });
   });
 
   it("changes its signature only when something shown changes", () => {

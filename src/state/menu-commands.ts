@@ -15,7 +15,12 @@ export type Command = {
   readonly run: () => void;
 };
 export type MenuItemSpec = Command | "-";
-export type MenuSection = { readonly title: string; readonly items: readonly MenuItemSpec[] };
+export type MenuSection = {
+  readonly title: string;
+  readonly items: readonly MenuItemSpec[];
+  /** Goes into the macOS app menu (named after the app) instead of a menu of its own. */
+  readonly appMenu?: boolean;
+};
 
 /** App-wide pieces the menus need besides the focused document. */
 export type MenuApp = {
@@ -30,7 +35,13 @@ export type MenuApp = {
   /** "Show Button Names" is on. */
   labels: boolean;
   toggleLabels: () => void;
+  openSettings: () => void;
+  /** Settings… goes into the macOS app menu instead of Tools. */
+  settingsInAppMenu?: boolean;
 };
+
+/** Settings…: macOS keeps it in the app menu (see platform/menu.ts), Windows at the end of Tools. */
+export const settingsCommand = (t: Messages, app: MenuApp): Command => cmd("settings", t.settings, app.openSettings, true, "CmdOrCtrl+,");
 
 const cmd = (id: string, label: string, run: () => void, enabled = true, accel?: string): Command => ({ id, label, run, enabled, accel });
 const check = (id: string, label: string, checked: boolean, run: () => void, enabled = true, accel?: string): Command => ({
@@ -123,6 +134,7 @@ function toolsMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
     cmd("annotate", t.annotate, doc.annotate, ready, "CmdOrCtrl+Shift+A"),
     ...(app.ocr ? [cmd("ocr", t.ocrButton, () => void doc.ocr.start(), ready && doc.ocr.state.kind !== "running")] : []),
     ...(app.openMcp ? ["-" as const, cmd("mcp", t.mcpButton, app.openMcp)] : []),
+    ...(app.settingsInAppMenu ? [] : ["-" as const, settingsCommand(t, app)]),
   ];
   return { title: t.menuTools, items };
 }
@@ -137,7 +149,8 @@ function helpMenu(t: Messages, app: MenuApp): MenuSection {
 }
 
 export function buildMenus(t: Messages, doc: Doc, app: MenuApp): MenuSection[] {
-  return [fileMenu(t, doc, app), editMenu(t, doc), viewMenu(t, doc, app), pageMenu(t, doc), toolsMenu(t, doc, app), helpMenu(t, app)];
+  const appItems: MenuSection[] = app.settingsInAppMenu ? [{ title: t.appName, items: [settingsCommand(t, app)], appMenu: true }] : [];
+  return [...appItems, fileMenu(t, doc, app), editMenu(t, doc), viewMenu(t, doc, app), pageMenu(t, doc), toolsMenu(t, doc, app), helpMenu(t, app)];
 }
 
 /** Changes when anything shown in the menus changes (labels, enabled, checked). */

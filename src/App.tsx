@@ -4,7 +4,8 @@ import { HelpDialog } from "./components/HelpDialog";
 import { McpDialog } from "./components/McpDialog";
 import { usePasswordPrompt } from "./components/security/PasswordPrompt";
 import { Toolbar } from "./components/Toolbar";
-import { LabelsContext, useLabelsSetting } from "./components/ui/labels";
+import { SettingsDialog } from "./components/SettingsDialog";
+import { useSettings } from "./state/settings-context";
 import { Tooltip } from "./components/ui/Tooltip";
 import { PaneActiveContext, TopBarContext } from "./components/ui/top-bar";
 import { useMessages } from "./i18n/context";
@@ -14,6 +15,7 @@ import { hasWindows, newWindow } from "./platform/windows";
 import { buildMenus, type HelpPage } from "./state/menu-commands";
 import type { Doc } from "./state/useDocument";
 import { useDocWindow } from "./state/useDocWindow";
+import { isMac } from "./platform/menu";
 import { hasMenu, useMenuBar } from "./state/useMenuBar";
 import { useSplit } from "./state/useSplit";
 import "./App.css";
@@ -72,7 +74,9 @@ export default function App() {
   const mcp = useMcp(doc.ws, doc.io, t);
   const [mcpOpen, setMcpOpen] = useState(false);
   const [help, setHelp] = useState<HelpPage | null>(null);
-  const labels = useLabelsSetting();
+  const { settings, change: changeSettings } = useSettings();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const toggleLabels = () => changeSettings({ labels: !settings.labels });
   const [topBar, setTopBar] = useState<HTMLDivElement | null>(null);
   const openNewWindow = hasWindows ? () => void newWindow().catch(doc.io.reportError) : undefined;
   useShortcuts(doc, hasMenu);
@@ -90,8 +94,10 @@ export default function App() {
     split: split.split,
     toggleSplit: split.toggle,
     openHelp: setHelp,
-    labels: labels.on,
-    toggleLabels: labels.toggle,
+    labels: settings.labels,
+    toggleLabels,
+    openSettings: () => setSettingsOpen(true),
+    settingsInAppMenu: isMac,
   }).map((m) => ({ ...m, items: m.items.map((i) => (i !== "-" && i.id === "select-all" ? { ...i, run: selectAllOr(i.run) } : i)) }));
   useMenuBar(menus, t.appName, t.menuWindow, doc.io.reportError);
 
@@ -109,7 +115,6 @@ export default function App() {
   );
 
   return (
-    <LabelsContext.Provider value={labels.on}>
     <TopBarContext.Provider value={topBar}>
     <div className="app">
         <Toolbar
@@ -130,8 +135,7 @@ export default function App() {
           mcpOn={mcp.enabled}
           splitOn={split.split}
           onSplitView={split.toggle}
-          labelsOn={labels.on}
-          onToggleLabels={labels.toggle}
+          onSettings={() => setSettingsOpen(true)}
           onHelp={() => setHelp("manual")}
           onZoom={doc.views.view.sidebar ? doc.views.zoom : undefined}
           zoom={doc.views.view.zoom}
@@ -145,9 +149,9 @@ export default function App() {
         {passwordPrompt.dialog}
         <McpDialog open={mcpOpen} mcp={mcp} onClose={() => setMcpOpen(false)} />
         <HelpDialog page={help} onClose={() => setHelp(null)} />
+        <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} onMcp={mcp.available ? () => setMcpOpen(true) : undefined} />
         <Tooltip />
     </div>
     </TopBarContext.Provider>
-    </LabelsContext.Provider>
   );
 }

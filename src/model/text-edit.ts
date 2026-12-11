@@ -47,9 +47,14 @@ export function withRecognized(found: PageLines, ocr: readonly OcrLine[] | undef
   return { ...found, lines: [...found.lines, ...recognized], scan: found.scan || recognized.length > 0 };
 }
 
-export type FontFamily = "sans" | "serif";
+/** A bundled font, or a downloaded Google Fonts family (`web:Nanum Pen Script`). */
+export type FontFamily = "sans" | "serif" | `web:${string}`;
 export const fontAsset = (family: FontFamily) => `font:${family}`;
-export const fontOf = (m: Pick<EditTextMark, "serif">): FontFamily => (m.serif ? "serif" : "sans");
+/** The bundled font of the line's kind: it fills in letters other fonts lack. */
+export const baseFontOf = (m: Pick<EditTextMark, "serif">): "sans" | "serif" => (m.serif ? "serif" : "sans");
+export const fontOf = (m: Pick<EditTextMark, "serif" | "webFont">): FontFamily => (m.webFont ? `web:${m.webFont}` : baseFontOf(m));
+/** The Google Fonts family name of a `web:` family, else null. */
+export const webFamily = (family: FontFamily): string | null => (family.startsWith("web:") ? family.slice(4) : null);
 
 const BLACK: Rgb = [0, 0, 0];
 /** The size is kept within the line's height, so the new text fits where the old was. */
@@ -84,6 +89,12 @@ export function lineAt(lines: readonly TextLine[], x: number, y: number): TextLi
   return lines.find(({ rect: r }) => x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height);
 }
 
+/** The line whose middle is closest to page height `y` (for sweeping across the gaps between lines). */
+export function nearestLine(lines: readonly TextLine[], y: number): TextLine | undefined {
+  const mid = ({ rect: r }: TextLine) => Math.abs(r.y + r.height / 2 - y);
+  return lines.reduce<TextLine | undefined>((best, l) => (!best || mid(l) < mid(best) ? l : best), undefined);
+}
+
 /** True when two areas overlap by more than half of the smaller one. */
 export function sameArea(a: CropRect, b: CropRect): boolean {
   const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
@@ -99,6 +110,12 @@ export function sameArea(a: CropRect, b: CropRect): boolean {
  */
 export function usedFonts(pages: readonly PageRef[]): Set<FontFamily> {
   const out = new Set<FontFamily>();
-  pages.forEach((p) => p.marks?.forEach((m) => m.kind === "edittext" && out.add(fontOf(m))));
+  pages.forEach((p) =>
+    p.marks?.forEach((m) => {
+      if (m.kind !== "edittext") return;
+      out.add(fontOf(m));
+      out.add(baseFontOf(m));
+    }),
+  );
   return out;
 }

@@ -1,16 +1,20 @@
 // State of the annotate screen: which page, which tool, the current style,
 // the selected mark and the text being typed. Every finished change goes
 // to the workspace as one undoable step.
+import { applyBlock, blockText } from "../model/text-block";
+import type { PageLines, TextLine } from "../model/text-edit";
 import { withTextBoxLook } from "../model/text-box";
 import { restackMark, type Restack } from "../model/mark-order";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { MarkTool } from "../i18n/marks-messages";
 import { colorGroup, DEFAULT_STYLE, DEFAULT_TOOL_COLORS, type MarkStyle, type ToolColors } from "../model/mark-draft";
-import { addMark, isSideways, removeMark, replaceMark, withShownHeight, type Mark, type Rgb } from "../model/marks";
+import { addMark, isSideways, newMarkId, removeMark, replaceMark, withShownHeight, type Mark, type Rgb } from "../model/marks";
 import type { Workspace } from "./useWorkspace";
 
 /** A text box or note being typed; `isNew` marks are added only when done. */
 export type Editing = { readonly mark: Mark & { kind: "text" | "note" | "callout" | "edittext" }; readonly isNew: boolean };
+/** Several page lines open in one box (see text-block.ts). */
+export type BlockEditing = { readonly lines: readonly TextLine[]; readonly found: PageLines; readonly text: string; readonly paper: Rgb };
 
 /** A text box made tall enough (as shown) for what was typed into it. */
 function grown<M extends Editing["mark"]>(mark: M, shownHeight?: number): M {
@@ -39,6 +43,7 @@ function restyle(m: Mark, style: Partial<MarkStyle>): Mark {
         size: style.fontSize ?? m.size,
         serif: style.serif ?? m.serif,
         keepFont: style.keepFont ?? m.keepFont,
+        webFont: style.webFont === undefined ? m.webFont : style.webFont || undefined,
       };
     case "badge":
       return { ...m, color: style.color ?? m.color };
@@ -93,6 +98,7 @@ export function useAnnotate(ws: Workspace, startKey: string, firstTool: MarkTool
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [colors, setColors] = useState<ToolColors>(DEFAULT_TOOL_COLORS);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [block, setBlock] = useState<BlockEditing | null>(null);
 
   const index = Math.max(0, ws.pages.findIndex((p) => p.key === key));
   const page = ws.pages[index] ?? ws.pages[0];
@@ -171,6 +177,22 @@ export function useAnnotate(ws: Workspace, startKey: string, firstTool: MarkTool
       if (done?.kind === "edittext") change(replaceMark({ ...done, paper }));
     },
     finishEditing,
+    /** Opens lines for rewriting together. */
+    editBlock: (lines: readonly TextLine[], found: PageLines) => {
+      finishEditing();
+      setSelectedId(null);
+      setBlock({ lines, found, text: blockText(lines, latestMarks.current), paper: [1, 1, 1] });
+    },
+    block,
+    /** The paper colour read off the picture after the block opened. */
+    setBlockPaper: (paper: Rgb) => setBlock((b) => (b ? { ...b, paper } : b)),
+    /** Ends block typing: `text` null leaves the lines as they were. */
+    finishBlock: (text: string | null) => {
+      if (block && text !== null && text !== block.text) {
+        change((marks) => applyBlock(marks, { lines: block.lines, text, found: block.found, paper: block.paper, newId: newMarkId }));
+      }
+      setBlock(null);
+    },
     add: (m: Mark) => change(addMark(m)),
     replace: (m: Mark) => change(replaceMark(m)),
     /** Moves the selected mark in the stacking order. */

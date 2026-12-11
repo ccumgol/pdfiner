@@ -1,16 +1,19 @@
-// The bundled substitute fonts (M7), read once and handed to the PDF worker
-// when a save has rewritten lines. They ship inside the app, so nothing is
-// downloaded.
+// The fonts of rewritten lines (M7), read once and handed to the PDF worker
+// when a save has rewritten lines: the bundled Nanum fonts, and Google Fonts
+// families the person picked (downloaded by the app once, then kept).
 import sansUrl from "../assets/fonts/NanumGothic.otf?url";
 import serifUrl from "../assets/fonts/NanumMyeongjo.otf?url";
 import type { PageRef } from "../model/pages";
-import { fontAsset, usedFonts, type FontFamily } from "../model/text-edit";
+import { fontAsset, usedFonts, webFamily, type FontFamily } from "../model/text-edit";
+import { googleFontFile } from "./files";
 
-const URLS: Record<FontFamily, string> = { sans: sansUrl, serif: serifUrl };
+const URLS = { sans: sansUrl, serif: serifUrl } as const;
 const loaded = new Map<FontFamily, Promise<Uint8Array>>();
 
 async function load(family: FontFamily): Promise<Uint8Array> {
-  const res = await fetch(URLS[family]);
+  const web = webFamily(family);
+  if (web !== null) return googleFontFile(web);
+  const res = await fetch(URLS[family as keyof typeof URLS]);
   if (!res.ok) throw new Error(`Could not read the ${family} font (${res.status})`);
   return new Uint8Array(await res.arrayBuffer());
 }
@@ -33,4 +36,26 @@ export async function fontsFor(pages: readonly PageRef[]): Promise<Record<string
   const families = [...usedFonts(pages)];
   const bytes = await Promise.all(families.map(fontBytes));
   return Object.fromEntries(families.map((f, k) => [fontAsset(f), bytes[k]]));
+}
+
+/** The CSS family a downloaded Google font is shown under on screen. */
+export const webFontCss = (family: string) => `"PDFiner Web ${family.replace(/"/g, "")}"`;
+const faces = new Map<string, Promise<void>>();
+
+/** Makes a Google font usable on screen (downloading it if needed); resolves once it is. */
+export function loadWebFontFace(family: string): Promise<void> {
+  let ready = faces.get(family);
+  if (!ready) {
+    ready = fontBytes(`web:${family}`)
+      .then(async (bytes) => {
+        const face = new FontFace(webFontCss(family).slice(1, -1), bytes.slice().buffer);
+        document.fonts.add(await face.load());
+      })
+      .catch((err: unknown) => {
+        faces.delete(family);
+        throw err;
+      });
+    faces.set(family, ready);
+  }
+  return ready;
 }

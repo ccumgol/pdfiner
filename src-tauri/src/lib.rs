@@ -1,6 +1,7 @@
 mod doc_window;
 mod dragout;
 mod files;
+mod google_fonts;
 mod mcp;
 mod ocr;
 mod scanner;
@@ -31,6 +32,8 @@ pub fn run() {
             files::write_pdf_in_folder,
             files::write_pdf,
             files::keep_saved,
+            google_fonts::google_fonts_list,
+            google_fonts::google_font_file,
             scanner::list_scanners,
             scanner::scan,
             scanner::cancel_scan,

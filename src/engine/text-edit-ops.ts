@@ -6,7 +6,7 @@
 // font, which is cut down to the glyphs used when the file is saved.
 import * as mupdf from "mupdf";
 import type { EditTextMark, Mark } from "../model/marks";
-import { fontAsset, fontOf, type FontFamily, type PageLines, type TextLine } from "../model/text-edit";
+import { baseFontOf, fontAsset, fontOf, webFamily, type FontFamily, type PageLines, type TextLine } from "../model/text-edit";
 import { charsOf, keepsFont, keptTextArray } from "../model/font-reuse";
 import { PdfOpsError } from "./errors";
 import { pageFonts, type PageFont } from "./font-reuse-ops";
@@ -30,8 +30,20 @@ const BAND_BOTTOM_EM = 0.2;
 const MAX_HEIGHT_EM = 2;
 const SERIF_NAME = /myeong|batang|serif|times|mincho|song|georgia|garamond|roman/i;
 const SANS_NAME = /gothic|sans|dotum|gulim|arial|helvet|malgun|nanumsquare|verdana|calibri/i;
-const FONT_NAMES: Record<FontFamily, string> = { sans: "NanumGothic", serif: "NanumMyeongjo" };
-const RESOURCE: Record<FontFamily, string> = { sans: "PfEditSans", serif: "PfEditSerif" };
+const FONT_NAMES = { sans: "NanumGothic", serif: "NanumMyeongjo" } as const;
+const RESOURCE = { sans: "PfEditSans", serif: "PfEditSerif" } as const;
+
+/** A short stable tag for a Google Fonts family, for its page resource name. */
+function familyTag(name: string): string {
+  let h = 0;
+  for (const ch of name) h = (Math.imul(h, 31) + (ch.codePointAt(0) ?? 0)) >>> 0;
+  return h.toString(36);
+}
+const fontName = (family: FontFamily) => webFamily(family)?.replace(/\s+/g, "") ?? FONT_NAMES[family as keyof typeof FONT_NAMES];
+const resourceName = (family: FontFamily) => {
+  const web = webFamily(family);
+  return web === null ? RESOURCE[family as keyof typeof RESOURCE] : `PfEditW${familyTag(web)}`;
+};
 /** Resource names of the page's own fonts put back for kept lines (PfKeep0, PfKeep1, …). */
 const KEPT_RESOURCE = "PfKeep";
 
@@ -94,7 +106,7 @@ function fontFor(doc: mupdf.PDFDocument, family: FontFamily, assets: Readonly<Re
   if (known) return known;
   const bytes = assets[fontAsset(family)];
   if (!bytes) throw new PdfOpsError("missing-font", `The ${family} substitute font was not provided`);
-  const font = new mupdf.Font(FONT_NAMES[family], bytes);
+  const font = new mupdf.Font(fontName(family), bytes);
   const made = { font, ref: doc.addFont(font) };
   copySpaceAsSpace(made);
   byFamily.set(family, made);
@@ -175,8 +187,10 @@ function redact(page: mupdf.PDFPage, boxes: readonly Box[], pixels: boolean): vo
 
 /** Removes the old lines' text, and on a scan the picture under them. */
 function removeOld(page: mupdf.PDFPage, edits: readonly EditTextMark[]): void {
-  redact(page, edits.map(textBand), false);
-  redact(page, edits.filter((m) => m.cover).map(wholeBox), true);
+  // A line added below others has nothing of its own to remove.
+  const replacing = edits.filter((m) => !m.addedLine);
+  redact(page, replacing.map(textBand), false);
+  redact(page, replacing.filter((m) => m.cover).map(wholeBox), true);
 }
 
 export const isEditText = (m: Mark): m is EditTextMark => m.kind === "edittext";
@@ -216,9 +230,23 @@ function substituteWriting(
   edits: readonly EditTextMark[],
   assets: Readonly<Record<string, Uint8Array>>,
 ): Map<EditTextMark, Written> {
-  const fonts = new Map(edits.map((m) => [fontOf(m), fontFor(doc, fontOf(m), assets)]));
-  fonts.forEach(({ ref }, family) => putFontResource(doc, i, RESOURCE[family], ref));
-  return new Map(edits.map((m) => [m, { resource: RESOURCE[fontOf(m)], shown: `<${glyphHex(fonts.get(fontOf(m))!.font, m.text)}> Tj` }]));
+  const used = new Set<FontFamily>();
+  const written = new Map(
+    edits.map((m) => {
+      const family = webFits(doc, m, assets) ? fontOf(m) : baseFontOf(m);
+      used.add(family);
+      return [m, { resource: resourceName(family), shown: `<${glyphHex(fontFor(doc, family, assets).font, m.text)}> Tj` }];
+    }),
+  );
+  used.forEach((family) => putFontResource(doc, i, resourceName(family), fontFor(doc, family, assets).ref));
+  return written;
+}
+
+/** The line's Google font has all its letters (else the bundled font of its kind is used). */
+function webFits(doc: mupdf.PDFDocument, m: EditTextMark, assets: Readonly<Record<string, Uint8Array>>): boolean {
+  if (!m.webFont) return false;
+  const { font } = fontFor(doc, fontOf(m), assets);
+  return [...m.text.normalize("NFKC")].every((ch) => ch.trim() === "" || font.encodeCharacter(ch.codePointAt(0) ?? 0x20) !== 0);
 }
 
 /**

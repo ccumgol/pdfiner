@@ -20,10 +20,12 @@ import {
 import { markBounds, moveMark, newMarkId, resizeMark, type BigArrowMark, type Mark, type Point, type Rgb } from "../../model/marks";
 import { bendPoint, bendThrough } from "../../model/shapes";
 import { newSignHereMark } from "../../model/sign-here";
-import { lineAt, newEditTextMark, sameArea, type PageLines, type TextLine } from "../../model/text-edit";
+import { blockArea, linesBetween } from "../../model/text-block";
+import { lineAt, nearestLine, newEditTextMark, sameArea, type PageLines, type TextLine } from "../../model/text-edit";
 import type { AnnotateState } from "../../state/useAnnotate";
 import { MarkShape } from "./MarkView";
 import { readPaperColor, usePagePicture, type PagePicture } from "./page-picture";
+import { BlockEditor } from "./BlockEditor";
 import { TextEditor } from "./TextEditor";
 
 const HANDLE_PX = 10;
@@ -94,10 +96,20 @@ function addPaper(st: AnnotateState, mark: Mark & { kind: "paper" }, picture: Pa
   );
 }
 
-/** Opens the line under `p` for rewriting: its edit if it has one, else a new edit. */
-function editLineAt(st: AnnotateState, found: PageLines, p: Point, picture: PagePicture | null) {
-  const line = lineAt(found.lines, p.x, p.y);
-  if (!line) return;
+/** Opens the lines from `start` to `end` together, reading the paper colour once. */
+function editBlock(st: AnnotateState, found: PageLines, start: TextLine, end: TextLine, picture: PagePicture | null) {
+  const picked = linesBetween(found.lines, start, end);
+  st.editBlock(picked, found);
+  if (!picture) return;
+  readPaperColor(picture, picked[0].rect).then(
+    (paper) => st.setBlockPaper(paper),
+    // Unreadable picture: the lines keep white paper.
+    () => undefined,
+  );
+}
+
+/** Opens `line` for rewriting: its edit if it has one, else a new edit. */
+function editLine(st: AnnotateState, found: PageLines, line: TextLine, picture: PagePicture | null) {
   const existing = st.marks.find((m) => m.kind === "edittext" && sameArea(m.rect, line.rect));
   if (existing?.kind === "edittext") return st.startEditing(existing, false);
   const mark = newEditTextMark(newMarkId(), line, found, WHITE);
@@ -128,9 +140,18 @@ function LineHints({ lines, scale }: { lines: readonly TextLine[]; scale: number
   );
 }
 
+/** The lines being swept over with the rewrite tool, shown as one frame. */
+function LineSweep({ lines, scale }: { lines: readonly TextLine[]; scale: number }) {
+  if (lines.length < 2) return null;
+  const r = blockArea(lines);
+  return <div className="edit-line-sweep" style={{ left: r.x, top: r.y, width: r.width, height: r.height, borderWidth: 2 / scale }} />;
+}
+
 export function MarkCanvas({ st, size, scale, toPage, lines }: Props) {
   const picture = usePagePicture();
   const drag = useRef<Drag | null>(null);
+  /** Press on a line with the rewrite tool: dragging to another line takes all lines between. */
+  const [sweep, setSweep] = useState<{ start: TextLine; end: TextLine } | null>(null);
   const draftId = useRef(newMarkId());
   const [draft, setDraft] = useState<Mark | null>(null);
   const handle = HANDLE_PX / Math.max(scale, 0.01);
@@ -141,12 +162,18 @@ export function MarkCanvas({ st, size, scale, toPage, lines }: Props) {
     // Filling a form: the inputs take the presses, the page does nothing.
     if (st.tool === "form") return;
     // While typing, a press elsewhere only ends the typing (through blur).
-    if (st.editing) return;
+    if (st.editing || st.block) return;
     const p = point(e);
     // Keep the browser from moving focus on this press, which would blur
     // the text box that is about to open.
     if (st.tool === "text" || st.tool === "note" || st.tool === "callout" || st.tool === "edittext") e.preventDefault();
-    if (st.tool === "edittext") return lines && editLineAt(st, lines, p, picture);
+    if (st.tool === "edittext") {
+      const line = lines && lineAt(lines.lines, p.x, p.y);
+      if (!line) return;
+      setSweep({ start: line, end: line });
+      e.currentTarget.setPointerCapture(e.pointerId);
+      return;
+    }
     if (st.tool === "text") return st.startEditing(newTextMark(newMarkId(), p, st.style, pageArea(st, size), st.page.rotation), true);
     if (st.tool === "note") return st.startEditing(newNoteMark(newMarkId(), p), true);
     if (st.tool === "signhere") return st.add(newSignHereMark(newMarkId(), p, pageArea(st, size), st.page.rotation));
@@ -156,6 +183,12 @@ export function MarkCanvas({ st, size, scale, toPage, lines }: Props) {
   };
 
   const onMove = (e: ReactPointerEvent) => {
+    if (sweep && lines) {
+      const p = point(e);
+      const over = lineAt(lines.lines, p.x, p.y) ?? nearestLine(lines.lines, p.y);
+      if (over && over !== sweep.end) setSweep({ ...sweep, end: over });
+      return;
+    }
     const d = drag.current;
     if (!d) return;
     const p = point(e);
@@ -165,11 +198,18 @@ export function MarkCanvas({ st, size, scale, toPage, lines }: Props) {
 
   /** A cancelled press (lost capture, touch taken by the system) adds nothing. */
   const onCancel = () => {
+    setSweep(null);
     drag.current = null;
     setDraft(null);
   };
 
   const onUp = (e: ReactPointerEvent) => {
+    if (sweep && lines) {
+      setSweep(null);
+      if (sweep.start === sweep.end) editLine(st, lines, sweep.start, picture);
+      else editBlock(st, lines, sweep.start, sweep.end, picture);
+      return;
+    }
     const d = drag.current;
     drag.current = null;
     setDraft(null);
@@ -206,6 +246,7 @@ export function MarkCanvas({ st, size, scale, toPage, lines }: Props) {
   return (
     <>
       {st.tool === "edittext" && lines && <LineHints lines={lines.lines} scale={scale} />}
+      {sweep && lines && <LineSweep lines={linesBetween(lines.lines, sweep.start, sweep.end)} scale={scale} />}
       {shown.map((m) => (
         <MarkShape key={m.id} mark={m} size={size} hidden={st.editing?.mark.id === m.id} />
       ))}
@@ -227,6 +268,7 @@ export function MarkCanvas({ st, size, scale, toPage, lines }: Props) {
       )}
       {st.selected?.kind === "bigarrow" && !st.editing && <BendHandle mark={(draft?.kind === "bigarrow" && draft.id === st.selected.id ? draft : st.selected)} size={handle} />}
       {st.editing && <TextEditor key={st.editing.mark.id} editing={st.editing} onDone={st.finishEditing} />}
+      {st.block && <BlockEditor block={st.block} onDone={st.finishBlock} />}
     </>
   );
 }

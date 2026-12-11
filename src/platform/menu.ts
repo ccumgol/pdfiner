@@ -8,7 +8,7 @@ import type { MenuItemSpec, MenuSection } from "../state/menu-commands";
 import { APP_BUILD, APP_VERSION } from "./version";
 
 export const hasMenu = isTauri();
-const isMac = typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent);
+export const isMac = typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent);
 
 type Item = MenuItem | CheckMenuItem | PredefinedMenuItem | Submenu;
 
@@ -44,10 +44,12 @@ const aboutItem = (appName: string) =>
   });
 
 /** macOS: the menu named after the app (About … Quit). */
-async function appMenu(appName: string): Promise<Submenu> {
+async function appMenu(appName: string, extra: readonly Item[]): Promise<Submenu> {
   const items = await Promise.all([
     aboutItem(appName),
     separator(),
+    ...extra,
+    ...(extra.length > 0 ? [separator()] : []),
     predefined("Services"),
     separator(),
     predefined("Hide"),
@@ -76,8 +78,10 @@ async function windowMenu(title: string, appName: string): Promise<Submenu> {
 export async function installMenu(sections: readonly MenuSection[], appName: string, windowTitle: string): Promise<void> {
   if (!hasMenu) return;
   const prefix = `${getCurrentWindow().label}.${++generation}.`;
-  const subs = await Promise.all(sections.map((s, i) => sectionMenu(s, i, prefix)));
-  const items = [...(isMac ? [await appMenu(appName)] : []), ...subs, await windowMenu(windowTitle, appName)];
+  const own = sections.filter((s) => !s.appMenu);
+  const subs = await Promise.all(own.map((s, i) => sectionMenu(s, i, prefix)));
+  const extra = await Promise.all(sections.filter((s) => s.appMenu).flatMap((s) => s.items).map((spec) => itemFor(spec, prefix)));
+  const items = [...(isMac ? [await appMenu(appName, extra)] : []), ...subs, await windowMenu(windowTitle, appName)];
   const menu = await Menu.new({ items });
   const previous = isMac ? await menu.setAsAppMenu() : await menu.setAsWindowMenu(getCurrentWindow());
   await previous?.close().catch(() => undefined); // may belong to another window

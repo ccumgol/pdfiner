@@ -100,6 +100,10 @@ export async function chooseDialog(message: string): Promise<boolean> {
   return window.confirm(message);
 }
 
+const noGoogleFonts = () => Promise.reject(new Error("Google Fonts work in the PDFiner app, not in a browser"));
+export const googleFontsList = noGoogleFonts;
+export const googleFontFile = noGoogleFonts;
+
 /** A downloaded file cannot be opened again from the page, so the window keeps its file. */
 export async function keepSaved(): Promise<OpenedFile | null> {
   return null;

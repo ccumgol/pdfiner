@@ -150,6 +150,10 @@ export type EditTextMark = Common & {
   readonly originalFont?: OriginalFont;
   /** False when the person chose the substitute font over the page's own. */
   readonly keepFont?: boolean;
+  /** A new line typed below rewritten ones: it only adds text, and removes or covers nothing under it. */
+  readonly addedLine?: boolean;
+  /** A Google Fonts family chosen for the line (M7-6); the Nanum font of its kind fills in missing letters. */
+  readonly webFont?: string;
 };
 
 export type Mark =

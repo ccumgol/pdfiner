@@ -1,11 +1,14 @@
 // Style options of the tools brought over from ReMarkup: pen kind, mosaic
 // effect and strength, round spotlight, magnifier zoom. Shown for the
 // current tool or the selected mark.
+import { useState } from "react";
 import { useMessages } from "../../i18n/context";
 import { fontLabel, missingChars } from "../../model/font-reuse";
 import type { EditTextMark, MosaicEffect, PenKind } from "../../model/marks";
 import type { AnnotateState } from "../../state/useAnnotate";
+import { canUseGoogleFonts } from "../../platform/files";
 import { FontSizeField } from "./FontSizeField";
+import { GoogleFontDialog } from "./GoogleFontDialog";
 
 const PENS: readonly PenKind[] = ["pen", "brush", "pencil", "marker"];
 const MOSAICS: readonly MosaicEffect[] = ["pixelate", "blur"];
@@ -28,9 +31,25 @@ function EditTextOptions({ st, m }: { st: AnnotateState; m: EditTextMark }) {
         <input type="checkbox" checked={m.serif} onChange={(e) => st.setStyle({ serif: e.target.checked })} />
         {t.markSerif}
       </label>
+      {canUseGoogleFonts && <WebFontChoice st={st} m={m} />}
       <FontNote m={m} />
       <span className="muted edit-original" title={m.original}>{t.markEditOriginal(m.original)}</span>
     </>
+  );
+}
+
+/** The line's font: a built-in Nanum font, or a Google font picked from the search. */
+function WebFontChoice({ st, m }: { st: AnnotateState; m: EditTextMark }) {
+  const t = useMessages();
+  const [searching, setSearching] = useState(false);
+  return (
+    <div className="annotate-field font-choice">
+      <span>{t.webFont}: <b>{m.webFont ?? t.webFontBundled(m.serif)}</b></span>
+      <button type="button" data-tip={t.webFontPickHint} onClick={() => setSearching(true)}>{t.webFontPick}</button>
+      {m.webFont && <button type="button" onClick={() => st.setStyle({ webFont: "" })}>{t.webFontReset}</button>}
+      {m.webFont && <span className="muted small">{t.webFontNote}</span>}
+      <GoogleFontDialog open={searching} onClose={() => setSearching(false)} onPick={(webFont) => st.setStyle({ webFont, keepFont: false })} />
+    </div>
   );
 }
 

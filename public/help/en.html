@@ -36,7 +36,7 @@
 <h2 id="screen">2. The window</h2>
 <ul>
 <li><b>Top toolbar</b>: files, the big tools (Straighten &amp; crop, Add &amp; annotate, Scan clean-up), undo, split view and the AI assistant. Hover an icon to see its name and shortcut.</li>
-<li><b>Show Button Names</b> (the tag button, or the View menu) writes the names next to all icons.</li>
+<li><b>Settings</b> (gear button at the top, <kbd>⌘,</kbd>; the PDFiner menu on a Mac, the Tools menu on Windows): <b>Show tooltips</b>, <b>Show Button Names</b> (names next to all icons) and <b>Language</b> (same as the computer, 한국어, English), plus a way to the AI connection settings. Changes apply to every window at once. Show Button Names is also in the View menu.</li>
 <li><b>Sidebar</b> on the left: open and close it with the leftmost top button (<kbd>⌥⌘S</kbd>); closed, the pages get wider. It has four tabs.
 <ul>
 <li><b>Pages</b>: thumbnails.</li>
@@ -94,7 +94,9 @@
 <h2 id="edittext">8. Edit text</h2>
 <ul>
 <li>Choose <b>Edit text</b>: dashed frames show the lines you can rewrite. Click a line, type, and press <kbd>Enter</kbd>.</li>
+<li><b>Several lines at once</b>: press on the first line and drag to the last; the lines between open in one box, one row per line. <kbd>Enter</kbd> starts a new row; click outside or press <kbd>⌘Enter</kbd> to finish, <kbd>Esc</kbd> to close without changes. Extra rows become new lines below at the same spacing; they do not erase text under them, so if they overlap, sweep the lines below too. Lines left without a row are emptied.</li>
 <li>The right panel sets size, colour, serif and <b>Keep the original font</b>, and shows the original text.</li>
+<li><b>Google Fonts…</b>: search about 1,900 free fonts by name (Korean ones only by default) and pick one for the line. Each font is downloaded once over the internet and kept on this computer afterwards (your document never leaves it). If the font lacks a character, that line is saved in a Nanum font. <b>Built-in font</b> goes back.</li>
 <li>On save the old line is removed and the new text written in its place. When the line's own font (embedded in the file) has every new character, that font is used and the line looks the same; changing "2024" to "2042", for example, uses only characters the document already shows.</li>
 <li>If any character is missing from the original font, a note under the line names it while you type, and the whole line is written in NanumGothic or NanumMyeongjo instead. Embedded fonts usually hold only the characters the document uses.</li>
 <li>On scans, run <b>Recognize Text</b> first; the old line is covered with the paper colour.</li>
@@ -144,6 +146,6 @@
 <tr><td><kbd>⌥⌘D</kbd></td><td>Split view</td></tr>
 </table>
 
-<p class="note">Privacy: PDFiner sends no analytics or tracking. The only network use is checking for updates and downloading fonts when you ask (coming later).</p>
+<p class="note">Privacy: PDFiner sends no analytics or tracking. The only network use is fetching the Google Fonts list and font files when you search for or pick a font; nothing from your documents is sent. Updates come through the app store.</p>
 </body>
 </html>

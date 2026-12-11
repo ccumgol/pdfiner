@@ -39,6 +39,8 @@ export type MarkStyle = {
   readonly serif: boolean;
   /** Rewritten text stays in the page's own font when it can (M7-3). */
   readonly keepFont: boolean;
+  /** A Google Fonts family for rewritten text; "" goes back to the bundled fonts. Only set on a chosen line. */
+  readonly webFont?: string;
   /** Background, margin and text placement of text boxes. */
   readonly textBox: TextBoxLook;
 };

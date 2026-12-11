@@ -28,6 +28,9 @@ getrandom = "0.3"
 dirs = "7"
 # Dragging pages out of a window as a PDF file (Finder, Explorer, other windows).
 drag = "2.1.1"
+# Google Fonts list and font files over HTTPS (rustls with the ring provider; the OS checks certificates).
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "http2"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 # Scanner access (ImageCaptureCore) and text recognition (Vision) on macOS. Versions match what Tauri already uses.
 [target.'cfg(target_os = "macos")'.dependencies]

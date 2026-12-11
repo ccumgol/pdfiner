@@ -1,7 +1,7 @@
 // Top bar: files, the big tools and undo. The main commands keep their
 // names next to the icons; the rest are icons with a tooltip (see
 // IconButton). Page and document commands sit in the properties panel.
-import { AppWindow, PanelLeft, Bot, CircleHelp, Columns2, Crop, FilePlus2, FolderOpen, PenLine, Redo2, Save, SaveAll, Tags, Undo2, WandSparkles, ZoomIn, ZoomOut } from "lucide-react";
+import { AppWindow, PanelLeft, Bot, CircleHelp, Columns2, Crop, FilePlus2, FolderOpen, PenLine, Redo2, Save, SaveAll, Settings, Undo2, WandSparkles, ZoomIn, ZoomOut } from "lucide-react";
 import { useMessages } from "../i18n/context";
 import { canZoom } from "../model/view";
 import type { Workspace } from "../state/useWorkspace";
@@ -28,9 +28,8 @@ type Props = {
   /** Split view (two documents side by side) is on. */
   splitOn: boolean;
   onSplitView: () => void;
-  /** "Show Button Names" is on. */
-  labelsOn: boolean;
-  onToggleLabels: () => void;
+  /** Opens the settings window. */
+  onSettings: () => void;
   onHelp: () => void;
   /** The side panel is open. */
   panelOpen: boolean;
@@ -74,7 +73,7 @@ export function Toolbar(p: Props) {
       <span className="sep" />
       <IconButton icon={Columns2} label={t.splitViewButton} hint={t.menuSplitView} shortcut="CmdOrCtrl+Alt+D" pressed={p.splitOn} onClick={p.onSplitView} />
       {p.onMcp && <IconButton icon={Bot} label={t.mcpButton} pressed={p.mcpOn} onClick={p.onMcp} />}
-      <IconButton icon={Tags} label={t.viewLabels} hint={t.viewLabelsHint} pressed={p.labelsOn} onClick={p.onToggleLabels} />
+      <IconButton icon={Settings} label={t.settings} hint={t.settingsHint} shortcut="CmdOrCtrl+," onClick={p.onSettings} />
       <IconButton icon={CircleHelp} label={t.helpManual} onClick={p.onHelp} />
     </header>
   );

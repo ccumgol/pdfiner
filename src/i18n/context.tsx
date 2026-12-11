@@ -1,10 +1,12 @@
 import { createContext, useContext, type ReactNode } from "react";
+import { useSettings } from "../state/settings-context";
 import { detectLocale, messagesFor, type Messages } from "./messages";
 
 const I18nContext = createContext<Messages>(messagesFor(detectLocale(navigator.languages)));
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const messages = messagesFor(detectLocale(navigator.languages));
+  const { language } = useSettings().settings;
+  const messages = messagesFor(language === "auto" ? detectLocale(navigator.languages) : language);
   return <I18nContext.Provider value={messages}>{children}</I18nContext.Provider>;
 }
 
