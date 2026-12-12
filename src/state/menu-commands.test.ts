@@ -11,7 +11,7 @@ function fakeDoc(pages: number, selected: number, inTool = false): Doc {
   const keys = new Set(Array.from({ length: selected }, (_, i) => `k${i}`));
   return {
     ws: { pages: Array.from({ length: pages }), selection: { keys }, canUndo: true, canRedo: false, undo: noop, redo: noop, selectAll: noop, clearSelection: noop, rotate: noop, duplicate: noop, remove: noop },
-    io: { openDialog: noop, insertDialog: noop, saveAs: noop, exportSelection: noop },
+    io: { openDialog: noop, insertDialog: noop, saveAs: noop, exportSelection: noop, print: noop },
     views: { view: DEFAULT_VIEW, setView: noop, zoom: noop, page: noop, togglePanel: noop },
     ocr: { start: noop, state: { kind: "idle" } },
     busy: false,
@@ -61,6 +61,11 @@ describe("the menu bar", () => {
   it("offers Export as Pictures once a document is open", () => {
     expect(find(fakeDoc(0, 0), "pictures")?.enabled).toBe(false);
     expect(find(fakeDoc(2, 0), "pictures")).toMatchObject({ enabled: true, label: en.exportPictures });
+  });
+
+  it("offers Print with Ctrl+P once a document is open", () => {
+    expect(find(fakeDoc(0, 0), "print")?.enabled).toBe(false);
+    expect(find(fakeDoc(2, 0), "print")).toMatchObject({ enabled: true, label: en.print, accel: "CmdOrCtrl+P" });
   });
 
   it("keeps the scan clean-up wizard in the File menu", () => {

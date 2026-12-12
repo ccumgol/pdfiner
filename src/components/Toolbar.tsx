@@ -1,7 +1,7 @@
 // Top bar: files, the big tools and undo. The main commands keep their
 // names next to the icons; the rest are icons with a tooltip (see
 // IconButton). Page and document commands sit in the properties panel.
-import { AppWindow, PanelLeft, Bot, CircleHelp, Columns2, Crop, FilePlus2, FolderOpen, PenLine, Redo2, Save, SaveAll, Settings, Undo2, WandSparkles, ZoomIn, ZoomOut } from "lucide-react";
+import { AppWindow, PanelLeft, Bot, CircleHelp, Columns2, Crop, FilePlus2, FolderOpen, PenLine, Printer, Redo2, Save, SaveAll, Settings, Undo2, WandSparkles, ZoomIn, ZoomOut } from "lucide-react";
 import { useMessages } from "../i18n/context";
 import { canZoom } from "../model/view";
 import type { Workspace } from "../state/useWorkspace";
@@ -19,6 +19,7 @@ type Props = {
   onNewWindow?: () => void;
   onSave: () => void;
   onOverwrite: () => void;
+  onPrint: () => void;
   onCrop: () => void;
   onWizard: () => void;
   onAnnotate: () => void;
@@ -56,6 +57,7 @@ export function Toolbar(p: Props) {
       {hasPages && <IconButton icon={FilePlus2} label={t.insertFiles} hint={t.tips.insert} shortcut="CmdOrCtrl+Shift+I" onClick={p.onInsert} disabled={busy} />}
       <IconButton icon={Save} label={t.saveAs} hint={t.tips.saveAs} shortcut="CmdOrCtrl+S" onClick={p.onSave} disabled={!hasPages || busy} />
       <IconButton icon={SaveAll} label={t.overwrite} hint={t.tips.overwrite} onClick={p.onOverwrite} disabled={!hasPages || busy} />
+      <IconButton icon={Printer} label={t.print} hint={t.tips.print} shortcut="CmdOrCtrl+P" onClick={p.onPrint} disabled={!hasPages || busy} />
       <span className="sep" />
       <IconButton icon={Crop} label={t.crop} hint={t.tips.crop} showLabel onClick={p.onCrop} disabled={!hasPages || cropping} />
       <IconButton icon={PenLine} label={t.annotate} hint={t.tips.annotate} showLabel onClick={p.onAnnotate} disabled={!hasPages || cropping} />

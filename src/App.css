@@ -485,3 +485,21 @@ textarea.form-field { resize: none; line-height: 1.2; }
 /* Sweeping several lines with the rewrite tool, and their editor. */
 .edit-line-sweep { position: absolute; border-style: solid; border-color: #0071e3; background: rgb(0 113 227 / 0.08); pointer-events: none; }
 .block-editor { resize: none; border: 1px dashed #0071e3; padding: 0; margin: 0; overflow: hidden; white-space: pre; color: #000; box-sizing: content-box; }
+
+/* Printing: only the page pictures of platform/print.ts are printed. */
+.print-sheets { display: none; }
+@media print {
+  @page { margin: 0; }
+  body > *:not(.print-sheets) { display: none !important; }
+  .print-sheets { display: block; }
+  .print-sheet {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    break-after: page;
+    overflow: hidden;
+  }
+  .print-sheet:last-child { break-after: auto; }
+  .print-sheet img { max-width: 100%; max-height: 100%; }
+}

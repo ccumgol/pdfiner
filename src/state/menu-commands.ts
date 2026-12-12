@@ -68,6 +68,8 @@ function fileMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
     cmd("split", t.split, () => doc.setDialog("split"), has && idle),
     cmd("pictures", t.exportPictures, () => doc.setDialog("pictures"), has && idle),
     cmd("protect", t.protect, () => doc.setDialog("protect"), has && idle),
+    "-",
+    cmd("print", t.print, io.print, has && idle, "CmdOrCtrl+P"),
   ];
   return { title: t.menuFile, items };
 }

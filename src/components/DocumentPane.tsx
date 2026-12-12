@@ -23,7 +23,7 @@ import { WizardScreen } from "./wizard/WizardScreen";
 function statusText(t: Messages, status: Status): string | null {
   switch (status.kind) {
     case "busy":
-      return t.loading;
+      return status.printing ? t.printing : t.loading;
     case "saved":
       return t.saved(status.path);
     case "savedMany":
@@ -31,6 +31,7 @@ function statusText(t: Messages, status: Status): string | null {
     case "notice":
       return status.message;
     case "error":
+      if (status.action === "print") return t.errorPrint(status.message);
       return status.action === "open" ? t.errorOpen(status.message) : t.errorSave(status.message);
     default:
       return null;

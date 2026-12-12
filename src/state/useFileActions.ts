@@ -25,15 +25,17 @@ import {
   type SaveTarget,
 } from "../platform/files";
 import { fontsFor } from "../platform/fonts";
+import { printPictures } from "../platform/print";
+import { printDpi } from "../model/print";
 import { hasWindows, newWindow } from "../platform/windows";
 import type { Workspace } from "./useWorkspace";
 
 export type Status =
   | { kind: "idle" }
-  | { kind: "busy" }
+  | { kind: "busy"; printing?: boolean }
   | { kind: "saved"; path: string }
   | { kind: "savedMany"; count: number; folder: string }
-  | { kind: "error"; action: "open" | "save"; message: string }
+  | { kind: "error"; action: "open" | "save" | "print"; message: string }
   /** Something the user should know that is not an error (e.g. an XFA form). */
   | { kind: "notice"; message: string };
 
@@ -97,9 +99,9 @@ export function useFileActions(ws: Workspace, t: Messages) {
     [t, ws],
   );
 
-  const run = useCallback(async (action: "open" | "save", body: () => Promise<Status | null>) => {
+  const run = useCallback(async (action: "open" | "save" | "print", body: () => Promise<Status | null>) => {
     try {
-      setStatus({ kind: "busy" });
+      setStatus({ kind: "busy", printing: action === "print" });
       setStatus((await body()) ?? { kind: "idle" });
     } catch (err) {
       setStatus({ kind: "error", action, message: messageOf(err) });
@@ -250,6 +252,31 @@ export function useFileActions(ws: Workspace, t: Messages) {
     [compose, first, run, ws],
   );
 
+  /** Prints all pages with every edit, through the system print dialog. */
+  const print = useCallback(
+    () =>
+      run("print", async () => {
+        if (ws.pages.length === 0) return null;
+        const [pdf] = await compose([ws.pages], true);
+        const engine = ws.engine();
+        const { docId } = await engine.call("open", { bytes: pdf, password: savePassword(ws.protection, ws.sources) });
+        let files: Uint8Array[];
+        try {
+          ({ files } = await engine.call("pictures", {
+            docId,
+            indices: ws.pages.map((_, i) => i),
+            dpi: printDpi(ws.pages.length),
+            format: "png",
+          }));
+        } finally {
+          await engine.call("close", { docId });
+        }
+        await printPictures(files);
+        return null;
+      }),
+    [compose, run, ws],
+  );
+
   const selectedPages = ws.pages.filter((p) => ws.selection.keys.has(p.key));
 
   return {
@@ -270,6 +297,7 @@ export function useFileActions(ws: Workspace, t: Messages) {
     exportSelection: () => writeOne(selectedPages, pickSaveTarget),
     split,
     exportPictures,
+    print,
     saveTo,
   };
 }

@@ -38,9 +38,16 @@ function useShortcuts(doc: Doc, menuKeys: boolean) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Synthetic keys (ending a page drag that left the window) are not the user's.
-      if (!enabled || isTyping(e) || !e.isTrusted) return;
+      if (!e.isTrusted) return;
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
+      // The webview's own Ctrl+P would print the app's screen: always use ours (the menu's when there is one).
+      if (mod && key === "p") {
+        e.preventDefault();
+        if (!menuKeys && ws.pages.length > 0 && !doc.busy && enabled) doc.io.print();
+        return;
+      }
+      if (!enabled || isTyping(e)) return;
       if (!menuKeys && mod && key === "z" && e.shiftKey) void ws.redo();
       else if (!menuKeys && mod && (key === "z" || key === "y")) void (key === "z" ? ws.undo() : ws.redo());
       else if (!onPages) return;
@@ -53,7 +60,7 @@ function useShortcuts(doc: Doc, menuKeys: boolean) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [ws, onPages, enabled, menuKeys, doc.views]);
+  }, [ws, onPages, enabled, menuKeys, doc.views, doc.busy, doc.io]);
 }
 
 /** Cmd/Ctrl+A in a text field selects its text, not the pages. */
@@ -128,6 +135,7 @@ export default function App() {
           onNewWindow={openNewWindow}
           onSave={doc.io.saveAs}
           onOverwrite={() => void doc.confirmOverwrite()}
+          onPrint={doc.io.print}
           onCrop={doc.crop}
           onWizard={doc.wizard}
           onAnnotate={doc.annotate}
