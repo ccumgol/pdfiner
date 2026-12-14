@@ -1,11 +1,14 @@
-// Top bar: files, the big tools and undo. The main commands keep their
-// names next to the icons; the rest are icons with a tooltip (see
-// IconButton). Page and document commands sit in the properties panel.
-import { AppWindow, PanelLeft, Bot, CircleHelp, Columns2, Crop, FilePlus2, FolderOpen, PenLine, Printer, Redo2, Save, SaveAll, Settings, Undo2, WandSparkles, ZoomIn, ZoomOut } from "lucide-react";
+// Top bar in three zones (menubar-kit PLAYBOOK §2): files on the left, the
+// mode tabs in the middle, view, undo and app commands on the right. Icons
+// carry a tooltip (see IconButton). Page and document commands sit in the
+// properties panel.
+import { AppWindow, PanelLeft, Bot, CircleHelp, Columns2, FilePlus2, FolderOpen, Printer, Redo2, Save, SaveAll, Settings, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { useMessages } from "../i18n/context";
 import { canZoom } from "../model/view";
+import type { Mode } from "../state/useDocument";
 import type { Workspace } from "../state/useWorkspace";
 import { IconButton } from "./ui/IconButton";
+import { ModeTabs } from "./ui/ModeTabs";
 
 type Props = {
   ws: Workspace;
@@ -20,9 +23,9 @@ type Props = {
   onSave: () => void;
   onOverwrite: () => void;
   onPrint: () => void;
-  onCrop: () => void;
-  onWizard: () => void;
-  onAnnotate: () => void;
+  /** The page view or the tool screen this document shows. */
+  mode: Mode;
+  onMode: (mode: Mode) => void;
   /** Opens the AI assistant settings; absent where there is no connection (browser). */
   onMcp?: () => void;
   mcpOn: boolean;
@@ -38,7 +41,7 @@ type Props = {
   /** One zoom step of the page view; absent when the page view is not shown (thumbnail grid). */
   onZoom?: (direction: 1 | -1) => void;
   zoom: number;
-  /** Crop screen, annotate screen or wizard open: their buttons are off. */
+  /** Crop screen, annotate screen or wizard open: page commands are off. */
   cropping: boolean;
 };
 
@@ -58,10 +61,8 @@ export function Toolbar(p: Props) {
       <IconButton icon={Save} label={t.saveAs} hint={t.tips.saveAs} shortcut="CmdOrCtrl+S" onClick={p.onSave} disabled={!hasPages || busy} />
       <IconButton icon={SaveAll} label={t.overwrite} hint={t.tips.overwrite} onClick={p.onOverwrite} disabled={!hasPages || busy} />
       <IconButton icon={Printer} label={t.print} hint={t.tips.print} shortcut="CmdOrCtrl+P" onClick={p.onPrint} disabled={!hasPages || busy} />
-      <span className="sep" />
-      <IconButton icon={Crop} label={t.crop} hint={t.tips.crop} showLabel onClick={p.onCrop} disabled={!hasPages || cropping} />
-      <IconButton icon={PenLine} label={t.annotate} hint={t.tips.annotate} showLabel onClick={p.onAnnotate} disabled={!hasPages || cropping} />
-      <IconButton icon={WandSparkles} label={t.wizard} hint={t.tips.wizard} showLabel onClick={p.onWizard} disabled={cropping} />
+      <span className="spacer" />
+      <ModeTabs mode={p.mode} hasPages={hasPages} busy={busy} onMode={p.onMode} />
       <span className="spacer" />
       {p.onZoom && (
         <>

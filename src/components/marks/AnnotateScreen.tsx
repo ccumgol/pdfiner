@@ -9,6 +9,7 @@ import { useMessages } from "../../i18n/context";
 import { rotatedSize } from "../../model/crop";
 import { displayToPage, type Point } from "../../model/marks";
 import { useAnnotate, type AnnotateState } from "../../state/useAnnotate";
+import type { FinishTool } from "../../state/leave-tool";
 import type { Workspace } from "../../state/useWorkspace";
 import { PageImage } from "../PageImage";
 import { useElementSize } from "../useElementSize";
@@ -25,7 +26,13 @@ import { fieldsOn } from "../../model/forms";
 const VIEW_PADDING_PX = 32;
 const VIEW_PRIORITY = 2;
 
-type Props = { ws: Workspace; startKey: string; onDone: () => void };
+type Props = {
+  ws: Workspace;
+  startKey: string;
+  onDone: () => void;
+  /** Registers how this screen finishes when the user switches modes instead of pressing Done. */
+  onFinishTool: (finish: FinishTool | undefined) => void;
+};
 
 function useAnnotateKeys(st: AnnotateState, onDone: () => void) {
   useEffect(() => {
@@ -49,7 +56,7 @@ function startsOnForm(ws: Workspace, key: string): boolean {
   return ws.sources.some((s) => s.docId === docId && s.fields.length > 0);
 }
 
-export function AnnotateScreen({ ws, startKey, onDone }: Props) {
+export function AnnotateScreen({ ws, startKey, onDone, onFinishTool }: Props) {
   const t = useMessages();
   const st = useAnnotate(ws, startKey, startsOnForm(ws, startKey) ? "form" : "select");
   const viewRef = useRef<HTMLDivElement>(null);
@@ -63,6 +70,10 @@ export function AnnotateScreen({ ws, startKey, onDone }: Props) {
   const pagePx = page.width * (scale || 0);
   const { url } = usePageImage(ws.thumbs, page, pagePx, scale > 0, () => VIEW_PRIORITY);
   useAnnotateKeys(st, onDone);
+  useEffect(() => {
+    onFinishTool(() => st.finishEditing());
+    return () => onFinishTool(undefined);
+  }, [onFinishTool, st]);
   const lines = useTextLines(ws, page, st.tool === "edittext");
   const noLines = st.tool === "edittext" && lines.status === "ready" && lines.lines.lines.length === 0;
 

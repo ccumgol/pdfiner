@@ -136,9 +136,8 @@ export default function App() {
           onSave={doc.io.saveAs}
           onOverwrite={() => void doc.confirmOverwrite()}
           onPrint={doc.io.print}
-          onCrop={doc.crop}
-          onWizard={doc.wizard}
-          onAnnotate={doc.annotate}
+          mode={doc.screen.kind}
+          onMode={doc.setMode}
           onMcp={mcp.available ? () => setMcpOpen(true) : undefined}
           mcpOn={mcp.enabled}
           splitOn={split.split}

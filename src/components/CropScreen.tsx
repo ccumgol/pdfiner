@@ -9,6 +9,7 @@ import { ToolPagesPanel } from "./ToolPagesPanel";
 import { SKEW_BIG_STEP_DEG, SKEW_STEP_DEG } from "../model/skew";
 import { useCrop, type CropState } from "../state/useCrop";
 import { useSkew, type SkewState } from "../state/useSkew";
+import type { FinishTool } from "../state/leave-tool";
 import type { Workspace } from "../state/useWorkspace";
 import { useMessages } from "../i18n/context";
 import { CropFrame } from "./CropFrame";
@@ -54,9 +55,15 @@ function useCropKeys(crop: CropState, skew: SkewState, nav: Nav) {
   }, [crop, skew, nav]);
 }
 
-type Props = { ws: Workspace; startKey: string; onDone: () => void };
+type Props = {
+  ws: Workspace;
+  startKey: string;
+  onDone: () => void;
+  /** Registers how this screen finishes when the user switches modes instead of pressing Done. */
+  onFinishTool: (finish: FinishTool | undefined) => void;
+};
 
-export function CropScreen({ ws, startKey, onDone }: Props) {
+export function CropScreen({ ws, startKey, onDone, onFinishTool }: Props) {
   const t = useMessages();
   const crop = useCrop(ws, startKey);
   const skew = useSkew(ws, crop.page);
@@ -76,6 +83,10 @@ export function CropScreen({ ws, startKey, onDone }: Props) {
     done: () => void skew.apply().then(onDone),
   };
   useCropKeys(crop, skew, nav);
+  useEffect(() => {
+    onFinishTool(() => skew.apply());
+    return () => onFinishTool(undefined);
+  }, [onFinishTool, skew]);
   const preview = page && { ...page, skew: skew.draft };
 
   return (

@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMessages } from "../../i18n/context";
 import { useWizard, type WizardState } from "../../state/wizard/useWizard";
+import type { FinishTool } from "../../state/leave-tool";
 import type { Workspace } from "../../state/useWorkspace";
 import { CropScreen } from "../CropScreen";
 import { ImportStep, SaveStep } from "./EndSteps";
@@ -12,7 +13,14 @@ import { ReviewStep } from "./ReviewStep";
 import { SkewStep } from "./SkewStep";
 import { StepBar } from "./common";
 
-type Props = { ws: Workspace; onOpen: () => void; onSave: () => void; onClose: () => void };
+type Props = {
+  ws: Workspace;
+  onOpen: () => void;
+  onSave: () => void;
+  onClose: () => void;
+  /** Passed to the adjust step's crop screen, so switching modes keeps its straightening. */
+  onFinishTool: (finish: FinishTool | undefined) => void;
+};
 
 function Nav({ wiz, ws, onClose }: { wiz: WizardState; ws: Workspace; onClose: () => void }) {
   const t = useMessages();
@@ -64,14 +72,14 @@ function useAdvanceOnImport(wiz: WizardState, pageCount: number) {
   }, [pageCount, wiz]);
 }
 
-export function WizardScreen({ ws, onOpen, onSave, onClose }: Props) {
+export function WizardScreen({ ws, onOpen, onSave, onClose, onFinishTool }: Props) {
   const wiz = useWizard(ws);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [adjustKey, setAdjustKey] = useState<string | null>(null);
   useAdvanceOnImport(wiz, ws.pages.length);
   useWizardKeys(wiz);
 
-  if (adjustKey) return <CropScreen ws={ws} startKey={adjustKey} onDone={() => setAdjustKey(null)} />;
+  if (adjustKey) return <CropScreen ws={ws} startKey={adjustKey} onDone={() => setAdjustKey(null)} onFinishTool={onFinishTool} />;
 
   const selected = wiz.preview.find((p) => p.key === selectedKey) ?? wiz.preview[0];
   const nav = <Nav wiz={wiz} ws={ws} onClose={onClose} />;

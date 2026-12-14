@@ -2,10 +2,11 @@
 // actions, text recognition, view settings, dragging pages out, and which
 // full-screen tool or dialog is open. A window holds one, or two side by
 // side in split view (M11-5).
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { confirmDialog } from "../platform/files";
 import { useDragOut } from "../components/useDragOut";
 import type { Messages } from "../i18n/messages";
+import { finishThen, type FinishTool } from "./leave-tool";
 import type { AskPassword } from "./open-file";
 import { useFileActions } from "./useFileActions";
 import { useOcr } from "./useOcr";
@@ -15,6 +16,8 @@ import { useWorkspace, type Workspace } from "./useWorkspace";
 /** Full-screen tools that replace the page view. */
 export type Screen = { kind: "pages" } | { kind: "crop"; key: string } | { kind: "annotate"; key: string } | { kind: "wizard" };
 export type DialogName = "split" | "protect" | "pictures" | null;
+/** The modes of the top bar's mode tabs: the page view or one of the tools. */
+export type Mode = Screen["kind"];
 
 /** The page a tool opens on: the last clicked selected page, else the one in view. */
 export function startKey(ws: Workspace, inView: string | null): string | null {
@@ -31,6 +34,12 @@ export function useDocument(t: Messages, askPassword: AskPassword) {
   const dragOut = useDragOut(ws, io.composeQuiet, io.reportError);
   const [screen, setScreen] = useState<Screen>({ kind: "pages" });
   const [dialog, setDialog] = useState<DialogName>(null);
+  // The open tool registers how it finishes, so switching modes keeps its pending edit.
+  const finishTool = useRef<FinishTool | undefined>(undefined);
+  const setFinishTool = useCallback((finish: FinishTool | undefined) => {
+    finishTool.current = finish;
+  }, []);
+  const leaveThen = (next: () => void) => void finishThen(finishTool.current, next, io.reportError);
 
   const hasPages = ws.pages.length > 0;
   // A tool whose page went away (undo, delete) falls back to the page view.
@@ -54,9 +63,17 @@ export function useDocument(t: Messages, askPassword: AskPassword) {
     dragOut,
     screen: shown,
     closeScreen: () => setScreen({ kind: "pages" }),
-    crop: () => openTool("crop"),
-    annotate: () => openTool("annotate"),
-    wizard: () => show({ kind: "wizard" }),
+    crop: () => leaveThen(() => openTool("crop")),
+    annotate: () => leaveThen(() => openTool("annotate")),
+    wizard: () => leaveThen(() => show({ kind: "wizard" })),
+    /** Opens a mode from the mode tabs; the open tool finishes first. */
+    setMode: (mode: Mode) => {
+      if (mode === shown.kind) return;
+      if (mode === "crop" || mode === "annotate") leaveThen(() => openTool(mode));
+      else if (mode === "wizard") leaveThen(() => show({ kind: "wizard" }));
+      else leaveThen(() => setScreen({ kind: "pages" }));
+    },
+    setFinishTool,
     dialog,
     setDialog,
     /** Asks first, then writes over the first opened file. */
