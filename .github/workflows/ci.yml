@@ -87,7 +87,7 @@ jobs:
         with:
           workspaces: src-tauri
       - run: pnpm install --frozen-lockfile
-      # Unsigned builds for now; signing and notarization come in M8.
+      # Everyday builds are unsigned; tagged releases are signed and notarized in release.yml.
       - run: pnpm tauri build ${{ matrix.args }}
       - uses: actions/upload-artifact@v4
         with:

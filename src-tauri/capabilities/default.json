@@ -11,6 +11,8 @@
     "dialog:allow-ask",
     "dialog:allow-message",
     "core:window:allow-set-title",
-    "core:webview:allow-print"
+    "core:webview:allow-print",
+    "updater:default",
+    "process:allow-restart"
   ]
 }

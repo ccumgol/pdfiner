@@ -14,10 +14,10 @@ describe("settings", () => {
 
   it("reads back what was saved and ignores odd values", () => {
     const items: Record<string, string> = {};
-    const saved: Settings = { labels: true, tooltips: false, language: "en" };
+    const saved: Settings = { labels: true, tooltips: false, language: "en", updates: false };
     storeSettings({ setItem: (k, v) => (items[k] = v) }, saved);
     expect(loadSettings(storage(items))).toEqual(saved);
-    expect(loadSettings(storage({ [SETTINGS_KEY]: '{"tooltips":"no","language":"fr"}' }))).toEqual(DEFAULT_SETTINGS);
+    expect(loadSettings(storage({ [SETTINGS_KEY]: '{"tooltips":"no","language":"fr","updates":"yes"}' }))).toEqual(DEFAULT_SETTINGS);
     expect(loadSettings(storage({ [SETTINGS_KEY]: "{broken" }))).toEqual(DEFAULT_SETTINGS);
   });
 });

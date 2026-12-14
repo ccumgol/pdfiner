@@ -1,13 +1,15 @@
 // The settings window: how the app looks (button names, tooltips, language)
-// and a way into the AI connection settings. Changes apply at once.
+// new-version checks (Mac app) and a way into the AI connection settings.
+// Changes apply at once.
 import { useMessages } from "../i18n/context";
 import { LANGUAGES, type LanguageChoice } from "../model/settings";
 import { useSettings } from "../state/settings-context";
 import { useModal } from "./useModal";
 
-type Props = { open: boolean; onClose: () => void; onMcp?: () => void };
+/** `onCheckUpdates`: only where the app updates itself (the Mac app). */
+type Props = { open: boolean; onClose: () => void; onMcp?: () => void; onCheckUpdates?: () => void };
 
-export function SettingsDialog({ open, onClose, onMcp }: Props) {
+export function SettingsDialog({ open, onClose, onMcp, onCheckUpdates }: Props) {
   const t = useMessages();
   const ref = useModal(open);
   const { settings, change } = useSettings();
@@ -37,6 +39,19 @@ export function SettingsDialog({ open, onClose, onMcp }: Props) {
           </select>
         </label>
       </section>
+      {onCheckUpdates && (
+        <section>
+          <h3>{t.settingsUpdates}</h3>
+          <label className="settings-row">
+            <input type="checkbox" checked={settings.updates} onChange={(e) => change({ updates: e.target.checked })} />
+            <span>
+              {t.settingsUpdates}
+              <small className="muted">{t.settingsUpdatesHint}</small>
+            </span>
+          </label>
+          <button type="button" onClick={() => { onClose(); onCheckUpdates(); }}>{t.settingsCheckNow}</button>
+        </section>
+      )}
       {onMcp && (
         <section>
           <h3>{t.mcpButton}</h3>

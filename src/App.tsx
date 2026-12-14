@@ -5,6 +5,9 @@ import { McpDialog } from "./components/McpDialog";
 import { usePasswordPrompt } from "./components/security/PasswordPrompt";
 import { Toolbar } from "./components/Toolbar";
 import { SettingsDialog } from "./components/SettingsDialog";
+import { UpdateDialog } from "./components/update/UpdateDialog";
+import { canUpdate } from "./platform/updates";
+import { useUpdateCheck } from "./state/useUpdateCheck";
 import { useSettings } from "./state/settings-context";
 import { Tooltip } from "./components/ui/Tooltip";
 import { PaneActiveContext, TopBarContext } from "./components/ui/top-bar";
@@ -83,6 +86,7 @@ export default function App() {
   const [help, setHelp] = useState<HelpPage | null>(null);
   const { settings, change: changeSettings } = useSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const updates = useUpdateCheck();
   const toggleLabels = () => changeSettings({ labels: !settings.labels });
   const [topBar, setTopBar] = useState<HTMLDivElement | null>(null);
   const openNewWindow = hasWindows ? () => void newWindow().catch(doc.io.reportError) : undefined;
@@ -156,7 +160,13 @@ export default function App() {
         {passwordPrompt.dialog}
         <McpDialog open={mcpOpen} mcp={mcp} onClose={() => setMcpOpen(false)} />
         <HelpDialog page={help} onClose={() => setHelp(null)} />
-        <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} onMcp={mcp.available ? () => setMcpOpen(true) : undefined} />
+        <SettingsDialog
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          onMcp={mcp.available ? () => setMcpOpen(true) : undefined}
+          onCheckUpdates={canUpdate ? () => void updates.checkNow() : undefined}
+        />
+        <UpdateDialog state={updates.state} onClose={updates.close} />
         <Tooltip />
     </div>
     </TopBarContext.Provider>

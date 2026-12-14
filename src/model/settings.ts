@@ -10,9 +10,11 @@ export type Settings = {
   readonly tooltips: boolean;
   /** "auto" follows the computer's language. */
   readonly language: LanguageChoice;
+  /** Look for a new version once a day (the Mac app). */
+  readonly updates: boolean;
 };
 
-export const DEFAULT_SETTINGS: Settings = { labels: false, tooltips: true, language: "auto" };
+export const DEFAULT_SETTINGS: Settings = { labels: false, tooltips: true, language: "auto", updates: true };
 export const SETTINGS_KEY = "pdfiner.settings";
 /** Where "Show Button Names" was kept before the settings window existed. */
 const OLD_LABELS_KEY = "pdfiner.showLabels";
@@ -32,6 +34,7 @@ export function loadSettings(storage: Pick<Storage, "getItem">): Settings {
     labels: typeof s.labels === "boolean" ? s.labels : storage.getItem(OLD_LABELS_KEY) === "on",
     tooltips: typeof s.tooltips === "boolean" ? s.tooltips : DEFAULT_SETTINGS.tooltips,
     language: LANGUAGES.find((l) => l === s.language) ?? DEFAULT_SETTINGS.language,
+    updates: typeof s.updates === "boolean" ? s.updates : DEFAULT_SETTINGS.updates,
   };
 }
 

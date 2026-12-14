@@ -491,6 +491,8 @@ textarea.form-field { resize: none; line-height: 1.2; }
 .settings-dialog { width: min(440px, 90vw); }
 .settings-dialog section { margin-bottom: 14px; }
 .settings-dialog h3 { margin: 0 0 6px; font-size: 13px; color: var(--c-text-muted); }
+.update-dialog { width: min(480px, 90vw); }
+.update-notes { max-height: 220px; overflow: auto; white-space: pre-wrap; font: inherit; font-size: 12px; background: var(--c-surface-muted, rgb(0 0 0 / 0.04)); padding: 8px 10px; border-radius: 6px; margin: 8px 0; }
 .settings-row { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; }
 .settings-row small { display: block; margin-top: 2px; }
 .settings-select { align-items: center; justify-content: space-between; }

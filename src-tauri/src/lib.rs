@@ -12,6 +12,10 @@ use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        // Updates on macOS, where PDFiner is downloaded directly (the web side only checks there;
+        // the Microsoft Store updates the Windows app). Releases list them in latest.json.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(files::FileRegistry::default())
         .manage(scanner::ScanStore::default())
         .manage(mcp::McpBridge::default())
