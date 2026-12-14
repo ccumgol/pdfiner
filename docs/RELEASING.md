@@ -2,14 +2,15 @@
 
 PDFiner은 무료 AGPL 앱으로 배포합니다.
 - **맥**: Developer ID로 서명하고 Apple 공증을 받은 `.dmg`를 GitHub Releases에서 내려받게 합니다. 새 버전은 앱이 스스로 받아 설치합니다(Tauri updater).
-- **윈도우**: Microsoft Store(MSIX). 업데이트는 Store가 합니다. (MSIX 만들기는 다음 단계에서 붙입니다.)
+- **윈도우**: Microsoft Store(MSIX). Store가 서명하고 업데이트도 맡습니다.
 
 두 워크플로가 있습니다.
 
 | 파일 | 언제 | 하는 일 |
 |---|---|---|
 | `.github/workflows/ci.yml` | `main`에 올릴 때마다 | 시험(맥·윈도우·리눅스 E2E), 서명하지 않은 설치 파일 |
-| `.github/workflows/release.yml` | `v1.0.0` 같은 태그를 올릴 때 | 맥 앱 서명·공증, 업데이트 파일·`latest.json`을 **초안(draft) 릴리스**로 올림 |
+| `.github/workflows/release.yml` | `v1.0.0` 같은 태그를 올릴 때 | 맥 앱 서명·공증, 업데이트 파일·`latest.json`을 **초안(draft) 릴리스**로 올림. 윈도우 Store 패키지(`.msixbundle`) 만들기 |
+| 〃 (손으로 실행) | Actions → Release → Run workflow | 윈도우 Store 패키지만 시험으로 만들기 |
 
 비밀값(인증서, 암호, 키)은 코드나 이 문서에 적지 말고 **GitHub Secrets에만** 넣습니다.
 
@@ -85,6 +86,32 @@ github.com/ccumgol/pdfiner → Settings → Secrets and variables → Actions �
 
 > 공개 저장소이므로 Actions 사용 시간은 무료입니다.
 
-## 윈도우 Store (다음 단계)
+## 윈도우: Microsoft Store
 
-Microsoft Store에 MSIX로 올리는 단계는 아직 붙이지 않았습니다. Store가 무료로 서명하고 업데이트도 맡습니다. Partner Center 개발자 계정은 이미 있습니다.
+### 처음 한 번 (사용자가 할 일)
+
+1. **이름 예약**: partner.microsoft.com → Apps and games → **New product → MSIX or PWA app** → 이름 `PDFiner` 예약.
+2. **패키지 ID 옮기기**: 그 앱 → Product management → **Product identity**에 보이는 세 값을 GitHub에 넣습니다. 비밀이 아니므로 Secrets가 아니라 **Variables** 탭에 넣습니다(Settings → Secrets and variables → Actions → **Variables** → New repository variable).
+
+   | GitHub 변수 이름 | Partner Center 항목 | 예 |
+   |---|---|---|
+   | `MSSTORE_IDENTITY_NAME` | Package/Identity/Name | `12345Name.PDFiner` |
+   | `MSSTORE_PUBLISHER` | Package/Identity/Publisher | `CN=ABCD1234-...` |
+   | `MSSTORE_PUBLISHER_DISPLAY_NAME` | Package/Properties/PublisherDisplayName | 게시자 표시 이름 |
+
+3. **스크린샷 준비**: 윈도우에서 앱 화면을 1366×768 이상으로 1~10장(PNG). 스캔 정리·합치기·메모 화면을 추천합니다.
+
+### 올릴 때마다
+
+1. 위 "출시할 때마다"처럼 버전을 올리고 태그를 올립니다. (윈도우만 먼저 올리려면 Actions → **Release** → **Run workflow**로도 됩니다. 이때 변수가 비어 있으면 시험용 값으로 만들어져 올릴 수 없습니다.)
+2. 실행이 끝나면 그 실행 화면 아래 **Artifacts**의 `pdfiner-msstore`를 내려받아 압축을 풀면 `PDFiner_1.0.0.0.msixbundle`이 나옵니다.
+3. Partner Center → PDFiner → **Start submission** →
+   - **Pricing and availability**: 무료, 모든 시장(또는 원하는 나라)
+   - **Properties**: 범주·개인정보 처리방침 URL 등 → [STORE-LISTING.md](STORE-LISTING.md)
+   - **Age ratings**: 설문 답 → STORE-LISTING.md
+   - **Packages**: `.msixbundle` 끌어 놓기
+   - **Store listings**: 한국어·영어 설명·스크린샷 → STORE-LISTING.md
+   - **Submission options → Notes for certification**에 STORE-LISTING.md의 runFullTrust 사유·참고 사항 붙여 넣기
+4. **Submit to the Store**. 인증은 보통 1~3일 걸리고 결과는 이메일로 옵니다.
+
+> Store 버전은 올릴 때마다 커져야 합니다(1.0.0 → 1.0.1). 네 번째 자리는 Store가 쓰므로 늘 0입니다.

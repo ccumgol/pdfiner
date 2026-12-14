@@ -1,13 +1,15 @@
 # STATUS — PDFiner (PDF 에디터)
-> 마지막 갱신: 2026-12-14 02:45 · 맥 자동 업데이트·서명 출시 워크플로 커밋(공개 키 넣음). 다음: GitHub Secrets 넣기
+> 마지막 갱신: 2026-12-14 10:30 · MS Store 이름 PDFiner 예약(Store ID 9NF4Q7HPPR1W), 패키지 ID를 GitHub Variables에. Store 패키지 작업 커밋 전
 
 ## 진행 중
-- 맥 자동 업데이트(Tauri updater, 하루 한 번·설정에서 끄기/지금 확인, 업데이트 창), release.yml(태그 → 서명·공증 dmg + latest.json 초안 릴리스), docs/RELEASING.md 단계별 안내. 시험 437개·E2E 7개·clippy 통과
-- 출시 방향: 무료 AGPL, 맥은 서명 dmg 직접 배포, 윈도우는 Store MSIX(다음 단계)
+- 커밋 전: MS Store 패키지 — scripts/pack-msix.ps1(x64·ARM64 .msixbundle), release.yml windows-store 작업(손으로 실행 가능), AppxManifest(실행 별칭 pdfiner.exe로 AI 연결), PRIVACY.md, docs/STORE-LISTING.md, RELEASING.md Store 단계. CI에서 아직 시험 안 함
+- 출시 방향: 무료 AGPL, 맥은 서명 dmg 직접 배포(자동 업데이트), 윈도우는 Store
 
 ## 남은 일 · 보류
 - [ ] Developer ID 인증서·앱 전용 암호·키를 GitHub Secrets에 넣기(docs/RELEASING.md) — 사용자 (12-14)
-- [ ] 윈도우 MSIX·Store 제출, 버전 1.0.0으로 올려 첫 출시 (12-14)
+- [ ] Store 제출 기한 2027-03-14(이름 예약 3개월) — 넘기면 예약이 풀림 (12-14)
+- [ ] 윈도우 스크린샷, Store 제출, 버전 1.0.0으로 첫 출시 (12-14)
+- [ ] 윈도우에서 PDF 더블클릭으로 열기(명령줄 인자 처리) 후 MSIX에 PDF 파일 연결 추가 (12-14)
 - [ ] 맥 앱에서 HEIC 사진 열기, Google 글꼴 경고·굵기 고르기 직접 확인 — 브라우저 미리보기로는 못 봄, 사용자 (12-14)
 - [ ] 윈도우에서 한글 직접 입력(IME) 확인 — VM 키 입력 문제, 사용자 (12-12)
 - [ ] 앱스토어 배포 준비(M8-1~4): 상표 조회, Apple·Microsoft 계정, 맥 App Store는 mupdf 상용 라이선스(Artifex) 필요 가능성 큼 — 사용자 (12-11)
@@ -22,8 +24,8 @@
 - 비공개 저장소의 GitHub Actions: macOS 10배·Windows 2배로 무료 시간(월 2,000분)을 씀 (12-09)
 
 ## 최근 완료
+- 12-14 맥 자동 업데이트·서명·공증 출시 워크플로, 저장소 공개 전 점검·공개 (49d2021, d621a49) → 올림
 - 12-14 브라우저 E2E 시험 7개(리눅스 CI)·Google 글꼴 굵기 (5226510) → 올림
 - 12-14 TIFF 여러 장·WebP·HEIC, Google 글꼴 경고, 상하 정렬, 저장 후 파일 이름 (38c5f41) → 올림
 - 12-13 확인된 기능 완료 처리(새 창·끌어 복사·텍스트 인식·메뉴바·AI 연결), 위쪽 모드 탭·디자인 토큰 (dbb28cd)
 - 12-12 윈도우 CSP 수정(저장·텍스트 인식), 인쇄(⌘/Ctrl+P) (f22b940) → 올림, 윈도우 재시험 통과
-- 12-11 그림 파일을 페이지로 열기·그림으로 내보내기 (778f827) → 올림

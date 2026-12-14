@@ -2,12 +2,16 @@
 # signs it with the Developer ID certificate, has Apple notarize it, signs the
 # update with the updater key, and puts the .dmg, the update and latest.json
 # on a draft GitHub release. Publishing that draft (by hand, after a look) is
-# what makes the installed apps see the update. See docs/RELEASING.md.
+# what makes the installed apps see the update. It also packs the Windows app
+# for the Microsoft Store (.msixbundle, uploaded by hand in Partner Center).
+# Run it by hand (Actions → Release → Run workflow) to try the Store package
+# alone. See docs/RELEASING.md.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -15,6 +19,7 @@ permissions:
 jobs:
   mac:
     name: macOS (signed, notarized)
+    if: github.event_name == 'push'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -72,3 +77,41 @@ jobs:
           includeUpdaterJson: true
           # Update files only for releases: everyday CI builds have no updater key.
           args: --target universal-apple-darwin --config '{"bundle":{"createUpdaterArtifacts":true}}'
+
+  windows-store:
+    name: Windows (Microsoft Store package)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc,aarch64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm tauri build --target x86_64-pc-windows-msvc --no-bundle
+      - run: pnpm tauri build --target aarch64-pc-windows-msvc --no-bundle
+      - name: Pack for the Store
+        shell: pwsh
+        env:
+          # From Partner Center → the app → Product identity (not secret).
+          MSSTORE_IDENTITY_NAME: ${{ vars.MSSTORE_IDENTITY_NAME }}
+          MSSTORE_PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
+          MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq 'push') {
+            ./scripts/pack-msix.ps1 -Out dist-msix -RequireStoreIdentity
+          } else {
+            ./scripts/pack-msix.ps1 -Out dist-msix
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdfiner-msstore
+          path: dist-msix/*.msixbundle
+          if-no-files-found: error

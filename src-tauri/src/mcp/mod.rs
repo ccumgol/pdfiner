@@ -54,8 +54,22 @@ pub struct McpInfo {
     command: String,
 }
 
+/// The name the Microsoft Store package gives the app on the command line
+/// (its App Execution Alias in AppxManifest.xml).
+const STORE_ALIAS: &str = "pdfiner.exe";
+
+/// For the Microsoft Store app, the stable alias in `%LOCALAPPDATA%\Microsoft\WindowsApps`:
+/// the real program sits in a locked `WindowsApps` folder whose name changes with
+/// every update, so other programs cannot start it from there.
+fn store_alias(exe: &std::path::Path, local_app_data: Option<std::path::PathBuf>) -> Option<std::path::PathBuf> {
+    let packaged = exe.components().any(|c| c.as_os_str().eq_ignore_ascii_case("WindowsApps"));
+    packaged.then(|| local_app_data.map(|d| d.join("Microsoft").join("WindowsApps").join(STORE_ALIAS)))?
+}
+
 fn command_path() -> String {
-    std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()
+    let Ok(exe) = std::env::current_exe() else { return String::new() };
+    let path = if cfg!(windows) { store_alias(&exe, dirs::data_local_dir()).unwrap_or(exe) } else { exe };
+    path.to_string_lossy().into_owned()
 }
 
 /// Reads one line, refusing endless ones.
@@ -181,4 +195,23 @@ pub fn mcp_save_target(path: String, registry: State<'_, FileRegistry>) -> Resul
 /// Removes the link file when the app quits, so the assistant hears "not running".
 pub fn shutdown(bridge: &McpBridge) {
     stop(bridge);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::store_alias;
+    use std::path::{Path, PathBuf};
+
+    #[test]
+    fn store_app_hands_out_its_alias() {
+        let exe = Path::new("/Program Files/WindowsApps/PDFiner_1.0.0.0_x64__abc/pdfiner.exe");
+        let local = PathBuf::from("/Users/me/AppData/Local");
+        assert_eq!(store_alias(exe, Some(local.clone())), Some(local.join("Microsoft").join("WindowsApps").join("pdfiner.exe")));
+    }
+
+    #[test]
+    fn installed_app_keeps_its_own_path() {
+        let exe = Path::new("/Program Files/PDFiner/pdfiner.exe");
+        assert_eq!(store_alias(exe, Some(PathBuf::from("/Users/me/AppData/Local"))), None);
+    }
 }
