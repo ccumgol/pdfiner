@@ -39,7 +39,8 @@ function familyTag(name: string): string {
   for (const ch of name) h = (Math.imul(h, 31) + (ch.codePointAt(0) ?? 0)) >>> 0;
   return h.toString(36);
 }
-const fontName = (family: FontFamily) => webFamily(family)?.replace(/\s+/g, "") ?? FONT_NAMES[family as keyof typeof FONT_NAMES];
+// "Noto Sans KR:700" becomes "NotoSansKR-700": PDF font names have no spaces.
+const fontName = (family: FontFamily) => webFamily(family)?.replace(/\s+/g, "").replace(":", "-") ?? FONT_NAMES[family as keyof typeof FONT_NAMES];
 const resourceName = (family: FontFamily) => {
   const web = webFamily(family);
   return web === null ? RESOURCE[family as keyof typeof RESOURCE] : `PfEditW${familyTag(web)}`;

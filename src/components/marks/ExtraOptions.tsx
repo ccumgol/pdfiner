@@ -5,6 +5,8 @@ import { useState } from "react";
 import { useMessages } from "../../i18n/context";
 import { fontLabel, missingChars } from "../../model/font-reuse";
 import { WebFontTip } from "./WebFontTip";
+import { WebFontWeight } from "./WebFontWeight";
+import { parseWebFont } from "../../model/web-font";
 import type { EditTextMark, MosaicEffect, PenKind } from "../../model/marks";
 import type { AnnotateState } from "../../state/useAnnotate";
 import { canUseGoogleFonts } from "../../platform/files";
@@ -45,7 +47,8 @@ function WebFontChoice({ st, m }: { st: AnnotateState; m: EditTextMark }) {
   const [searching, setSearching] = useState(false);
   return (
     <div className="annotate-field font-choice">
-      <span>{t.webFont}: <b>{m.webFont ?? t.webFontBundled(m.serif)}</b></span>
+      <span>{t.webFont}: <b>{m.webFont ? parseWebFont(m.webFont).family : t.webFontBundled(m.serif)}</b></span>
+      {m.webFont && <WebFontWeight webFont={m.webFont} onPick={(webFont) => st.setStyle({ webFont, keepFont: false })} />}
       <button type="button" data-tip={t.webFontPickHint} onClick={() => setSearching(true)}>{t.webFontPick}</button>
       {m.webFont && <button type="button" onClick={() => st.setStyle({ webFont: "" })}>{t.webFontReset}</button>}
       {m.webFont && <span className="muted small">{t.webFontNote}</span>}

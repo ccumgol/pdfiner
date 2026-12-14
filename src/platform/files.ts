@@ -16,7 +16,8 @@ type Dropped = { files: OpenedFile[]; x: number; y: number };
 const DROPPED_EVENT = "pdf-dropped";
 
 /** A Google Fonts family as the font search lists it. */
-export type GoogleFont = { family: string; category: string; korean: boolean; popularity: number };
+/** `weights`: the upright weights the family has (400 is always one), lightest first. */
+export type GoogleFont = { family: string; category: string; korean: boolean; popularity: number; weights: number[] };
 
 const tauri = {
   openPdfDialog: () => invoke<OpenedFile[]>("open_pdf_dialog"),
@@ -69,8 +70,9 @@ const tauri = {
   /** The Google Fonts families (M7-6), downloaded the first time and kept for a week. */
   googleFontsList: () => invoke<GoogleFont[]>("google_fonts_list"),
 
-  /** The regular font file of a Google Fonts family, downloaded once and then kept. */
-  googleFontFile: (family: string) => invoke<ArrayBuffer>("google_font_file", { family }).then((b) => new Uint8Array(b)),
+  /** A Google Fonts family's font file in one weight (400 is regular), downloaded once and then kept. */
+  googleFontFile: (family: string, weight: number) =>
+    invoke<ArrayBuffer>("google_font_file", { family, weight }).then((b) => new Uint8Array(b)),
 
   /** Keeps PDF bytes made in the app (pages from the other side of split view) like an opened file. */
   keepPdf: (bytes: Uint8Array, fileName: string) =>

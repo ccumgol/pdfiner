@@ -20,7 +20,11 @@ const TIMEOUT: Duration = Duration::from_secs(60);
 const MAX_LIST_BYTES: usize = 20 * 1024 * 1024;
 const MAX_FONT_BYTES: usize = 40 * 1024 * 1024;
 const MAX_FAMILY_CHARS: usize = 80;
-const REGULAR_WEIGHT: &str = "400";
+const REGULAR_WEIGHT: u16 = 400;
+/// Weights Google Fonts offers: 100 (thin) to 900 (black), in steps of 100.
+const MIN_WEIGHT: u16 = 100;
+const MAX_WEIGHT: u16 = 900;
+const WEIGHT_STEP: u16 = 100;
 
 /// One family as the font search shows it.
 #[derive(Serialize, Clone)]
@@ -32,6 +36,23 @@ pub struct FontEntry {
     korean: bool,
     /// 1 is the most used family.
     popularity: u64,
+    /// Upright weights the family has (400 is always one), lightest first.
+    weights: Vec<u16>,
+}
+
+fn is_weight(w: u16) -> bool {
+    (MIN_WEIGHT..=MAX_WEIGHT).contains(&w) && w.is_multiple_of(WEIGHT_STEP)
+}
+
+/// Upright weights from the metadata's "fonts" keys ("400", "700", "400i" is italic and left out).
+fn weights_of(v: &serde_json::Value) -> Vec<u16> {
+    let mut out: Vec<u16> = v
+        .get("fonts")
+        .and_then(|f| f.as_object())
+        .map(|fonts| fonts.keys().filter_map(|k| k.parse::<u16>().ok()).filter(|w| is_weight(*w)).collect())
+        .unwrap_or_default();
+    out.sort_unstable();
+    out
 }
 
 fn client() -> Result<reqwest::Client, String> {
@@ -85,8 +106,8 @@ fn parse_list(raw: &[u8]) -> Result<Vec<FontEntry>, String> {
 
 fn entry(v: &serde_json::Value) -> Option<FontEntry> {
     let family = v.get("family")?.as_str()?.to_string();
-    let has = |key: &str| v.get("fonts").and_then(|f| f.get(key)).is_some();
-    if !has(REGULAR_WEIGHT) || !valid_family(&family) {
+    let weights = weights_of(v);
+    if !weights.contains(&REGULAR_WEIGHT) || !valid_family(&family) {
         return None;
     }
     let subsets = v.get("subsets").and_then(|s| s.as_array());
@@ -96,6 +117,7 @@ fn entry(v: &serde_json::Value) -> Option<FontEntry> {
         popularity: v.get("popularity").and_then(|p| p.as_u64()).unwrap_or(u64::MAX),
         korean,
         family,
+        weights,
     })
 }
 
@@ -145,21 +167,31 @@ fn is_font_file(bytes: &[u8]) -> bool {
     matches!(bytes.get(..4), Some([0, 1, 0, 0]) | Some(b"OTTO") | Some(b"true"))
 }
 
-fn file_name(family: &str) -> String {
-    format!("{}.ttf", family.replace(' ', "_"))
+/// The kept file's name; the regular weight keeps the name it had before weights could be picked.
+fn file_name(family: &str, weight: u16) -> String {
+    let base = family.replace(' ', "_");
+    if weight == REGULAR_WEIGHT {
+        format!("{base}.ttf")
+    } else {
+        format!("{base}_{weight}.ttf")
+    }
 }
 
-/// The regular font file of `family`, downloaded the first time.
+/// The font file of `family` in `weight` (regular when not given), downloaded the first time.
 #[tauri::command]
-pub async fn google_font_file(app: AppHandle, family: String) -> Result<tauri::ipc::Response, String> {
+pub async fn google_font_file(app: AppHandle, family: String, weight: Option<u16>) -> Result<tauri::ipc::Response, String> {
+    let weight = weight.unwrap_or(REGULAR_WEIGHT);
     if !valid_family(&family) {
         return Err("that is not a font family name".into());
     }
-    let path = data_dir(&app)?.join(FONT_DIR).join(file_name(&family));
+    if !is_weight(weight) {
+        return Err("that is not a font weight".into());
+    }
+    let path = data_dir(&app)?.join(FONT_DIR).join(file_name(&family, weight));
     if let Some(bytes) = std::fs::read(&path).ok().filter(|b| is_font_file(b)) {
         return Ok(tauri::ipc::Response::new(bytes));
     }
-    let query = format!("{CSS_URL}?family={}:wght@{REGULAR_WEIGHT}", family.replace(' ', "+"));
+    let query = format!("{CSS_URL}?family={}:wght@{weight}", family.replace(' ', "+"));
     let css = String::from_utf8_lossy(&fetch(&query, MAX_LIST_BYTES).await?).into_owned();
     let url = font_url(&css).ok_or("Google Fonts did not offer a font file")?;
     let bytes = fetch(&url, MAX_FONT_BYTES).await?;
@@ -185,6 +217,21 @@ mod tests {
         let list = parse_list(raw).unwrap();
         assert_eq!(list.iter().map(|e| e.family.as_str()).collect::<Vec<_>>(), ["Noto Sans KR", "Roboto"]);
         assert!(list[0].korean && !list[1].korean);
+        assert_eq!(list[1].weights, [400, 700]);
+    }
+
+    #[test]
+    fn lists_upright_weights_only_lightest_first() {
+        let v: serde_json::Value =
+            serde_json::from_str(r#"{"fonts":{"700":{},"400i":{},"100":{},"400":{},"950":{},"x":{}}}"#).unwrap();
+        assert_eq!(weights_of(&v), [100, 400, 700]);
+    }
+
+    #[test]
+    fn names_kept_files_by_weight() {
+        assert_eq!(file_name("Noto Sans KR", 400), "Noto_Sans_KR.ttf");
+        assert_eq!(file_name("Noto Sans KR", 700), "Noto_Sans_KR_700.ttf");
+        assert!(is_weight(100) && is_weight(900) && !is_weight(450) && !is_weight(0) && !is_weight(1000));
     }
 
     #[test]
@@ -198,7 +245,7 @@ mod tests {
     fn refuses_odd_family_names() {
         assert!(valid_family("Noto Sans KR") && valid_family("Nanum Pen Script"));
         assert!(!valid_family("../x") && !valid_family("a&b=c") && !valid_family(""));
-        assert_eq!(file_name("Noto Sans KR"), "Noto_Sans_KR.ttf");
+        assert_eq!(file_name("Noto Sans KR", REGULAR_WEIGHT), "Noto_Sans_KR.ttf");
     }
 
     /// Reaches Google over the network: `cargo test -- --ignored google`.

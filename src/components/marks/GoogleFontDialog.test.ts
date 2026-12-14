@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { matchFonts } from "./GoogleFontDialog";
 
 const fonts = [
-  { family: "Noto Sans KR", category: "Sans Serif", korean: true, popularity: 1 },
-  { family: "Roboto", category: "Sans Serif", korean: false, popularity: 2 },
-  { family: "Nanum Pen Script", category: "Handwriting", korean: true, popularity: 3 },
+  { family: "Noto Sans KR", category: "Sans Serif", korean: true, popularity: 1, weights: [400] },
+  { family: "Roboto", category: "Sans Serif", korean: false, popularity: 2, weights: [400] },
+  { family: "Nanum Pen Script", category: "Handwriting", korean: true, popularity: 3, weights: [400] },
 ];
 
 describe("Google Fonts search", () => {

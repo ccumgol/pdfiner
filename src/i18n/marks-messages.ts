@@ -61,6 +61,9 @@ export const marksEn = {
   webFontPick: "Google Fonts…",
   webFontPickHint: "Search and download a free font from Google Fonts (needs the internet once per font)",
   webFontReset: "Built-in font",
+  webFontWeight: "Weight",
+  webFontWeightName: (w: number): string =>
+    ({ 100: "Thin", 200: "Extra light", 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" })[w] ?? String(w),
   webFontNote: "Letters this font lacks: the line is saved in the built-in font instead.",
   webFontMissing: (font: string, chars: string, serif: boolean) =>
     `${font} lacks ${chars}, so the line is saved in ${serif ? "Nanum Myeongjo" : "Nanum Gothic"}.`,
@@ -195,6 +198,9 @@ export const marksKo: MarksMessages = {
   webFontPick: "Google Fonts…",
   webFontPickHint: "Google Fonts에서 무료 글꼴을 찾아 내려받습니다 (글꼴마다 처음 한 번 인터넷 필요)",
   webFontReset: "기본 글꼴로",
+  webFontWeight: "굵기",
+  webFontWeightName: (w: number) =>
+    ({ 100: "가장 가늘게", 200: "아주 가늘게", 300: "가늘게", 400: "보통", 500: "중간", 600: "조금 굵게", 700: "굵게", 800: "아주 굵게", 900: "가장 굵게" })[w] ?? String(w),
   webFontNote: "이 글꼴에 없는 글자가 있으면 그 줄은 기본 글꼴로 저장됩니다.",
   webFontMissing: (font: string, chars: string, serif: boolean) =>
     `${font}에 없는 글자(${chars})가 있어 이 줄은 ${serif ? "나눔명조" : "나눔고딕"}로 저장됩니다.`,

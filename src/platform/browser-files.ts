@@ -109,7 +109,7 @@ export async function chooseDialog(message: string): Promise<boolean> {
   return window.confirm(message);
 }
 
-const noGoogleFonts = () => Promise.reject(new Error("Google Fonts work in the PDFiner app, not in a browser"));
+const noGoogleFonts = (..._args: unknown[]) => Promise.reject(new Error("Google Fonts work in the PDFiner app, not in a browser"));
 export const googleFontsList = noGoogleFonts;
 export const googleFontFile = noGoogleFonts;
 

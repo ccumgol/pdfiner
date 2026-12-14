@@ -4,16 +4,20 @@
 import sansUrl from "../assets/fonts/NanumGothic.otf?url";
 import serifUrl from "../assets/fonts/NanumMyeongjo.otf?url";
 import { fontCoverage, type Coverage } from "../model/font-cmap";
+import { parseWebFont } from "../model/web-font";
 import type { PageRef } from "../model/pages";
 import { fontAsset, usedFonts, webFamily, type FontFamily } from "../model/text-edit";
-import { googleFontFile } from "./files";
+import { googleFontFile, googleFontsList, type GoogleFont } from "./files";
 
 const URLS = { sans: sansUrl, serif: serifUrl } as const;
 const loaded = new Map<FontFamily, Promise<Uint8Array>>();
 
 async function load(family: FontFamily): Promise<Uint8Array> {
   const web = webFamily(family);
-  if (web !== null) return googleFontFile(web);
+  if (web !== null) {
+    const { family: name, weight } = parseWebFont(web);
+    return googleFontFile(name, weight);
+  }
   const res = await fetch(URLS[family as keyof typeof URLS]);
   if (!res.ok) throw new Error(`Could not read the ${family} font (${res.status})`);
   return new Uint8Array(await res.arrayBuffer());
@@ -76,4 +80,16 @@ export function webFontCoverage(family: string): Promise<Coverage> {
     coverages.set(family, coverage);
   }
   return coverage;
+}
+
+let fontList: Promise<readonly GoogleFont[]> | null = null;
+
+/** The weights a Google Fonts family has, lightest first (just regular when the list cannot be read). */
+export async function familyWeights(family: string): Promise<readonly number[]> {
+  fontList ??= googleFontsList().catch((err: unknown) => {
+    fontList = null;
+    throw err;
+  });
+  const found = (await fontList).find((f) => f.family === family);
+  return found?.weights ?? [400];
 }

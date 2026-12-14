@@ -23,3 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 design/icon/candidates/
+
+# Playwright E2E output
+test-results/
+playwright-report/

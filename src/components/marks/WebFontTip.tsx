@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { useMessages } from "../../i18n/context";
 import { lackedChars, type Coverage } from "../../model/font-cmap";
 import type { EditTextMark } from "../../model/marks";
+import { parseWebFont } from "../../model/web-font";
 import { webFontCoverage } from "../../platform/fonts";
 
 /** The letters of `text` the Google font `family` lacks; empty until the font is read, or if it cannot be. */
@@ -32,7 +33,7 @@ export function WebFontTip({ m, style, className = "edit-font-tip" }: Props) {
   if (!m.webFont || lacks.length === 0) return null;
   return (
     <div className={className} role="status" style={style}>
-      {t.webFontMissing(m.webFont, lacks.join(" "), m.serif)}
+      {t.webFontMissing(parseWebFont(m.webFont).family, lacks.join(" "), m.serif)}
     </div>
   );
 }

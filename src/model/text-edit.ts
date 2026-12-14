@@ -47,7 +47,7 @@ export function withRecognized(found: PageLines, ocr: readonly OcrLine[] | undef
   return { ...found, lines: [...found.lines, ...recognized], scan: found.scan || recognized.length > 0 };
 }
 
-/** A bundled font, or a downloaded Google Fonts family (`web:Nanum Pen Script`). */
+/** A bundled font, or a downloaded Google Fonts family (`web:Nanum Pen Script`, `web:Noto Sans KR:700`: see web-font.ts). */
 export type FontFamily = "sans" | "serif" | `web:${string}`;
 export const fontAsset = (family: FontFamily) => `font:${family}`;
 /** The bundled font of the line's kind: it fills in letters other fonts lack. */
