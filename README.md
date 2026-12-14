@@ -7,7 +7,7 @@ size (B5, A5, …). It also merges, splits, annotates, fills forms and edits tex
 무료 오픈소스 PDF 편집기(macOS·Windows)입니다. 평판 스캐너로 양면 스캔한 문서의 기울기를
 바로잡고, 홀수·짝수 페이지 여백을 정규 용지 크기로 잘라내는 일을 가장 잘하도록 만듭니다.
 
-> Status: early development (milestone M0). See [ROADMAP.md](ROADMAP.md).
+> Status: getting ready for the first release (1.0). See [ROADMAP.md](ROADMAP.md).
 
 ## Privacy
 
@@ -88,4 +88,6 @@ pnpm typecheck
 ## License
 
 [AGPL-3.0-or-later](LICENSE). PDFiner uses [MuPDF](https://mupdf.com/) (AGPL) through
-[mupdf.js](https://github.com/ArtifexSoftware/mupdf.js).
+[mupdf.js](https://github.com/ArtifexSoftware/mupdf.js). Every release is built from a
+tagged version of this repository, so its complete source is always here.
+Third-party licences: Help → Licenses in the app ([public/help/licenses.html](public/help/licenses.html)).

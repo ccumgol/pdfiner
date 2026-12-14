@@ -166,7 +166,7 @@ AI 도우미(Claude Desktop, Claude Code 등)가 MCP로 PDFiner의 기능을 쓸
 - M8-2 맥 공증 DMG (12-09: 설치 정보·최소 macOS 11 설정, 서명 절차는 docs/RELEASING.md. Apple 계정은 사용자)
 - M8-3 윈도우 배포 (Store + GitHub 설치 파일)
 - M8-4 AGPL과 스토어 정책 충돌 여부 확인 — 12-11 사용자 방향: 앞으로 앱스토어(맥 App Store·Microsoft Store) 배포. 주의: Apple App Store 약관은 GPL/AGPL과 맞지 않는다고 보는 경우가 많아(VLC 사례), 맥 App Store에는 mupdf 상용 라이선스(Artifex) 구입이 필요할 가능성이 큼. 맥 App Store는 샌드박스도 필요(파일 접근·MCP 로컬 서버·스캐너 권한 확인)
-- M8-5 자동 업데이트 — 12-11 결정: 스토어 배포로 가므로 앱 자체 업데이트는 만들지 않음(스토어가 업데이트를 맡고, 맥 App Store는 자체 업데이트를 허용하지 않음)
+- M8-5 자동 업데이트 — 12-11 결정: 스토어 배포로 가므로 앱 자체 업데이트는 만들지 않음(스토어가 업데이트를 맡고, 맥 App Store는 자체 업데이트를 허용하지 않음) → 12-14 바꿈: 맥은 직접 배포(Developer ID dmg)라 Tauri updater로 자동 업데이트(서명 키 필요, GitHub Releases의 latest.json). 윈도우는 Microsoft Store가 업데이트
 - M8-7 설정 창 (12-11 추가·구현: 위쪽 톱니 버튼·⌘, — 풍선 도움말 켜기/끄기, 버튼 이름 표시, 언어(자동·한국어·English), AI 연결 설정으로 가기. 모든 창에 바로 적용)
 - M8-6 사용 설명서 (12-09 구현: 도움말 메뉴·위쪽 ? 버튼, 한국어·영어 설명서, 라이선스 창에 OFL 전문)
 
