@@ -31,7 +31,7 @@
 <li><b>Insert PDF…</b> (<kbd>⇧⌘I</kbd>) puts the chosen PDF's pages into this document (merging), right after the selected pages, or at the end when none is selected. Dropped files go where the blue line shows.</li>
 <li><b>New Window</b> (<kbd>⌘N</kbd> / <kbd>Ctrl+N</kbd>): each window has its own pages and its own undo.</li>
 <li>Password-protected PDFs ask for the password when opened.</li>
-<li><b>Pictures as pages</b>: open, insert or drop PNG, JPEG, GIF, BMP or TIFF files like PDFs; each picture becomes one page. The page size follows the picture's resolution, and a large photo is fitted so its long side is 11 inches (Letter length). JPEGs go in as they are, without recompression. Only the first frame of an animated GIF or multi-page TIFF is used.</li>
+<li><b>Pictures as pages</b>: open, insert or drop PNG, JPEG, GIF, BMP, TIFF, WebP or HEIC (iPhone photo) files like PDFs; each picture becomes one page. The page size follows the picture's resolution, and a large photo is fitted so its long side is 11 inches (Letter length). JPEGs go in as they are, without recompression. Each page of a multi-page TIFF becomes a page; an animated GIF gives its first frame. HEIC opens on a Mac; on Windows, save it as JPEG first.</li>
 </ul>
 
 <h2 id="screen">2. The window</h2>
@@ -97,7 +97,7 @@
 <li>Choose <b>Edit text</b>: dashed frames show the lines you can rewrite. Click a line, type, and press <kbd>Enter</kbd>.</li>
 <li><b>Several lines at once</b>: press on the first line and drag to the last; the lines between open in one box, one row per line. <kbd>Enter</kbd> starts a new row; click outside or press <kbd>⌘Enter</kbd> to finish, <kbd>Esc</kbd> to close without changes. Extra rows become new lines below at the same spacing; they do not erase text under them, so if they overlap, sweep the lines below too. Lines left without a row are emptied.</li>
 <li>The right panel sets size, colour, serif and <b>Keep the original font</b>, and shows the original text.</li>
-<li><b>Google Fonts…</b>: search about 1,900 free fonts by name (Korean ones only by default) and pick one for the line. Each font is downloaded once over the internet and kept on this computer afterwards (your document never leaves it). If the font lacks a character, that line is saved in a Nanum font. <b>Built-in font</b> goes back.</li>
+<li><b>Google Fonts…</b>: search about 1,900 free fonts by name (Korean ones only by default) and pick one for the line. Each font is downloaded once over the internet and kept on this computer afterwards (your document never leaves it). If the font lacks a character, that line is saved in a Nanum font, and the missing characters are named while you type. <b>Built-in font</b> goes back.</li>
 <li>On save the old line is removed and the new text written in its place. When the line's own font (embedded in the file) has every new character, that font is used and the line looks the same; changing "2024" to "2042", for example, uses only characters the document already shows.</li>
 <li>If any character is missing from the original font, a note under the line names it while you type, and the whole line is written in NanumGothic or NanumMyeongjo instead. Embedded fonts usually hold only the characters the document uses.</li>
 <li>On scans, run <b>Recognize Text</b> first; the old line is covered with the paper colour.</li>

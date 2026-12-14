@@ -20,7 +20,7 @@ function loadImage(bytes: Uint8Array, index: number): mupdf.Image {
   }
 }
 
-function addImagePage(doc: mupdf.PDFDocument, image: mupdf.Image, dpi: number): void {
+export function addImagePage(doc: mupdf.PDFDocument, image: mupdf.Image, dpi: number): void {
   const width = (image.getWidth() * POINTS_PER_INCH) / dpi;
   const height = (image.getHeight() * POINTS_PER_INCH) / dpi;
   const resources = { XObject: { [IMAGE_NAME]: doc.addImage(image) } };

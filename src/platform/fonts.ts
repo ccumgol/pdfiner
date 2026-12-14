@@ -3,6 +3,7 @@
 // families the person picked (downloaded by the app once, then kept).
 import sansUrl from "../assets/fonts/NanumGothic.otf?url";
 import serifUrl from "../assets/fonts/NanumMyeongjo.otf?url";
+import { fontCoverage, type Coverage } from "../model/font-cmap";
 import type { PageRef } from "../model/pages";
 import { fontAsset, usedFonts, webFamily, type FontFamily } from "../model/text-edit";
 import { googleFontFile } from "./files";
@@ -58,4 +59,21 @@ export function loadWebFontFace(family: string): Promise<void> {
     faces.set(family, ready);
   }
   return ready;
+}
+
+const coverages = new Map<string, Promise<Coverage>>();
+
+/** The characters a Google font can draw (downloading it if needed). */
+export function webFontCoverage(family: string): Promise<Coverage> {
+  let coverage = coverages.get(family);
+  if (!coverage) {
+    coverage = fontBytes(`web:${family}`)
+      .then(fontCoverage)
+      .catch((err: unknown) => {
+        coverages.delete(family);
+        throw err;
+      });
+    coverages.set(family, coverage);
+  }
+  return coverage;
 }

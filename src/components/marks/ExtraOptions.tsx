@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useMessages } from "../../i18n/context";
 import { fontLabel, missingChars } from "../../model/font-reuse";
+import { WebFontTip } from "./WebFontTip";
 import type { EditTextMark, MosaicEffect, PenKind } from "../../model/marks";
 import type { AnnotateState } from "../../state/useAnnotate";
 import { canUseGoogleFonts } from "../../platform/files";
@@ -48,6 +49,7 @@ function WebFontChoice({ st, m }: { st: AnnotateState; m: EditTextMark }) {
       <button type="button" data-tip={t.webFontPickHint} onClick={() => setSearching(true)}>{t.webFontPick}</button>
       {m.webFont && <button type="button" onClick={() => st.setStyle({ webFont: "" })}>{t.webFontReset}</button>}
       {m.webFont && <span className="muted small">{t.webFontNote}</span>}
+      <WebFontTip m={m} className="edit-font-note" />
       <GoogleFontDialog open={searching} onClose={() => setSearching(false)} onPick={(webFont) => st.setStyle({ webFont, keepFont: false })} />
     </div>
   );

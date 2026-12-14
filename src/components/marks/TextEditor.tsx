@@ -1,10 +1,12 @@
 // The box where a text box or a note is typed, in page space. Leaving the
 // box (or Escape, or Cmd/Ctrl+Enter) finishes; Enter makes a new line.
 // A rewritten line (M7) is one line, so Enter finishes it.
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useMessages } from "../../i18n/context";
 import { missingChars } from "../../model/font-reuse";
-import { rgbToHex, type EditTextMark } from "../../model/marks";
+import { WebFontTip } from "./WebFontTip";
+import { rgbToHex, type EditTextMark, type Mark } from "../../model/marks";
+import { textBoxLook, vOffset } from "../../model/text-box";
 import type { Editing } from "../../state/useAnnotate";
 import { EditTextCover, editTextStyle } from "./EditTextView";
 import { CALLOUT_PAD, MARK_FONT, textBoxStyle, uprightBoxStyle } from "./MarkView";
@@ -29,6 +31,29 @@ function FontTip({ m }: { m: EditTextMark }) {
   return <div className="edit-font-tip" role="status" style={style}>{t.markFontMissing(missing.join(" "), m.serif)}</div>;
 }
 
+/**
+ * Extra space above the text so a text box set to sit its text in the middle
+ * or at the bottom shows it there while typing too (a textarea cannot do that
+ * by itself). Measured as the text changes.
+ */
+function useVAlignPad(ref: RefObject<HTMLTextAreaElement | null>, mark: Mark, text: string): number {
+  const [pad, setPad] = useState(0);
+  const look = mark.kind === "text" ? textBoxLook(mark) : null;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !look || look.valign === "top" || mark.kind !== "text") return;
+    // Shrunk to nothing, the box's scroll height is just the text plus its margins.
+    const { height, paddingTop } = el.style;
+    el.style.height = "0px";
+    el.style.paddingTop = `${look.padding}px`;
+    const textHeight = el.scrollHeight - 2 * look.padding;
+    el.style.height = height;
+    el.style.paddingTop = paddingTop;
+    setPad(vOffset(look.valign, mark.rect.height - 2 * look.padding, textHeight));
+  }, [ref, look?.valign, look?.padding, mark, text]);
+  return look && look.valign !== "top" ? pad : 0;
+}
+
 /** `shownHeight` is how tall the typed text is, in page points, as shown. */
 type Props = { editing: Editing; onDone: (text: string, shownHeight?: number) => void };
 
@@ -47,6 +72,7 @@ export function TextEditor({ editing, onDone }: Props) {
   useEffect(() => {
     ref.current?.focus();
   }, []);
+  const vPad = useVAlignPad(ref, mark, text);
 
   if (mark.kind === "edittext") {
     const live = { ...mark, text };
@@ -54,6 +80,7 @@ export function TextEditor({ editing, onDone }: Props) {
       <>
         <EditTextCover m={mark} />
         <FontTip m={live} />
+        <WebFontTip m={live} style={{ position: "absolute", left: live.rect.x, top: live.baseline + live.size * TIP_GAP_EM }} />
         <input
           ref={(el) => el?.focus()}
           className="mark-editor mark-editor-edittext"
@@ -83,11 +110,12 @@ export function TextEditor({ editing, onDone }: Props) {
         ? { ...uprightBoxStyle(mark.rect), padding: CALLOUT_PAD, boxSizing: "border-box", fontSize: mark.size, color: rgbToHex(mark.color) }
         : { left: mark.at.x, top: mark.at.y, ...NOTE_BOX, fontSize: NOTE_FONT_PT };
 
+  const look = mark.kind === "text" ? textBoxLook(mark) : null;
   return (
     <textarea
       ref={ref}
       className={`mark-editor mark-editor-${mark.kind}`}
-      style={{ ...style, fontFamily: MARK_FONT }}
+      style={{ ...style, fontFamily: MARK_FONT, ...(look && vPad > 0 ? { paddingTop: look.padding + vPad } : {}) }}
       value={text}
       onChange={(e) => setText(e.target.value)}
       onBlur={finish}

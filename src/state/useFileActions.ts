@@ -68,7 +68,7 @@ export function assetsFor(ws: Workspace, pages: readonly PageRef[]): Record<stri
 }
 
 /** "주보.pdf" -> "주보" (also for a picture opened as a page: "photo.jpg" -> "photo") */
-export const stemOf = (name: string) => name.replace(/\.(pdf|png|jpe?g|gif|bmp|tiff?)$/i, "") || "document";
+export const stemOf = (name: string) => name.replace(/\.(pdf|png|jpe?g|gif|bmp|tiff?|webp|heic|heif|avif)$/i, "") || "document";
 
 export function useFileActions(ws: Workspace, t: Messages) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -211,25 +211,26 @@ export function useFileActions(ws: Workspace, t: Messages) {
   const split = useCallback(
     (groups: RangeGroup[]) =>
       run("save", async () => {
-        if (!first || groups.length === 0) return null;
-        const folder = await pickOutputFolder(first.file.id);
+        if (!workingFile || groups.length === 0) return null;
+        const folder = await pickOutputFolder(workingFile.id);
         if (!folder) return null;
         const files = await compose(groups.map((g) => g.indices.map((i) => ws.pages[i])));
-        const stem = stemOf(first.file.name);
+        // Named after the file being edited (the new one after Save As).
+        const stem = stemOf(workingFile.name);
         for (const [i, bytes] of files.entries()) {
           await writePdfInFolder(folder, `${stem}_${groups[i].label}.pdf`, bytes);
         }
         return { kind: "savedMany", count: files.length, folder: folder.path };
       }),
-    [compose, first, run, ws.pages],
+    [compose, workingFile, run, ws.pages],
   );
 
   /** Writes the pages at `indices` as one picture file each, with all edits, into a chosen folder. */
   const exportPictures = useCallback(
     (indices: readonly number[], options: Omit<PictureOptions, "scope">) =>
       run("save", async () => {
-        if (!first || indices.length === 0) return null;
-        const folder = await pickOutputFolder(first.file.id);
+        if (!workingFile || indices.length === 0) return null;
+        const folder = await pickOutputFolder(workingFile.id);
         if (!folder) return null;
         const [pdf] = await compose([indices.map((i) => ws.pages[i])]);
         const engine = ws.engine();
@@ -242,14 +243,14 @@ export function useFileActions(ws: Workspace, t: Messages) {
             dpi: options.dpi,
             format: options.format,
           });
-          const names = pictureFileNames(stemOf(first.file.name), indices.map((i) => i + 1), ws.pages.length, options.format);
+          const names = pictureFileNames(stemOf(workingFile.name), indices.map((i) => i + 1), ws.pages.length, options.format);
           for (const [i, bytes] of files.entries()) await writePictureInFolder(folder, names[i], bytes);
           return { kind: "savedMany", count: files.length, folder: folder.path };
         } finally {
           await engine.call("close", { docId });
         }
       }),
-    [compose, first, run, ws],
+    [compose, workingFile, run, ws],
   );
 
   /** Prints all pages with every edit, through the system print dialog. */

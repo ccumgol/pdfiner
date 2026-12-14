@@ -1,9 +1,11 @@
 // Pictures as pages and pages as pictures. A PNG, JPEG, GIF, BMP or TIFF
-// opened or inserted becomes a one-page PDF (its first frame), and pages can
+// opened or inserted becomes a PDF (a GIF's first frame; every page of a
+// TIFF), and pages can
 // be written out as PNG or JPEG files.
 import * as mupdf from "mupdf";
 import { PdfOpsError } from "./errors";
-import { imagesToPdf } from "./scan-to-pdf";
+import { addImagePage, imagesToPdf } from "./scan-to-pdf";
+import { savePdf } from "./pdf-ops";
 
 const POINTS_PER_INCH = 72;
 /** A picture's page is never longer than a Letter page (11 in) unless its own resolution makes it smaller. */
@@ -45,7 +47,36 @@ export function pictureDpi(widthPx: number, heightPx: number, ownDpi: number): n
   return Math.min(MAX_DPI, Math.max(MIN_DPI, base, fit));
 }
 
-/** A one-page PDF showing the picture, stored as it came (a JPEG stays a JPEG). */
+const isTiff = (bytes: Uint8Array) => startsWith(bytes, MAGICS[4]) || startsWith(bytes, MAGICS[5]);
+
+/** Pages of a TIFF with several pages, each drawn at its own pixel size; null for a one-page TIFF. */
+function tiffPages(bytes: Uint8Array, dpi: number): Uint8Array | null {
+  const tiff = mupdf.Document.openDocument(bytes, "image/tiff");
+  const out = new mupdf.PDFDocument();
+  try {
+    const count = tiff.countPages();
+    if (count < 2) return null;
+    const scale = dpi / POINTS_PER_INCH;
+    for (let i = 0; i < count; i++) {
+      const page = tiff.loadPage(i);
+      const pixmap = page.toPixmap(mupdf.Matrix.scale(scale, scale), mupdf.ColorSpace.DeviceRGB, false, true);
+      const image = new mupdf.Image(pixmap);
+      addImagePage(out, image, dpi);
+      image.destroy();
+      pixmap.destroy();
+      page.destroy();
+    }
+    return savePdf(out);
+  } finally {
+    out.destroy();
+    tiff.destroy();
+  }
+}
+
+/**
+ * A PDF showing the picture, one page per picture, stored as it came (a JPEG
+ * stays a JPEG). A TIFF with several pages gives one page each.
+ */
 export function pictureToPdf(bytes: Uint8Array): Uint8Array {
   let image: mupdf.Image;
   try {
@@ -56,7 +87,7 @@ export function pictureToPdf(bytes: Uint8Array): Uint8Array {
   }
   try {
     const dpi = pictureDpi(image.getWidth(), image.getHeight(), image.getXResolution());
-    return imagesToPdf([bytes], dpi);
+    return (isTiff(bytes) ? tiffPages(bytes, dpi) : null) ?? imagesToPdf([bytes], dpi);
   } finally {
     image.destroy();
   }

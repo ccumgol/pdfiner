@@ -16,8 +16,11 @@ use tauri_plugin_dialog::DialogExt;
 
 const PDF_MAGIC: &[u8] = b"%PDF-";
 /// Pictures that open as one-page documents (the engine turns them into PDF).
-const PICTURE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "gif", "bmp", "tif", "tiff"];
+const PICTURE_EXTENSIONS: &[&str] = &[
+    "png", "jpg", "jpeg", "gif", "bmp", "tif", "tiff", "webp", "heic", "heif", "avif",
+];
 /// Start bytes of those pictures: PNG, JPEG, GIF, BMP, TIFF (both byte orders).
+/// WebP and HEIC/AVIF are found by `looks_like_foreign_picture`.
 const PICTURE_MAGICS: &[&[u8]] = &[b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"BM", b"II*\0", b"MM\0*"];
 /// Pictures written by "Export as Pictures", by extension.
 const EXPORT_MAGICS: &[(&str, &[u8])] = &[("png", b"\x89PNG"), ("jpg", b"\xff\xd8\xff")];
@@ -87,7 +90,20 @@ pub fn looks_like_pdf(bytes: &[u8]) -> bool {
 }
 
 pub fn looks_like_picture(bytes: &[u8]) -> bool {
-    PICTURE_MAGICS.iter().any(|m| bytes.starts_with(m))
+    PICTURE_MAGICS.iter().any(|m| bytes.starts_with(m)) || looks_like_foreign_picture(bytes)
+}
+
+/// HEIF-family brands in an ISO media "ftyp" box: HEIC, HEIF and AVIF pictures.
+const HEIF_BRANDS: &[&[u8]] = &[b"heic", b"heix", b"hevc", b"heim", b"heis", b"mif1", b"msf1", b"avif", b"avis"];
+
+/// WebP, HEIC or AVIF: pictures the web view turns into PNG/JPEG before the PDF engine reads them.
+fn looks_like_foreign_picture(bytes: &[u8]) -> bool {
+    if bytes.len() < 12 {
+        return false;
+    }
+    let webp = &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP";
+    let heif = &bytes[4..8] == b"ftyp" && HEIF_BRANDS.contains(&&bytes[8..12]);
+    webp || heif
 }
 
 fn display_name(path: &Path) -> String {
@@ -502,6 +518,15 @@ pub fn keep_saved(target_id: u32, registry: State<'_, FileRegistry>) -> Result<O
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn webp_heic_and_avif_are_pictures() {
+        assert!(looks_like_picture(b"RIFF\0\0\0\0WEBPVP8 "));
+        assert!(looks_like_picture(b"\0\0\0\x18ftypheic\0\0\0\0"));
+        assert!(looks_like_picture(b"\0\0\0\x1cftypavif\0\0\0\0"));
+        assert!(!looks_like_picture(b"\0\0\0\x18ftypmp42\0\0\0\0"));
+        assert!(!looks_like_picture(b"RIFF"));
+    }
 
     #[test]
     fn edited_name_adds_suffix() {

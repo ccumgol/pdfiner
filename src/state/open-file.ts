@@ -2,6 +2,7 @@
 // its password (again after a wrong one) until it opens or they give up.
 import { EngineError, type PdfEngine } from "../engine/client";
 import type { OpenedDoc } from "../engine/protocol";
+import { readablePicture } from "../platform/decode-picture";
 import { readOpened, type OpenedFile } from "../platform/files";
 
 /** Asks for a file's password; null when the user gives up. `wrong` says the last one failed. */
@@ -16,7 +17,8 @@ export async function openFile(engine: PdfEngine, file: OpenedFile, ask: AskPass
   let password: string | undefined;
   for (;;) {
     // Read again on every try: the bytes are handed over to the worker.
-    const bytes = await readOpened(file.id);
+    // WebP and HEIC pictures are turned into PNG/JPEG here; the engine cannot read them.
+    const bytes = await readablePicture(await readOpened(file.id));
     try {
       const doc = await engine.call("open", { bytes, password }, [bytes.buffer as ArrayBuffer]);
       return password === undefined ? { doc } : { doc, password };

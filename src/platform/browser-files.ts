@@ -4,7 +4,7 @@
 import type { DropPoint, OpenedFile, SaveTarget } from "./files";
 
 /** PDFs and the pictures that open as pages (as in the app). */
-const OPENABLE = /\.(pdf|png|jpe?g|gif|bmp|tiff?)$/i;
+const OPENABLE = /\.(pdf|png|jpe?g|gif|bmp|tiff?|webp|heic|heif|avif)$/i;
 
 const files = new Map<number, File>();
 let nextId = 1;
@@ -23,7 +23,7 @@ export function openPdfDialog(): Promise<OpenedFile[]> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = "application/pdf,.pdf,image/png,image/jpeg,image/gif,image/bmp,image/tiff,.tif,.tiff";
+    input.accept = "application/pdf,.pdf,image/png,image/jpeg,image/gif,image/bmp,image/tiff,.tif,.tiff,image/webp,.webp,image/heic,.heic,.heif,image/avif,.avif";
     input.multiple = true;
     input.onchange = () => resolve(register(input.files ?? []));
     input.oncancel = () => resolve([]);
@@ -47,7 +47,7 @@ function download(name: string, bytes: Uint8Array): void {
 }
 
 const editedName = (id: number) =>
-  (files.get(id)?.name ?? "document.pdf").replace(/(\.(pdf|png|jpe?g|gif|bmp|tiff?))?$/i, "_edited.pdf");
+  (files.get(id)?.name ?? "document.pdf").replace(/(\.(pdf|png|jpe?g|gif|bmp|tiff?|webp|heic|heif|avif))?$/i, "_edited.pdf");
 
 export async function pickSaveTarget(sourceId: number): Promise<SaveTarget | null> {
   return { id: sourceId, path: editedName(sourceId) };

@@ -3,6 +3,7 @@
 // these sit side by side; clicking one makes it the target of the menus.
 import { useMessages } from "../i18n/context";
 import type { Messages } from "../i18n/messages";
+import { UNREADABLE_PICTURE } from "../platform/decode-picture";
 import { hasOcr } from "../platform/ocr";
 import { hasWindows } from "../platform/windows";
 import type { RangeGroup } from "../model/ranges";
@@ -32,6 +33,7 @@ function statusText(t: Messages, status: Status): string | null {
       return status.message;
     case "error":
       if (status.action === "print") return t.errorPrint(status.message);
+      if (status.message === UNREADABLE_PICTURE) return t.errorOpen(t.unreadablePicture);
       return status.action === "open" ? t.errorOpen(status.message) : t.errorSave(status.message);
     default:
       return null;
