@@ -7,7 +7,6 @@
 ## 남은 일 · 보류
 - [ ] Store 심사 결과 확인, runFullTrust 승인 여부 — Microsoft (12-15)
 - [ ] ccumgol.net PDFiner 페이지: Store 공개 후 Windows 버튼 링크 넣기(Mac은 연결함) (12-15)
-- [ ] dmg 파일 자체도 공증받기(지금은 안의 앱만 공증·staple) — 선택 (12-15)
 - [ ] 새 업데이트 키 암호는 비밀번호 관리자에 보관, ~/.tauri/*.old 예전 키는 지워도 됨 — 사용자 (12-15)
 - [ ] 윈도우에서 PDF 더블클릭으로 열기(명령줄 인자 처리) 후 MSIX에 PDF 파일 연결 추가 (12-14)
 - [ ] 맥 앱에서 HEIC 사진 열기, Google 글꼴 경고·굵기 고르기 직접 확인 — 브라우저 미리보기로는 못 봄, 사용자 (12-14)
@@ -25,8 +24,8 @@
 - 비공개 저장소의 GitHub Actions: macOS 10배·Windows 2배로 무료 시간(월 2,000분)을 씀 (12-09)
 
 ## 최근 완료
+- 12-15 자세한 사용 설명서 docs/manual/{ko,en}.md + README·사이트 링크
+- 12-15 dmg도 공증·staple: release.yml 단계 + notarize-dmg.yml(v1.0.0 dmg 교체 완료) (687149b)
 - 12-15 v1.0.0 맥 출시: 새 업데이트 키, 서명·공증 빌드, 릴리스 노트 공개 (0e009bc), ccumgol.net 내려받기 버튼 (myweb c57e885)
 - 12-15 Microsoft Store 1.0.0 제출(가격·속성·연령 3+·한/영 등록 정보·패키지)
 - 12-14 버전 1.0.0·Buy Me a Coffee 후원 버튼 (68fb6ba), Store 스크린샷·README 한국어 (88110c2), ccumgol.net/pdfiner 페이지 → 올림
-- 12-14 MS Store 패키지(MSIX)·등록 문구·개인정보 처리방침 (84a1018) → 올림
-- 12-14 맥 자동 업데이트·서명·공증 출시 워크플로, 저장소 공개 전 점검·공개 (49d2021, d621a49) → 올림
