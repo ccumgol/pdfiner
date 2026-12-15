@@ -9,7 +9,8 @@ PDFiner은 무료 AGPL 앱으로 배포합니다.
 | 파일 | 언제 | 하는 일 |
 |---|---|---|
 | `.github/workflows/ci.yml` | `main`에 올릴 때마다 | 시험(맥·윈도우·리눅스 E2E), 서명하지 않은 설치 파일 |
-| `.github/workflows/release.yml` | `v1.0.0` 같은 태그를 올릴 때 | 맥 앱 서명·공증, 업데이트 파일·`latest.json`을 **초안(draft) 릴리스**로 올림. 윈도우 Store 패키지(`.msixbundle`) 만들기 |
+| `.github/workflows/release.yml` | `v1.0.0` 같은 태그를 올릴 때 | 맥 앱 서명·공증, `.dmg`도 공증·staple(`scripts/notarize-dmg.sh`), 업데이트 파일·`latest.json`을 **초안(draft) 릴리스**로 올림. 윈도우 Store 패키지(`.msixbundle`) 만들기 |
+| `.github/workflows/notarize-dmg.yml` | 손으로(Actions → Notarize release dmg) | 이미 나간 릴리스의 `.dmg`만 공증받아 바꿔 올림(v1.0.0처럼 예전 방식으로 만든 릴리스용) |
 | 〃 (손으로 실행) | Actions → Release → Run workflow | 윈도우 Store 패키지만 시험으로 만들기 |
 
 비밀값(인증서, 암호, 키)은 코드나 이 문서에 적지 말고 **GitHub Secrets에만** 넣습니다.

@@ -78,6 +78,19 @@ jobs:
           # Update files only for releases: everyday CI builds have no updater key.
           args: --target universal-apple-darwin --config '{"bundle":{"createUpdaterArtifacts":true}}'
 
+      # tauri-action notarizes the app inside; notarize the .dmg too, then
+      # replace the draft's copy with the stapled one.
+      - name: Notarize and staple the .dmg
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          dmg=$(ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg)
+          bash scripts/notarize-dmg.sh "$dmg"
+          gh release upload "$GITHUB_REF_NAME" "$dmg" --clobber
+
   windows-store:
     name: Windows (Microsoft Store package)
     runs-on: windows-latest
