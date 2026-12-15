@@ -99,7 +99,11 @@ github.com/ccumgol/pdfiner → Settings → Secrets and variables → Actions �
    | `MSSTORE_PUBLISHER` | Package/Identity/Publisher | `CN=ABCD1234-...` |
    | `MSSTORE_PUBLISHER_DISPLAY_NAME` | Package/Properties/PublisherDisplayName | 게시자 표시 이름 |
 
-3. **스크린샷 준비**: 윈도우에서 앱 화면을 1366×768 이상으로 1~10장(PNG). 스캔 정리·합치기·메모 화면을 추천합니다.
+3. **스크린샷**: `design/store/ko/`, `design/store/en/`에 1920×1080 PNG 4장씩 있습니다(기울기·크롭, 합치기, 주석, 나누기). 화면이 바뀌면 개발 서버를 켠 채 다시 찍습니다:
+
+   ```bash
+   pnpm exec playwright test -c scripts/store-shots
+   ```
 
 ### 올릴 때마다
 

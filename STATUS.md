@@ -1,14 +1,16 @@
 # STATUS — PDFiner (PDF 에디터)
-> 마지막 갱신: 2026-12-14 10:30 · MS Store 이름 PDFiner 예약(Store ID 9NF4Q7HPPR1W), 패키지 ID를 GitHub Variables에. Store 패키지 작업 커밋 전
+> 마지막 갱신: 2026-12-14 11:40 · Store 패키지 CI 시험 성공(84a1018). Store 스크린샷·README 한국어 설명 커밋 전
 
 ## 진행 중
-- 커밋 전: MS Store 패키지 — scripts/pack-msix.ps1(x64·ARM64 .msixbundle), release.yml windows-store 작업(손으로 실행 가능), AppxManifest(실행 별칭 pdfiner.exe로 AI 연결), PRIVACY.md, docs/STORE-LISTING.md, RELEASING.md Store 단계. CI에서 아직 시험 안 함
-- 출시 방향: 무료 AGPL, 맥은 서명 dmg 직접 배포(자동 업데이트), 윈도우는 Store
+- 커밋 전: Store 스크린샷(design/store/ko·en 4장씩, scripts/store-shots로 다시 찍기), README 한국어 설명·내려받기 안내
+- 다음: 버전 1.0.0, Store 제출(Partner Center), 맥 Secrets 넣고 첫 릴리스
 
 ## 남은 일 · 보류
 - [ ] Developer ID 인증서·앱 전용 암호·키를 GitHub Secrets에 넣기(docs/RELEASING.md) — 사용자 (12-14)
 - [ ] Store 제출 기한 2027-03-14(이름 예약 3개월) — 넘기면 예약이 풀림 (12-14)
-- [ ] 윈도우 스크린샷, Store 제출, 버전 1.0.0으로 첫 출시 (12-14)
+- [ ] Store 제출, 버전 1.0.0으로 첫 출시 (12-14)
+- [ ] GitHub Sponsor 버튼(Buy Me a Coffee) — 사용자 아이디 기다림 (12-14)
+- [ ] ccumgol.net PDFiner 페이지(myweb) 만들었음, 커밋 전 — 출시 후 버튼 링크 넣기 (12-14)
 - [ ] 윈도우에서 PDF 더블클릭으로 열기(명령줄 인자 처리) 후 MSIX에 PDF 파일 연결 추가 (12-14)
 - [ ] 맥 앱에서 HEIC 사진 열기, Google 글꼴 경고·굵기 고르기 직접 확인 — 브라우저 미리보기로는 못 봄, 사용자 (12-14)
 - [ ] 윈도우에서 한글 직접 입력(IME) 확인 — VM 키 입력 문제, 사용자 (12-12)
@@ -16,6 +18,7 @@
 - [ ] M4-3 실제 양면 스캔본 E2E, 윈도우 스캐너(나중에) — 사용자 (12-08)
 
 ## 이슈
+- 기울기·크롭에서 기울기 적용 직후 "내용 자동 감지"가 내용을 잘라 먹는 틀을 잡음(스캔 예시로 재현) (12-14 발견)
 - 움직이는 GIF는 첫 장만(일부러). 아주 작은 그림(수십 픽셀)은 페이지가 너무 작아 미리보기가 안 그려짐 (12-14)
 - 여러 줄 고치기의 추가 줄은 아래 줄과 겹칠 수 있음. 목차는 저장 시 '페이지 맞춤'으로 바뀜 (12-11)
 - 돌려 쓴 텍스트 상자는 상하 정렬 못 함 (12-10)
