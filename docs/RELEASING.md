@@ -48,7 +48,9 @@ pnpm tauri signer generate -w ~/.tauri/pdfiner-updater.key
 
 ### 4. GitHub Secrets에 넣기
 
-github.com/ccumgol/pdfiner → Settings → Secrets and variables → Actions → **New repository secret**으로 하나씩 넣습니다.
+더 쉬운 방법: 터미널에서 `bash scripts/set-mac-secrets.sh ~/Desktop/DeveloperID.p12`를 실행하면 아래 값을 차례로 물어보고(입력 글자는 화면에 안 보임) 바로 넣습니다.
+
+직접 넣으려면 github.com/ccumgol/pdfiner → Settings → Secrets and variables → Actions → **New repository secret**으로 하나씩 넣습니다.
 
 | 이름 | 값 |
 |---|---|

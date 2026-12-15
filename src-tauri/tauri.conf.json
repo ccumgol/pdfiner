@@ -54,7 +54,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM1QjQ1QjNEREUxMDNERUMKUldUc1BSRGVQVnUweGJBUm1sbVExOVkwaklGVW0rVm1wbGNTSVVFWVBpbWE1VmZSV2dWRll2TXcK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ3QUQ4NERFNEMwNEVEQjYKUldTMjdRUk0zb1N0UjlQamxZdGNTRC9wbWNRT3pUQUVMOE5lckdmSHZuUUlORFFLV0M4Ymo0VnEK",
       "endpoints": [
         "https://github.com/ccumgol/pdfiner/releases/latest/download/latest.json"
       ]

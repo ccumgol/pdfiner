@@ -1,16 +1,13 @@
 # STATUS — PDFiner (PDF 에디터)
-> 마지막 갱신: 2026-12-14 11:40 · Store 패키지 CI 시험 성공(84a1018). Store 스크린샷·README 한국어 설명 커밋 전
+> 마지막 갱신: 2026-12-15 · PDFiner 1.0.0 Microsoft Store 심사 중(In certification)
 
 ## 진행 중
-- 커밋 전: Store 스크린샷(design/store/ko·en 4장씩, scripts/store-shots로 다시 찍기), README 한국어 설명·내려받기 안내
-- 다음: 버전 1.0.0, Store 제출(Partner Center), 맥 Secrets 넣고 첫 릴리스
+- Store 심사 중(제출서 1, 12-15 제출). 통과하면 바로 공개되도록 설정. 결과는 Partner Center 메일로 옴
 
 ## 남은 일 · 보류
 - [ ] Developer ID 인증서·앱 전용 암호·키를 GitHub Secrets에 넣기(docs/RELEASING.md) — 사용자 (12-14)
-- [ ] Store 제출 기한 2027-03-14(이름 예약 3개월) — 넘기면 예약이 풀림 (12-14)
-- [ ] Store 제출, 버전 1.0.0으로 첫 출시 (12-14)
-- [ ] GitHub Sponsor 버튼(Buy Me a Coffee) — 사용자 아이디 기다림 (12-14)
-- [ ] ccumgol.net PDFiner 페이지(myweb) 만들었음, 커밋 전 — 출시 후 버튼 링크 넣기 (12-14)
+- [ ] Store 심사 결과 확인, runFullTrust 승인 여부 — Microsoft (12-15)
+- [ ] ccumgol.net PDFiner 페이지: 출시 후 Mac·Store 버튼 링크 넣기 (12-14)
 - [ ] 윈도우에서 PDF 더블클릭으로 열기(명령줄 인자 처리) 후 MSIX에 PDF 파일 연결 추가 (12-14)
 - [ ] 맥 앱에서 HEIC 사진 열기, Google 글꼴 경고·굵기 고르기 직접 확인 — 브라우저 미리보기로는 못 봄, 사용자 (12-14)
 - [ ] 윈도우에서 한글 직접 입력(IME) 확인 — VM 키 입력 문제, 사용자 (12-12)
@@ -27,8 +24,8 @@
 - 비공개 저장소의 GitHub Actions: macOS 10배·Windows 2배로 무료 시간(월 2,000분)을 씀 (12-09)
 
 ## 최근 완료
+- 12-14 버전 1.0.0·Buy Me a Coffee 후원 버튼 (68fb6ba), Store 스크린샷·README 한국어 (88110c2), ccumgol.net/pdfiner 페이지 → 올림
+- 12-14 MS Store 패키지(MSIX)·등록 문구·개인정보 처리방침 (84a1018) → 올림
 - 12-14 맥 자동 업데이트·서명·공증 출시 워크플로, 저장소 공개 전 점검·공개 (49d2021, d621a49) → 올림
 - 12-14 브라우저 E2E 시험 7개(리눅스 CI)·Google 글꼴 굵기 (5226510) → 올림
 - 12-14 TIFF 여러 장·WebP·HEIC, Google 글꼴 경고, 상하 정렬, 저장 후 파일 이름 (38c5f41) → 올림
-- 12-13 확인된 기능 완료 처리(새 창·끌어 복사·텍스트 인식·메뉴바·AI 연결), 위쪽 모드 탭·디자인 토큰 (dbb28cd)
-- 12-12 윈도우 CSP 수정(저장·텍스트 인식), 인쇄(⌘/Ctrl+P) (f22b940) → 올림, 윈도우 재시험 통과
