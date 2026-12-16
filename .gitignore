@@ -28,3 +28,7 @@ design/icon/candidates/
 test-results/
 playwright-report/
 design/store/.samples/
+
+# Tutorial video: local production scripts and their output
+scripts/video/
+design/video/
