@@ -17,6 +17,11 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 }
 
 .narrow-only { display: none; }
+/* Only on a phone held upright, where there is little room to sign. */
+.upright-phone-only { display: none; }
+@media (pointer: coarse) and (max-width: 720px) and (orientation: portrait) {
+  .upright-phone-only { display: block; }
+}
 
 /* A phone held sideways (a short touch screen) gets the phone layout too. Keep in step with isNarrowScreen (src/platform/os.ts). */
 @media (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
@@ -70,4 +75,10 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   .crop-panel.props-panel, .annotate-panel.props-panel {
     width: min(300px, 38vw); max-height: none; border-top-width: 0; border-left-width: 1px;
   }
+  /* Dialogs: less space around them, so the signature dialog's buttons stay on the screen. */
+  .split-dialog { padding: 12px 16px; max-height: calc(100dvh - 16px); }
+  .split-dialog h2 { margin-bottom: 6px; }
+  .sig-dialog h3 { margin: 6px 0 4px; }
+  .sig-dialog p { margin: 6px 0; }
+  .sig-dialog .dialog-actions { margin-top: 8px; }
 }

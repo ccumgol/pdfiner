@@ -148,6 +148,7 @@ export const marksEn = {
   signatureRemove: "Remove",
   signatureCancel: "Cancel",
   signatureLocal: "Signatures are kept only on this computer.",
+  signatureTurnHint: "Short of room? Turn the phone sideways for a wider space to sign (auto-rotate must be on).",
   signatureNotSaved: "The signature could not be kept for next time (storage is full). It is still placed on the page.",
 };
 
@@ -297,5 +298,6 @@ export const marksKo: MarksMessages = {
   signatureRemove: "삭제",
   signatureCancel: "취소",
   signatureLocal: "서명은 이 컴퓨터에만 저장됩니다.",
+  signatureTurnHint: "칸이 좁으면 폰을 가로로 돌려 더 넓게 서명하세요 (자동 회전이 켜져 있어야 합니다).",
   signatureNotSaved: "저장 공간이 가득 차 서명을 다음에 쓸 수 있게 보관하지 못했습니다. 페이지에는 그대로 넣었습니다.",
 };

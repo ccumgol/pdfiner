@@ -148,7 +148,7 @@ function Body({ doc, onSendPages }: Pick<Props, "doc" | "onSendPages">) {
   if (ws.pages.length === 0) {
     return (
       <main className="empty">
-        <p>{isAndroidApp ? t.emptyOnDevice : t.empty}</p>
+        <p>{t.empty}</p>
         {/* Nothing can be dropped onto the app on a phone or tablet. */}
         {!isAndroidApp && <p className="muted">{onSendPages ? t.splitOpenHint : t.dropHint}</p>}
         {onSendPages && <button onClick={doc.io.openDialog}>{t.open}</button>}

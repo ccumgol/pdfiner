@@ -75,3 +75,13 @@ export const withoutSignature = (list: readonly Signature[], id: string): Signat
 /** Saves the list; false when the browser storage refused (usually full). */
 export const storeSignatures = (storage: Pick<Storage, "setItem">, list: readonly Signature[]): boolean =>
   storeList(storage, SIGNATURES_KEY, list);
+
+type Size = { readonly width: number; readonly height: number };
+type Box = Size & { readonly left: number; readonly top: number };
+
+/** A point on the screen in the drawing pad's own units, however big the screen shows the pad. */
+export function padPoint(client: Point, shown: Box, pad: Size): Point {
+  const sx = shown.width > 0 ? pad.width / shown.width : 1;
+  const sy = shown.height > 0 ? pad.height / shown.height : 1;
+  return { x: (client.x - shown.left) * sx, y: (client.y - shown.top) * sy };
+}

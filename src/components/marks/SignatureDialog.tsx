@@ -1,9 +1,9 @@
-// Picks a signature: a saved one, a new one drawn with the mouse or pen, or
-// one from a picture (whose background can be removed). Signatures are kept only on this computer (localStorage).
+// Picks a signature: a saved one, a new one drawn with the mouse, a finger or a pen,
+// or one from a picture (whose background can be removed). Signatures are kept only on this device (localStorage).
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useMessages } from "../../i18n/context";
 import { newMarkId, type Point } from "../../model/marks";
-import { signatureFromStrokes, withoutSignature, withSignature, type Signature } from "../../model/signatures";
+import { padPoint, signatureFromStrokes, withoutSignature, withSignature, type Signature } from "../../model/signatures";
 import { signatureList, useSavedList } from "../../state/saved-lists";
 import { useModal } from "../useModal";
 import { PictureDraftView, PictureFileButton } from "./PictureDraftView";
@@ -16,15 +16,15 @@ type Props = { open: boolean; onCancel: () => void; onPick: (sig: Signature) => 
 
 function DrawPad({ strokes, onChange }: { strokes: Point[][]; onChange: (s: Point[][]) => void }) {
   const drawing = useRef(false);
-  const at = (e: ReactPointerEvent<SVGSVGElement>): Point => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
-  };
+  // A narrow screen shows the pad smaller: points stay in the pad's own units.
+  const at = (e: ReactPointerEvent<SVGSVGElement>): Point =>
+    padPoint({ x: e.clientX, y: e.clientY }, e.currentTarget.getBoundingClientRect(), PAD);
   return (
     <svg
       className="sig-pad"
       width={PAD.width}
       height={PAD.height}
+      viewBox={`0 0 ${PAD.width} ${PAD.height}`}
       onPointerDown={(e) => {
         drawing.current = true;
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -80,6 +80,7 @@ export function SignatureDialog({ open, onCancel, onPick }: Props) {
       </ul>
       <h3>{draft.file ? t.signatureFromPicture : t.signatureDraw}</h3>
       {draft.file ? <PictureDraftView draft={draft} /> : <DrawPad strokes={strokes} onChange={setStrokes} />}
+      {!draft.file && <p className="muted small upright-phone-only">{t.signatureTurnHint}</p>}
       <p className="muted">{t.signatureLocal}</p>
       {notSaved && <p className="status status-error" role="alert">{t.signatureNotSaved}</p>}
       <div className="dialog-actions">

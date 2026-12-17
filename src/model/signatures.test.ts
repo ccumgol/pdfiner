@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   inkMarkFor,
+  padPoint,
   loadSignatures,
   signatureFromStrokes,
   storeSignatures,
@@ -68,5 +69,21 @@ describe("signatures on turned pages", () => {
     const [start, end] = mark.strokes[0];
     // On a page turned 90° clockwise, screen "right" is page "up".
     expect(start.y).toBeGreaterThan(end.y);
+  });
+});
+
+describe("padPoint", () => {
+  const pad = { width: 420, height: 150 };
+
+  it("keeps the point as it is when the pad is shown at full size", () => {
+    expect(padPoint({ x: 110, y: 70 }, { left: 10, top: 20, width: 420, height: 150 }, pad)).toEqual({ x: 100, y: 50 });
+  });
+
+  it("scales the point back when a narrow screen shows the pad smaller", () => {
+    expect(padPoint({ x: 220, y: 95 }, { left: 10, top: 20, width: 210, height: 75 }, pad)).toEqual({ x: 420, y: 150 });
+  });
+
+  it("does not divide by zero before the pad is laid out", () => {
+    expect(padPoint({ x: 5, y: 5 }, { left: 0, top: 0, width: 0, height: 0 }, pad)).toEqual({ x: 5, y: 5 });
   });
 });

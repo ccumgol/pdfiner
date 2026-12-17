@@ -8,6 +8,7 @@ import { ocrEn, ocrKo } from "./ocr-messages";
 import { viewEn, viewKo } from "./view-messages";
 import { menuEn, menuKo } from "./menu-messages";
 import { wizardEn, wizardKo } from "./wizard-messages";
+import { deviceEn, deviceKo, withDeviceWording } from "./device-messages";
 
 export const en = {
   appName: "PDFiner",
@@ -23,7 +24,6 @@ export const en = {
   redo: "Redo",
   pages: (n: number) => `${n} ${n === 1 ? "page" : "pages"}`,
   empty: "Open a PDF or a picture to start. Nothing leaves your computer.",
-  emptyOnDevice: "Open a PDF or a picture to start. Nothing leaves your device.",
   loading: "Opening…",
   saved: (path: string) => `Saved to ${path}`,
   confirmOverwriteTitle: "Overwrite original?",
@@ -155,7 +155,6 @@ export const ko: Messages = {
   redo: "다시 실행",
   pages: (n) => `${n}페이지`,
   empty: "PDF나 그림 파일을 열어 시작하세요. 파일은 내 컴퓨터 밖으로 나가지 않습니다.",
-  emptyOnDevice: "PDF나 그림 파일을 열어 시작하세요. 파일은 이 기기 밖으로 나가지 않습니다.",
   loading: "여는 중…",
   saved: (path) => `저장했습니다: ${path}`,
   confirmOverwriteTitle: "원본에 덮어쓸까요?",
@@ -273,12 +272,17 @@ export const ko: Messages = {
 export type Locale = "ko" | "en";
 
 const catalogs: Record<Locale, Messages> = { ko, en };
+/** The Android app on a phone or tablet: a finger, the device, no keyboard. */
+const deviceCatalogs: Record<Locale, Messages> = {
+  ko: withDeviceWording(ko, deviceKo),
+  en: withDeviceWording(en, deviceEn),
+};
 
 /** Picks Korean for any ko* language tag, English otherwise. */
 export function detectLocale(languages: readonly string[]): Locale {
   return languages.some((l) => l.toLowerCase().startsWith("ko")) ? "ko" : "en";
 }
 
-export function messagesFor(locale: Locale): Messages {
-  return catalogs[locale];
+export function messagesFor(locale: Locale, onDevice = false): Messages {
+  return (onDevice ? deviceCatalogs : catalogs)[locale];
 }
