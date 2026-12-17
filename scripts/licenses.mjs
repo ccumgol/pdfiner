@@ -128,5 +128,6 @@ ${grouped(rust).map(entry).join("\n")}
 if (!existsSync(join(ROOT, "node_modules"))) throw new Error("Run pnpm install first");
 const npm = npmPackages();
 const rust = crates();
-writeFileSync(OUT, page(npm, rust));
+// Some crates ship their licence with Windows line endings.
+writeFileSync(OUT, (page(npm, rust)).replace(/\r\n?/g, "\n"));
 process.stdout.write(`${OUT}: ${npm.length} npm packages, ${rust.length} crates\n`);
