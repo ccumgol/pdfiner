@@ -1,0 +1,33 @@
+// Where the UI runs: the desktop app (macOS, Windows), the Android app, or a
+// plain browser (development and browser-based E2E tests). Desktop-only parts
+// (windows, the menu bar, AI app link, updates, scanner, text recognition,
+// Google Fonts, default app) check `isDesktopApp`; Android has its own way to
+// save and share files (src-tauri/src/picker).
+import { isTauri } from "@tauri-apps/api/core";
+
+export type AppKind = "desktop" | "android" | "browser";
+
+export function appKind(userAgent: string, inTauri: boolean): AppKind {
+  if (!inTauri) return "browser";
+  return /\bAndroid\b/.test(userAgent) ? "android" : "desktop";
+}
+
+const kind = appKind(typeof navigator === "undefined" ? "" : navigator.userAgent, isTauri());
+
+/** The PDFiner app on macOS or Windows. */
+export const isDesktopApp = kind === "desktop";
+
+/** The PDFiner app on an Android phone or tablet. */
+export const isAndroidApp = kind === "android";
+
+/**
+ * How a saved file or folder is named to the user. On Android the path is the
+ * app's own copy in its cache folder, so only the name the user chose is shown.
+ */
+export function pathShownOn(on: AppKind, path: string): string {
+  if (on !== "android") return path;
+  return path.split("/").filter(Boolean).pop() ?? path;
+}
+
+/** `pathShownOn` for where the UI runs now. */
+export const shownPath = (path: string) => pathShownOn(kind, path);

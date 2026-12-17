@@ -4,15 +4,18 @@
 //! native dialogs run here, and the web side refers to them by numeric ids.
 //! This keeps a compromised page from reading or writing arbitrary files.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde::Serialize;
-use tauri::ipc::{InvokeBody, Request, Response};
+use tauri::ipc::{Request, Response};
 use tauri::{AppHandle, Emitter, Manager, State};
-use tauri_plugin_dialog::DialogExt;
+
+use crate::ipc_body::body_bytes;
+use crate::picker::{self, Picked};
 
 const PDF_MAGIC: &[u8] = b"%PDF-";
 /// Pictures that open as one-page documents (the engine turns them into PDF).
@@ -49,6 +52,10 @@ struct Registry {
     /// Opened files that are fresh scans in the temporary scan folder:
     /// never overwritten, and saved to Documents by default.
     scanned: HashSet<u32>,
+    /// Android: the document (content:// address) an opened file, save
+    /// target or folder stands for. Its path is the app's private copy,
+    /// delivered there after writing. Empty on the desktop.
+    uris: HashMap<u32, String>,
 }
 
 impl Registry {
@@ -144,6 +151,35 @@ fn register_opened(reg: &mut Registry, paths: impl IntoIterator<Item = PathBuf>)
         .collect()
 }
 
+/// Registers files chosen in a picker, with the documents they stand for.
+fn register_picked(reg: &mut Registry, picked: Vec<Picked>) -> Vec<OpenedFile> {
+    picked
+        .into_iter()
+        .flat_map(|p| {
+            let opened = register_opened(reg, [p.path]);
+            if let (Some(uri), Some(file)) = (p.uri, opened.first()) {
+                reg.uris.insert(file.id, uri);
+            }
+            opened
+        })
+        .collect()
+}
+
+/// Remembers a save target or folder the user chose; returns its id.
+fn add_picked(reg: &mut Registry, picked: Picked, folder: bool) -> SaveTarget {
+    let id = reg.next();
+    if let Some(uri) = picked.uri {
+        reg.uris.insert(id, uri);
+    }
+    let shown = picked.path.to_string_lossy().into_owned();
+    if folder {
+        reg.folders.insert(id, picked.path);
+    } else {
+        reg.save_targets.insert(id, picked.path);
+    }
+    SaveTarget { id, path: shown }
+}
+
 /// The paths of opened files that stay where they are (not fresh scans), unknown ids skipped.
 pub fn kept_paths(registry: &FileRegistry, ids: &[u32]) -> Result<Vec<PathBuf>, String> {
     let reg = lock(registry)?;
@@ -156,6 +192,7 @@ pub fn kept_paths(registry: &FileRegistry, ids: &[u32]) -> Result<Vec<PathBuf>, 
 
 /// Registers files the system asked the app to open: double-clicked, "Open
 /// with", or dropped on its icon. Others than PDFs and pictures are left out.
+#[cfg_attr(mobile, allow(dead_code))]
 pub fn register_from_system(registry: &FileRegistry, paths: impl IntoIterator<Item = PathBuf>) -> Result<Vec<OpenedFile>, String> {
     let wanted: Vec<PathBuf> = paths.into_iter().filter(|p| is_openable_path(p) && p.is_file()).collect();
     Ok(register_opened(&mut *lock(registry)?, wanted))
@@ -250,26 +287,14 @@ pub fn handle_drop(app: &AppHandle, label: &str, paths: &[PathBuf], at: (f64, f6
     }
 }
 
-/// Shows the native open dialog (multiple PDFs) and registers the choices.
+/// Shows the open dialog (several files) and registers the choices.
 #[tauri::command]
 pub async fn open_pdf_dialog(
     app: AppHandle,
     registry: State<'_, FileRegistry>,
 ) -> Result<Vec<OpenedFile>, String> {
-    let picked = app
-        .dialog()
-        .file()
-        .add_filter("PDF, PNG, JPEG…", &[&["pdf"], PICTURE_EXTENSIONS].concat())
-        .blocking_pick_files();
-    let Some(picked) = picked else {
-        return Ok(Vec::new());
-    };
-    let paths = picked
-        .into_iter()
-        .map(|f| f.into_path().map_err(|e| format!("invalid path: {e}")))
-        .collect::<Result<Vec<_>, _>>()?;
-    let mut reg = lock(&registry)?;
-    Ok(register_opened(&mut reg, paths))
+    let picked = picker::pick_open(&app)?;
+    Ok(register_picked(&mut *lock(&registry)?, picked))
 }
 
 /// Returns the bytes of a file chosen earlier, as a raw binary response.
@@ -311,21 +336,10 @@ pub async fn pick_save_target(
     } else {
         (file_name_with(&source, suffix), source.parent().map(Path::to_path_buf))
     };
-    let mut dialog = app.dialog().file().add_filter("PDF", &["pdf"]).set_file_name(name);
-    if let Some(dir) = dir {
-        dialog = dialog.set_directory(dir);
-    }
-    let Some(chosen) = dialog.blocking_save_file() else {
+    let Some(chosen) = picker::pick_save(&app, &name, dir)? else {
         return Ok(None);
     };
-    let path = chosen.into_path().map_err(|e| format!("invalid path: {e}"))?;
-    let mut reg = lock(&registry)?;
-    let id = reg.next();
-    reg.save_targets.insert(id, path.clone());
-    Ok(Some(SaveTarget {
-        id,
-        path: path.to_string_lossy().into_owned(),
-    }))
+    Ok(Some(add_picked(&mut *lock(&registry)?, chosen, false)))
 }
 
 /// Allows writing back to the source file. The web side must ask the user first.
@@ -343,12 +357,9 @@ pub fn overwrite_target(source_id: u32, registry: State<'_, FileRegistry>) -> Re
     if !is_pdf_path(&path) {
         return Err("a picture is never overwritten with a PDF; save it as a new file".into());
     }
-    let id = reg.next();
-    reg.save_targets.insert(id, path.clone());
-    Ok(SaveTarget {
-        id,
-        path: path.to_string_lossy().into_owned(),
-    })
+    // On Android `path` is the private copy; writing it is delivered to the same document.
+    let uri = reg.uris.get(&source_id).cloned();
+    Ok(add_picked(&mut reg, Picked { path, uri }, false))
 }
 
 /// Shows a folder picker for split output, starting next to the source file.
@@ -359,21 +370,11 @@ pub async fn pick_output_folder(
     registry: State<'_, FileRegistry>,
 ) -> Result<Option<SaveTarget>, String> {
     let source = lock(&registry)?.opened.get(&source_id).cloned();
-    let mut dialog = app.dialog().file();
-    if let Some(dir) = source.as_deref().and_then(Path::parent) {
-        dialog = dialog.set_directory(dir);
-    }
-    let Some(chosen) = dialog.blocking_pick_folder() else {
+    let dir = source.as_deref().and_then(Path::parent).map(Path::to_path_buf);
+    let Some(chosen) = picker::pick_folder(&app, dir)? else {
         return Ok(None);
     };
-    let path = chosen.into_path().map_err(|e| format!("invalid path: {e}"))?;
-    let mut reg = lock(&registry)?;
-    let id = reg.next();
-    reg.folders.insert(id, path.clone());
-    Ok(Some(SaveTarget {
-        id,
-        path: path.to_string_lossy().into_owned(),
-    }))
+    Ok(Some(add_picked(&mut *lock(&registry)?, chosen, true)))
 }
 
 /// Accepts only a plain file name ending in .pdf: no folders, no "..", no control chars.
@@ -383,14 +384,14 @@ pub fn sanitize_file_name(name: &str) -> Option<String> {
 
 /// A safe plain file name ending in `.{ext}` (any case), or None.
 fn sanitize_name_with(name: &str, ext: &str) -> Option<String> {
+    plain_name(name).filter(|n| n.to_lowercase().ends_with(&format!(".{ext}")))
+}
+
+/// A safe plain name for a file or folder (no folders in it, not hidden), or None.
+pub(crate) fn plain_name(name: &str) -> Option<String> {
     let name = name.trim();
     let forbidden = |c: char| c.is_control() || matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|');
-    if name.is_empty()
-        || name.chars().count() > MAX_FILE_NAME_CHARS
-        || name.starts_with('.')
-        || name.chars().any(forbidden)
-        || !name.to_lowercase().ends_with(&format!(".{ext}"))
-    {
+    if name.is_empty() || name.chars().count() > MAX_FILE_NAME_CHARS || name.starts_with('.') || name.chars().any(forbidden) {
         return None;
     }
     Some(name.to_string())
@@ -427,11 +428,9 @@ fn header<'a>(request: &'a Request<'_>, name: &str) -> Result<&'a str, String> {
         .ok_or_else(|| format!("missing {name} header"))
 }
 
-pub(crate) fn pdf_body<'a>(request: &'a Request<'_>) -> Result<&'a [u8], String> {
-    let InvokeBody::Raw(bytes) = request.body() else {
-        return Err("expected raw PDF bytes".into());
-    };
-    if !looks_like_pdf(bytes) {
+pub(crate) fn pdf_body<'a>(request: &'a Request<'_>) -> Result<Cow<'a, [u8]>, String> {
+    let bytes = body_bytes(request.body()).ok_or("expected raw PDF bytes")?;
+    if !looks_like_pdf(&bytes) {
         return Err("refusing to write data that is not a PDF".into());
     }
     Ok(bytes)
@@ -439,54 +438,51 @@ pub(crate) fn pdf_body<'a>(request: &'a Request<'_>) -> Result<&'a [u8], String>
 
 /// Writes one split file into a chosen folder.
 /// Headers: `x-folder-id`, `x-file-name` (URI-encoded). Returns the written path.
+/// Writes `bytes` as `name` into a chosen folder (never over another file)
+/// and returns where it went: the path, or on Android the name in the folder.
+fn write_in_folder(app: &AppHandle, registry: &FileRegistry, folder_id: u32, name: &str, bytes: &[u8]) -> Result<String, String> {
+    let (dir, tree) = {
+        let reg = lock(registry)?;
+        let dir = reg.folders.get(&folder_id).cloned().ok_or_else(|| format!("unknown folder {folder_id}"))?;
+        (dir, reg.uris.get(&folder_id).cloned())
+    };
+    let path = free_path(&dir, name)?;
+    write_atomic(&path, bytes)?;
+    match tree {
+        Some(tree) => picker::deliver_in_folder(app, &path, &tree, name),
+        None => Ok(path.to_string_lossy().into_owned()),
+    }
+}
+
+fn folder_id(request: &Request<'_>) -> Result<u32, String> {
+    header(request, "x-folder-id")?.parse().map_err(|_| "bad x-folder-id header".to_string())
+}
+
 #[tauri::command]
-pub fn write_pdf_in_folder(request: Request<'_>, registry: State<'_, FileRegistry>) -> Result<String, String> {
-    let folder_id: u32 = header(&request, "x-folder-id")?
-        .parse()
-        .map_err(|_| "bad x-folder-id header")?;
+pub async fn write_pdf_in_folder(request: Request<'_>, app: AppHandle, registry: State<'_, FileRegistry>) -> Result<String, String> {
+    let folder_id = folder_id(&request)?;
     let raw_name = header(&request, "x-file-name")?;
     let decoded = percent_decode(raw_name).ok_or("bad x-file-name encoding")?;
     let name = sanitize_file_name(&decoded).ok_or("invalid file name")?;
     let bytes = pdf_body(&request)?;
-    let dir = lock(&registry)?
-        .folders
-        .get(&folder_id)
-        .cloned()
-        .ok_or_else(|| format!("unknown folder {folder_id}"))?;
-    let path = free_path(&dir, &name)?;
-    write_atomic(&path, bytes)?;
-    Ok(path.to_string_lossy().into_owned())
+    write_in_folder(&app, &registry, folder_id, &name, &bytes)
 }
 
-/// Writes one exported page picture into a chosen folder; never overwrites.
-/// Headers: `x-folder-id`, `x-file-name` (URI-encoded, ending in .png or .jpg). Returns the written path.
 #[tauri::command]
-pub fn write_picture_in_folder(request: Request<'_>, registry: State<'_, FileRegistry>) -> Result<String, String> {
-    let folder_id: u32 = header(&request, "x-folder-id")?
-        .parse()
-        .map_err(|_| "bad x-folder-id header")?;
+pub async fn write_picture_in_folder(request: Request<'_>, app: AppHandle, registry: State<'_, FileRegistry>) -> Result<String, String> {
+    let folder_id = folder_id(&request)?;
     let decoded = percent_decode(header(&request, "x-file-name")?).ok_or("bad x-file-name encoding")?;
     let (name, magic) = EXPORT_MAGICS
         .iter()
         .find_map(|(ext, magic)| sanitize_name_with(&decoded, ext).map(|n| (n, *magic)))
         .ok_or("invalid picture file name")?;
-    let InvokeBody::Raw(bytes) = request.body() else {
-        return Err("expected raw picture bytes".into());
-    };
+    let bytes = body_bytes(request.body()).ok_or("expected raw picture bytes")?;
     if !bytes.starts_with(magic) {
         return Err("the data does not match the picture type of its name".into());
     }
-    let dir = lock(&registry)?
-        .folders
-        .get(&folder_id)
-        .cloned()
-        .ok_or_else(|| format!("unknown folder {folder_id}"))?;
-    let path = free_path(&dir, &name)?;
-    write_atomic(&path, bytes)?;
-    Ok(path.to_string_lossy().into_owned())
+    write_in_folder(&app, &registry, folder_id, &name, &bytes)
 }
 
-/// Minimal %XX decoder for the file-name header (headers must be ASCII).
 fn percent_decode(s: &str) -> Option<String> {
     let bytes = s.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -507,7 +503,7 @@ fn percent_decode(s: &str) -> Option<String> {
 /// Writes raw PDF bytes (request body) to a save target (header `x-target-id`).
 /// A target can be used once.
 #[tauri::command]
-pub fn write_pdf(request: Request<'_>, registry: State<'_, FileRegistry>) -> Result<(), String> {
+pub async fn write_pdf(request: Request<'_>, app: AppHandle, registry: State<'_, FileRegistry>) -> Result<(), String> {
     let target_id: u32 = header(&request, "x-target-id")?
         .parse()
         .map_err(|_| "bad x-target-id header")?;
@@ -516,7 +512,11 @@ pub fn write_pdf(request: Request<'_>, registry: State<'_, FileRegistry>) -> Res
         .save_targets
         .remove(&target_id)
         .ok_or_else(|| format!("unknown save target {target_id}"))?;
-    write_atomic(&path, bytes)?;
+    write_atomic(&path, &bytes)?;
+    let uri = lock(&registry)?.uris.get(&target_id).cloned();
+    if let Some(uri) = uri {
+        picker::deliver(&app, &path, &uri)?;
+    }
     let mut reg = lock(&registry)?;
     reg.written.clear();
     reg.written.insert(target_id, path);
@@ -532,7 +532,8 @@ pub fn keep_saved(target_id: u32, registry: State<'_, FileRegistry>) -> Result<O
         .written
         .remove(&target_id)
         .ok_or_else(|| format!("nothing was saved to target {target_id}"))?;
-    register_opened(&mut reg, [path])
+    let uri = reg.uris.get(&target_id).cloned();
+    register_picked(&mut reg, vec![Picked { path, uri }])
         .pop()
         .ok_or_else(|| "could not register the saved file".to_string())
 }
@@ -592,6 +593,15 @@ mod tests {
             assert_eq!(sanitize_file_name(bad), None, "{bad:?} should be rejected");
         }
         assert_eq!(sanitize_file_name(&format!("{}.pdf", "a".repeat(300))), None);
+    }
+
+    #[test]
+    fn plain_names_need_no_extension() {
+        assert_eq!(plain_name(" Documents ").as_deref(), Some("Documents"));
+        assert_eq!(plain_name("주보").as_deref(), Some("주보"));
+        for bad in ["..", "a/b", ".hidden", "", "a:b"] {
+            assert_eq!(plain_name(bad), None, "{bad:?} should be rejected");
+        }
     }
 
     #[test]

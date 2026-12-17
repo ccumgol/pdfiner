@@ -29,3 +29,9 @@ export function pagesFileName(stem: string, numbers: readonly number[]): string 
   const suffix = list.length <= MAX_LIST_LENGTH ? `p${list}` : `${sorted.length}p`;
   return `${stem}_${suffix}.pdf`;
 }
+
+/** `name` as a PDF's file name: "scan.jpg" -> "scan.pdf"; a PDF keeps its name. */
+export function pdfFileName(name: string): string {
+  if (/\.pdf$/i.test(name)) return name;
+  return `${name.replace(/\.[^./\\]+$/, "")}.pdf`;
+}

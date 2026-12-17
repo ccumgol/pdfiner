@@ -27,13 +27,23 @@ export function Tooltip() {
   useEffect(() => {
     let timer = 0;
     let current: HTMLElement | null = null;
+    // A finger has no hover: a tap must not leave a tip behind (nor the focus it gives the button).
+    let byTouch = false;
     const show = (e: Event) => {
+      if (byTouch || (e instanceof PointerEvent && e.pointerType === "touch")) return;
       const el = tipped(e.target);
       if (el === current) return;
       current = el;
       window.clearTimeout(timer);
       setTip(null);
       if (el) timer = window.setTimeout(() => setTip(tipFor(el)), SHOW_DELAY_MS);
+    };
+    const press = (e: PointerEvent) => {
+      byTouch = e.pointerType === "touch";
+      hide();
+    };
+    const typed = () => {
+      byTouch = false;
     };
     const hide = () => {
       current = null;
@@ -42,14 +52,16 @@ export function Tooltip() {
     };
     document.addEventListener("pointerover", show);
     document.addEventListener("focusin", show);
-    document.addEventListener("pointerdown", hide);
+    document.addEventListener("pointerdown", press);
+    document.addEventListener("keydown", typed);
     document.addEventListener("focusout", hide);
     window.addEventListener("blur", hide);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener("pointerover", show);
       document.removeEventListener("focusin", show);
-      document.removeEventListener("pointerdown", hide);
+      document.removeEventListener("pointerdown", press);
+      document.removeEventListener("keydown", typed);
       document.removeEventListener("focusout", hide);
       window.removeEventListener("blur", hide);
     };

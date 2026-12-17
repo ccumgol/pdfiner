@@ -6,7 +6,9 @@ import {
   DndContext,
   DragOverlay,
   KeyboardSensor,
+  MouseSensor,
   PointerSensor,
+  TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -26,6 +28,10 @@ import { paneAt, slotAt } from "./thumb-slots";
 import { pointerOf, type DragOutHandlers } from "./useDragOut";
 
 const DRAG_START_DISTANCE_PX = 6;
+/** On a touch screen a page is dragged after a short hold, so a swipe still scrolls the list. */
+const TOUCH_HOLD_MS = 250;
+const TOUCH_HOLD_TOLERANCE_PX = 8;
+const touchScreen = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 /** Thumbnails stay put while dragging; the blue line shows the place. */
 const noShift = () => null;
 
@@ -114,10 +120,11 @@ type Props = {
 };
 
 export function PageGrid({ ws, dragOut, vertical = false, thumbWidth, currentKey, onActivate, onSendPages }: Props) {
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: DRAG_START_DISTANCE_PX } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
+  const pointer = useSensor(PointerSensor, { activationConstraint: { distance: DRAG_START_DISTANCE_PX } });
+  const mouse = useSensor(MouseSensor, { activationConstraint: { distance: DRAG_START_DISTANCE_PX } });
+  const touch = useSensor(TouchSensor, { activationConstraint: { delay: TOUCH_HOLD_MS, tolerance: TOUCH_HOLD_TOLERANCE_PX } });
+  const keyboard = useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates });
+  const sensors = useSensors(...(touchScreen ? [touch, mouse] : [pointer]), keyboard);
   const [active, setActive] = useState<{ key: string; count: number } | null>(null);
   const [moveSlot, setMoveSlot] = useState<DropSlot | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);

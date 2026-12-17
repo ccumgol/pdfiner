@@ -21,6 +21,9 @@ export function useView(ws: Workspace) {
   const [jump, setJump] = useState(0);
   /** Which annotations are drawn; not remembered, so a document never opens with them hidden. */
   const [shown, setShown] = useState<Shown>(ALL_SHOWN);
+  /** Narrow screens: the page actions (properties panel) are shown over the pages. */
+  const [actionsShown, setActionsShown] = useState(false);
+  const toggleActions = useCallback(() => setActionsShown((s) => !s), []);
 
   const toolZoom = useToolZoom();
 
@@ -73,7 +76,7 @@ export function useView(ws: Workspace) {
     if (next !== index && ws.order[next]) goTo(ws.order[next]);
   };
 
-  return { view, setView, zoom, zoomBy, toolZoom, togglePanel, panelOpen: view.sidebar && view.panel, currentKey, index, jump, goTo, follow: setCurrent, page, shown, showAll: () => setShown(ALL_SHOWN), toggleShown: (group: AnnotGroup) => setShown((s) => ({ ...s, [group]: !s[group] })) };
+  return { view, setView, zoom, zoomBy, toolZoom, togglePanel, panelOpen: view.sidebar && view.panel, actionsShown, toggleActions, currentKey, index, jump, goTo, follow: setCurrent, page, shown, showAll: () => setShown(ALL_SHOWN), toggleShown: (group: AnnotGroup) => setShown((s) => ({ ...s, [group]: !s[group] })) };
 }
 
 export type ViewState = ReturnType<typeof useView>;

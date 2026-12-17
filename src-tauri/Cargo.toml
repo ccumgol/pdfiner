@@ -28,8 +28,6 @@ tokio = { version = "1", features = ["sync", "time", "net", "io-util"] }
 # MCP link: a random token, and the app's data and home folders (versions Tauri already uses).
 getrandom = "0.3"
 dirs = "7"
-# Dragging pages out of a window as a PDF file (Finder, Explorer, other windows).
-drag = "2.1.1"
 # Google Fonts list and font files over HTTPS (rustls with the ring provider; the OS checks certificates).
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "http2"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
@@ -50,8 +48,10 @@ windows-future = "0.3.2"
 # One running PDFiner: a file double-clicked later opens in it (macOS does this by itself).
 tauri-plugin-single-instance = "2"
 
-# In-app updates (macOS; see lib.rs) and restarting after one.
+# Desktop only. In-app updates (macOS; see lib.rs) and restarting after one.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# Dragging pages out of a window as a PDF file (Finder, Explorer, other windows).
+drag = "2.1.1"
 tauri-plugin-process = "2.4.0"
 tauri-plugin-updater = "2.14.1"
 

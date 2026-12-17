@@ -1,10 +1,11 @@
 // The AI assistant connection (MCP) on the Rust side (src-tauri/src/mcp).
 // Only the desktop app has it; in a plain browser it is not offered.
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
+import { isDesktopApp } from "./os";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { OpenedFile, SaveTarget } from "./files";
 
-export const mcpAvailable = isTauri();
+export const mcpAvailable = isDesktopApp;
 
 export type McpInfo = { enabled: boolean; command: string };
 export type McpCall = { callId: number; tool: string; args: unknown };

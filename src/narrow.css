@@ -1,0 +1,45 @@
+/* Touch screens and narrow windows (Android phones and tablets). */
+
+/* The app fills the window; only its panes scroll (a scrolled page would hide the toolbar). */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+.app { height: 100dvh; }
+
+/* A finger scrolls the page lists; dragging a page starts after a short hold (see PageGrid). */
+@media (pointer: coarse) {
+  .grid > div { touch-action: manipulation; -webkit-touch-callout: none; }
+  .icon-button { min-width: 36px; min-height: 36px; }
+}
+
+.narrow-only { display: none; }
+
+@media (max-width: 720px) {
+  .narrow-only { display: inline-flex; }
+  .wide-only { display: none; }
+  .toolbar { gap: 4px; padding: 6px 8px; }
+  .toolbar .sep { display: none; }
+  .toolbar .segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+
+  /* The page list and the page actions slide over the pages instead of beside them. */
+  .doc-main { position: relative; }
+  .doc-main > .side-bar {
+    position: absolute; z-index: 30; top: 0; bottom: 0; left: 0; max-width: 80vw;
+    box-shadow: 4px 0 16px rgb(0 0 0 / 0.25);
+  }
+  .doc-main > .props-panel { display: none; }
+  .actions-shown .doc-main > .props-panel {
+    display: block; position: absolute; z-index: 30; top: 0; bottom: 0; right: 0; width: min(300px, 85vw);
+    box-shadow: -4px 0 16px rgb(0 0 0 / 0.25);
+  }
+
+  /* Tools (crop, annotate): the page on top, the tool's panel below it; paging uses the panel's buttons. */
+  .crop-screen, .annotate-body { flex-direction: column; }
+  .tool-pages { display: none; }
+  .crop-panel.props-panel, .annotate-panel.props-panel {
+    width: auto; max-height: 42vh; flex-shrink: 0; border-left-width: 0; border-top-width: 1px;
+  }
+  .view-bar { overflow-x: auto; }
+
+  /* Dialogs fit the screen. */
+  dialog { max-width: calc(100vw - 24px); box-sizing: border-box; }
+  .split-dialog { min-width: 0; }
+}

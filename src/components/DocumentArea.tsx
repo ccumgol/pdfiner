@@ -57,6 +57,10 @@ function usePagingKeys(views: ViewState) {
   }, [view.sidebar, page]);
 }
 
+/** Same width as in narrow.css: there the page list is a drawer over the pages, closed once a page is picked. */
+const NARROW_QUERY = "(max-width: 720px)";
+const isNarrow = () => typeof matchMedia !== "undefined" && matchMedia(NARROW_QUERY).matches;
+
 export function DocumentArea({ ws, views, find, dragOut, onSendPages, ...panel }: Props) {
   const t = useMessages();
   const { view, setView, currentKey, goTo } = views;
@@ -66,7 +70,7 @@ export function DocumentArea({ ws, views, find, dragOut, onSendPages, ...panel }
   return (
     <AnnotsShownContext.Provider value={views.shown}>
     <FoundContext.Provider value={find.marked}>
-    <div className="doc-area">
+    <div className={views.actionsShown ? "doc-area actions-shown" : "doc-area"}>
       <div className="doc-main">
         {view.sidebar && view.panel && (
           <SidePanel
@@ -80,7 +84,10 @@ export function DocumentArea({ ws, views, find, dragOut, onSendPages, ...panel }
                 vertical
                 thumbWidth={thumbWidth}
                 currentKey={currentKey}
-                onActivate={(key) => goTo(key)}
+                onActivate={(key) => {
+                  goTo(key);
+                  if (isNarrow()) setView({ panel: false });
+                }}
                 onSendPages={onSendPages}
               />
             </div>

@@ -14,6 +14,7 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, Webvi
 use crate::files::{self, FileRegistry, OpenedFile};
 
 /// Files the system asked to open while a window was already running.
+#[cfg_attr(mobile, allow(dead_code))]
 const OPEN_EVENT: &str = "open-files";
 const LABEL_PREFIX: &str = "doc-";
 const MAIN_LABEL: &str = "main";
@@ -76,6 +77,7 @@ pub fn start_files(
 /// document of its own. A running window decides where they go; before the
 /// first window is ready, it starts with the first file and the rest get
 /// windows of their own.
+#[cfg_attr(mobile, allow(dead_code))]
 pub fn open_from_system(app: &AppHandle, paths: impl IntoIterator<Item = PathBuf>) -> Result<(), String> {
     let opened = files::register_from_system(&app.state::<FileRegistry>(), paths)?;
     let Some(first) = opened.first() else { return Ok(()) };

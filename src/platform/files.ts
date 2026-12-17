@@ -6,6 +6,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask } from "@tauri-apps/plugin-dialog";
 import * as browser from "./browser-files";
+import { isAndroidApp, isDesktopApp } from "./os";
 
 export type OpenedFile = { id: number; name: string; path: string };
 export type SaveTarget = { id: number; path: string };
@@ -83,8 +84,15 @@ const tauri = {
 
 const impl: typeof tauri = isTauri() ? tauri : browser;
 
-/** Google Fonts need the app (a web page cannot fetch the font files). */
-export const canUseGoogleFonts = isTauri();
+/** Google Fonts need the desktop app (a web page cannot fetch the font files). */
+export const canUseGoogleFonts = isDesktopApp;
+
+/** Android hands finished PDFs to other apps through the share sheet. */
+export const canShare = isAndroidApp;
+
+/** Opens the system share sheet with the PDF `bytes` named `fileName` (Android). */
+export const sharePdf = (fileName: string, bytes: Uint8Array) =>
+  invoke<void>("share_pdf", bytes, { headers: { "x-file-name": encodeURIComponent(fileName) } });
 
 /** Save As can go on editing the new file (not in a browser, where saving downloads). */
 export const canKeepSaved = isTauri();

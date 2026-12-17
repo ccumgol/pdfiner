@@ -1,9 +1,10 @@
 // Text recognition through the system's engine (src-tauri/src/ocr). Not
 // available in a plain browser.
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
+import { isDesktopApp } from "./os";
 import type { PictureLine } from "../model/ocr";
 
-export const hasOcr = isTauri();
+export const hasOcr = isDesktopApp;
 
 export type Recognized = { lines: PictureLine[]; missingKorean: boolean };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pagesFileName } from "./page-file-name";
+import { pagesFileName, pdfFileName } from "./page-file-name";
 
 describe("pagesFileName", () => {
   it("names one page", () => {
@@ -21,5 +21,21 @@ describe("pagesFileName", () => {
 
   it("ignores repeated pages", () => {
     expect(pagesFileName("doc", [2, 2])).toBe("doc_p2.pdf");
+  });
+});
+
+describe("pdfFileName", () => {
+  it("keeps a PDF's name", () => {
+    expect(pdfFileName("계약서.pdf")).toBe("계약서.pdf");
+    expect(pdfFileName("Report.PDF")).toBe("Report.PDF");
+  });
+
+  it("names a picture's document as a PDF", () => {
+    expect(pdfFileName("scan 1.jpeg")).toBe("scan 1.pdf");
+    expect(pdfFileName("photo.HEIC")).toBe("photo.pdf");
+  });
+
+  it("adds .pdf to a name without an extension", () => {
+    expect(pdfFileName("notes")).toBe("notes.pdf");
   });
 });

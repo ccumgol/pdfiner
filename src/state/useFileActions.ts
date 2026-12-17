@@ -15,11 +15,13 @@ import {
   confirmDialog,
   openPdfDialog,
   canKeepSaved,
+  canShare,
   chooseDialog,
   keepSaved,
   overwriteTarget,
   pickOutputFolder,
   pickSaveTarget,
+  sharePdf,
   writePdf,
   writePdfInFolder,
   writePictureInFolder,
@@ -28,6 +30,7 @@ import {
 } from "../platform/files";
 import { fontsFor } from "../platform/fonts";
 import { printPictures } from "../platform/print";
+import { pdfFileName } from "../model/page-file-name";
 import { printDpi } from "../model/print";
 import { noteRecent } from "../platform/recent";
 import { hasWindows, newWindow } from "../platform/windows";
@@ -319,6 +322,18 @@ export function useFileActions(ws: Workspace, t: Messages) {
     [compose, run, ws],
   );
 
+  /** Hands the whole document with every edit to another app (Android share sheet). Not a save. */
+  const share = useCallback(
+    () =>
+      run("save", async () => {
+        if (!workingFile || ws.pages.length === 0) return null;
+        const [pdf] = await compose([ws.pages]);
+        await sharePdf(pdfFileName(workingFile.name), pdf);
+        return null;
+      }),
+    [compose, run, workingFile, ws.pages],
+  );
+
   const selectedPages = ws.pages.filter((p) => ws.selection.keys.has(p.key));
 
   return {
@@ -344,6 +359,8 @@ export function useFileActions(ws: Workspace, t: Messages) {
     split,
     exportPictures,
     print,
+    /** Absent where there is no share sheet (desktop, browser). */
+    share: canShare ? share : undefined,
     saveTo,
   };
 }

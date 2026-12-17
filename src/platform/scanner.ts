@@ -1,6 +1,7 @@
 // Scanner access for the scan clean-up wizard. In the app this calls the
 // Rust commands (src-tauri/src/scanner); a plain browser has no scanners.
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
+import { isDesktopApp } from "./os";
 import { listen } from "@tauri-apps/api/event";
 import type { OpenedFile } from "./files";
 
@@ -13,7 +14,7 @@ export type ScanResult = { pages: number; dpi: number };
 const SCAN_PAGE_EVENT = "scan-page";
 
 /** Scanning needs the desktop app. */
-export const scannerAvailable = isTauri();
+export const scannerAvailable = isDesktopApp;
 
 export const listScanners = () => invoke<ScannerInfo[]>("list_scanners");
 

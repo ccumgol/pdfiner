@@ -1,6 +1,7 @@
 // Files opened lately, for the File menu (src-tauri/src/recent.rs). A plain
 // browser cannot reopen a file by itself, so it has none.
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
+import { isDesktopApp } from "./os";
 import { listen } from "@tauri-apps/api/event";
 import type { OpenedFile } from "./files";
 
@@ -8,7 +9,7 @@ export type RecentFile = { readonly path: string; readonly name: string; readonl
 
 const CHANGED_EVENT = "recent-changed";
 
-export const hasRecent = isTauri();
+export const hasRecent = isDesktopApp;
 
 export const recentFiles = () => invoke<RecentFile[]>("recent_files");
 /** Puts opened files at the top of the list. */

@@ -22,11 +22,16 @@ import type { Doc } from "./state/useDocument";
 import { useCloseGuard } from "./state/useCloseGuard";
 import { useDocWindow } from "./state/useDocWindow";
 import { isMac } from "./platform/menu";
+import { isAndroidApp } from "./platform/os";
 import { hasMenu, useMenuBar } from "./state/useMenuBar";
 import { useRecent } from "./state/useRecent";
 import { useWhatsNew } from "./state/useWhatsNew";
 import { useSplit } from "./state/useSplit";
 import "./App.css";
+import "./narrow.css";
+
+/** Android WebView has no print dialog (window.print does nothing there). */
+const canPrint = !isAndroidApp;
 
 const isTyping = (e: KeyboardEvent) =>
   e.target instanceof HTMLElement && ["INPUT", "TEXTAREA"].includes(e.target.tagName);
@@ -168,7 +173,10 @@ export default function App() {
           onNewWindow={openNewWindow}
           onSave={doc.io.saveAs}
           onOverwrite={() => void doc.confirmOverwrite()}
-          onPrint={doc.print}
+          onPrint={canPrint ? doc.print : undefined}
+          onShare={doc.io.share}
+          actionsShown={doc.views.actionsShown}
+          onToggleActions={doc.views.toggleActions}
           mode={doc.screen.kind}
           onMode={doc.setMode}
           onMcp={mcp.available ? () => setMcpOpen(true) : undefined}

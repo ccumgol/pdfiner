@@ -2,10 +2,11 @@
 // waits for an answer before it closes, and the Rust side knows which
 // windows have unsaved work (src-tauri/src/unsaved.rs) so quitting and
 // updating can wait for them. A browser can only show its own warning.
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
+import { isDesktopApp } from "./os";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
-const inApp = isTauri();
+const inApp = isDesktopApp;
 
 /** Asks `mayClose` before this window closes. Returns how to stop asking. */
 export function onWindowClose(mayClose: () => Promise<boolean>): () => void {

@@ -6,6 +6,7 @@ import type { Messages } from "../i18n/messages";
 import { UNREADABLE_PICTURE } from "../platform/decode-picture";
 import { hasOcr } from "../platform/ocr";
 import { hasWindows } from "../platform/windows";
+import { isAndroidApp, shownPath } from "../platform/os";
 import type { RangeGroup } from "../model/ranges";
 import type { Protection } from "../model/protection";
 import type { DialogName, Doc } from "../state/useDocument";
@@ -29,9 +30,9 @@ function statusText(t: Messages, status: Status): string | null {
     case "busy":
       return status.printing ? t.printing : t.loading;
     case "saved":
-      return t.saved(status.path);
+      return t.saved(shownPath(status.path));
     case "savedMany":
-      return t.savedMany(status.count, status.folder);
+      return t.savedMany(status.count, shownPath(status.folder));
     case "notice":
       return status.message;
     case "error":
@@ -147,8 +148,9 @@ function Body({ doc, onSendPages }: Pick<Props, "doc" | "onSendPages">) {
   if (ws.pages.length === 0) {
     return (
       <main className="empty">
-        <p>{t.empty}</p>
-        <p className="muted">{onSendPages ? t.splitOpenHint : t.dropHint}</p>
+        <p>{isAndroidApp ? t.emptyOnDevice : t.empty}</p>
+        {/* Nothing can be dropped onto the app on a phone or tablet. */}
+        {!isAndroidApp && <p className="muted">{onSendPages ? t.splitOpenHint : t.dropHint}</p>}
         {onSendPages && <button onClick={doc.io.openDialog}>{t.open}</button>}
       </main>
     );

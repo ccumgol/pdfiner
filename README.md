@@ -82,6 +82,9 @@ pnpm test:rust      # Rust tests
 pnpm typecheck
 ```
 
+Android (phones and tablets, Android 8.0+): see [docs/ANDROID.md](docs/ANDROID.md) for building,
+testing in the emulator, signing and publishing (Google Play and APK).
+
 ### Layout
 
 | Path | What |
@@ -146,7 +149,7 @@ Claude Desktop, Claude Code, Cursor 같은 AI 앱이 이 컴퓨터의 PDFiner을
 ### 개발
 
 Node 22 이상, pnpm 10 이상, Rust(stable), 운영체제별 [Tauri 준비물](https://tauri.app/start/prerequisites/)이 필요합니다.
-명령은 위 [Development](#development)와 같습니다. 출시 방법은 [docs/RELEASING.md](docs/RELEASING.md)에 있습니다.
+명령은 위 [Development](#development)와 같습니다. 출시 방법은 [docs/RELEASING.md](docs/RELEASING.md)에 있습니다. 안드로이드판 빌드·배포는 [docs/ANDROID.md](docs/ANDROID.md)를 보세요.
 
 ### 라이선스
 

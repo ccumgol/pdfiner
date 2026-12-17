@@ -1,10 +1,13 @@
 mod default_app;
 mod doc_window;
+#[cfg(desktop)]
 mod dragout;
 mod files;
 mod google_fonts;
+mod ipc_body;
 mod mcp;
 mod ocr;
+mod picker;
 mod recent;
 mod scanner;
 mod support;
@@ -14,6 +17,10 @@ use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // HTTPS (Google Fonts, and Tauri's own requests to the dev server on Android) uses rustls
+    // with ring. Installing it twice is harmless, so the result is not needed.
+    #[allow(deprecated)]
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let builder = tauri::Builder::default();
     // Has to be the first plugin: a second PDFiner hands over its files and ends before anything else starts.
     #[cfg(target_os = "windows")]
@@ -21,26 +28,32 @@ pub fn run() {
         report(doc_window::open_from_system(app, argument_files(args, std::path::Path::new(&cwd))));
         doc_window::bring_forward(app);
     }));
-    builder
-        .plugin(tauri_plugin_dialog::init())
-        // Updates on macOS, where PDFiner is downloaded directly (the web side only checks there;
-        // the Microsoft Store updates the Windows app). Releases list them in latest.json.
+    // Updates on macOS, where PDFiner is downloaded directly (the web side only checks there;
+    // the Microsoft Store updates the Windows app). Releases list them in latest.json.
+    #[cfg(desktop)]
+    let builder = builder
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .manage(dragout::DragOut::default());
+    // Opening and saving through the system's document picker (FilesPlugin.kt).
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(picker::init());
+    builder
+        .plugin(tauri_plugin_dialog::init())
         .manage(files::FileRegistry::default())
         .manage(scanner::ScanStore::default())
         .manage(mcp::McpBridge::default())
         .manage(doc_window::DocWindows::default())
-        .manage(dragout::DragOut::default())
         .manage(unsaved::Unsaved::default())
         .manage(recent::RecentLock::default())
         .setup(|_app| {
             #[cfg(target_os = "macos")]
             unsaved::guard_quit(_app.handle());
             scanner::clean_old_scans();
+            #[cfg(desktop)]
             dragout::clean_old_drags();
             // Windows hands over double-clicked files as arguments; macOS with RunEvent::Opened.
-            #[cfg(not(target_os = "macos"))]
+            #[cfg(all(desktop, not(target_os = "macos")))]
             report(std::env::current_dir().map_err(|e| format!("no current folder: {e}")).and_then(|cwd| {
                 doc_window::open_from_system(_app.handle(), argument_files(std::env::args_os(), &cwd))
             }));
@@ -71,7 +84,9 @@ pub fn run() {
             mcp::mcp_save_target,
             doc_window::new_window,
             doc_window::start_files,
+            #[cfg(desktop)]
             dragout::drag_out,
+            picker::share_pdf,
             ocr::ocr_image,
             support::open_support_page,
             unsaved::set_unsaved,
@@ -95,6 +110,7 @@ pub fn run() {
         });
 }
 
+#[cfg_attr(mobile, allow(dead_code))]
 fn report(result: Result<(), String>) {
     if let Err(e) = result {
         eprintln!("{e}");
@@ -102,7 +118,7 @@ fn report(result: Result<(), String>) {
 }
 
 /// The files named on a command line (its first part is the program) that was given in folder `cwd`.
-#[cfg(any(not(target_os = "macos"), test))]
+#[cfg(any(all(desktop, not(target_os = "macos")), test))]
 fn argument_files<A: AsRef<std::path::Path>>(args: impl IntoIterator<Item = A>, cwd: &std::path::Path) -> Vec<std::path::PathBuf> {
     args.into_iter().skip(1).map(|a| cwd.join(a)).collect()
 }
@@ -112,6 +128,7 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
     let label = window.label();
     match event {
         WindowEvent::DragDrop(DragDropEvent::Drop { paths, position }) => {
+            #[cfg(desktop)]
             if dragout::is_own_drop(&app.state::<dragout::DragOut>(), label, paths) {
                 return;
             }

@@ -2,7 +2,7 @@
 // mode tabs in the middle, view, undo and app commands on the right. Icons
 // carry a tooltip (see IconButton). Page and document commands sit in the
 // properties panel.
-import { AppWindow, PanelLeft, Bot, CircleHelp, Columns2, FilePlus2, FolderOpen, Printer, Redo2, Save, SaveAll, Settings, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { AppWindow, PanelLeft, Bot, CircleHelp, Columns2, FilePlus2, FolderOpen, Printer, Redo2, Save, SaveAll, Settings, Share2, SlidersHorizontal, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { useMessages } from "../i18n/context";
 import { canZoom } from "../model/view";
 import type { Mode } from "../state/useDocument";
@@ -22,7 +22,13 @@ type Props = {
   onNewWindow?: () => void;
   onSave: () => void;
   onOverwrite: () => void;
-  onPrint: () => void;
+  /** Absent where printing does not work (Android). */
+  onPrint?: () => void;
+  /** Sends the document to another app; absent where there is no share sheet. */
+  onShare?: () => void;
+  /** Narrow screens: shows or hides the page actions over the pages. */
+  actionsShown: boolean;
+  onToggleActions: () => void;
   /** The page view or the tool screen this document shows. */
   mode: Mode;
   onMode: (mode: Mode) => void;
@@ -60,7 +66,9 @@ export function Toolbar(p: Props) {
       {hasPages && <IconButton icon={FilePlus2} label={t.insertFiles} hint={t.tips.insert} shortcut="CmdOrCtrl+Shift+I" onClick={p.onInsert} disabled={busy} />}
       <IconButton icon={Save} label={t.saveAs} hint={t.tips.saveAs} shortcut="CmdOrCtrl+S" onClick={p.onSave} disabled={!hasPages || busy} />
       <IconButton icon={SaveAll} label={t.overwrite} hint={t.tips.overwrite} onClick={p.onOverwrite} disabled={!hasPages || busy} />
-      <IconButton icon={Printer} label={t.print} hint={t.tips.print} shortcut="CmdOrCtrl+P" onClick={p.onPrint} disabled={!hasPages || busy} />
+      {p.onShare && <IconButton icon={Share2} label={t.share} hint={t.tips.share} onClick={p.onShare} disabled={!hasPages || busy} />}
+      {p.onPrint && <IconButton icon={Printer} label={t.print} hint={t.tips.print} shortcut="CmdOrCtrl+P" onClick={p.onPrint} disabled={!hasPages || busy} />}
+      <IconButton className="narrow-only" icon={SlidersHorizontal} label={t.pageActions} hint={t.tips.pageActions} pressed={p.actionsShown} onClick={p.onToggleActions} disabled={!hasPages || cropping || p.mode !== "pages"} />
       <span className="spacer" />
       <ModeTabs mode={p.mode} hasPages={hasPages} busy={busy} onMode={p.onMode} />
       <span className="spacer" />
@@ -74,7 +82,7 @@ export function Toolbar(p: Props) {
       <IconButton icon={Undo2} label={t.undo} hint={t.tips.undo} shortcut="CmdOrCtrl+Z" onClick={ws.undo} disabled={!ws.canUndo || busy} />
       <IconButton icon={Redo2} label={t.redo} hint={t.tips.redo} shortcut="CmdOrCtrl+Shift+Z" onClick={ws.redo} disabled={!ws.canRedo || busy} />
       <span className="sep" />
-      <IconButton icon={Columns2} label={t.splitViewButton} hint={t.menuSplitView} shortcut="CmdOrCtrl+Alt+D" pressed={p.splitOn} onClick={p.onSplitView} />
+      <IconButton className="wide-only" icon={Columns2} label={t.splitViewButton} hint={t.menuSplitView} shortcut="CmdOrCtrl+Alt+D" pressed={p.splitOn} onClick={p.onSplitView} />
       {p.onMcp && <IconButton icon={Bot} label={t.mcpButton} pressed={p.mcpOn} onClick={p.onMcp} />}
       <IconButton icon={Settings} label={t.settings} hint={t.settingsHint} shortcut="CmdOrCtrl+," onClick={p.onSettings} />
       <IconButton icon={CircleHelp} label={t.helpManual} onClick={p.onHelp} />

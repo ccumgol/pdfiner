@@ -1,14 +1,15 @@
 // Document windows and dragging pages out of them (M10-1..3). In the app
 // this calls the Rust commands (src-tauri/src/doc_window.rs, dragout.rs);
 // a plain browser has one window and no file drags, so these are off there.
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
+import { isDesktopApp } from "./os";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { OpenedFile } from "./files";
 
 const OPEN_EVENT = "open-files";
 
 /** True where new windows and dragging pages out are available. */
-export const hasWindows = isTauri();
+export const hasWindows = isDesktopApp;
 
 /** The window the app started with (a browser has only that one). */
 export const isFirstWindow = () => !hasWindows || getCurrentWindow().label === "main";

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "identifier": "app.pdfiner.android",
+  "app": {
+    "windows": [
+      {
+        "title": "PDFiner"
+      }
+    ]
+  },
+  "bundle": {
+    "longDescription": "A free, open-source PDF editor. Cleans up scans (straighten, crop to paper sizes), merges, splits, annotates, fills forms and edits text. Everything stays on your device.",
+    "fileAssociations": null,
+    "android": {
+      "minSdkVersion": 26
+    }
+  }
+}

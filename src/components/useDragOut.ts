@@ -20,10 +20,17 @@ export type DragOutHandlers = {
 
 type Job = { readonly name: string; readonly bytes: Promise<Uint8Array> };
 
+/** Where a mouse press or a touch (dragged after a hold on touch screens) began. */
+function startOf(event: Event | null): { x: number; y: number } | null {
+  if (event instanceof MouseEvent) return { x: event.clientX, y: event.clientY };
+  const touch = typeof TouchEvent !== "undefined" && event instanceof TouchEvent ? event.touches[0] : undefined;
+  return touch ? { x: touch.clientX, y: touch.clientY } : null;
+}
+
 /** Where the pointer is during a dnd-kit drag (window CSS pixels). */
 export function pointerOf({ activatorEvent, delta }: Pick<DragMoveEvent, "activatorEvent" | "delta">): { x: number; y: number } | null {
-  if (!(activatorEvent instanceof MouseEvent)) return null;
-  return { x: activatorEvent.clientX + delta.x, y: activatorEvent.clientY + delta.y };
+  const start = startOf(activatorEvent);
+  return start && { x: start.x + delta.x, y: start.y + delta.y };
 }
 
 const isOutside = ({ x, y }: { x: number; y: number }) =>

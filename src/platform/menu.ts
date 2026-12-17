@@ -1,13 +1,13 @@
 // The native menu bar (M11-3) from the command list: the app menu on macOS,
 // the window's own menu on Windows. Each window installs its menu again when
 // it gets focus (macOS has one menu bar for all windows). Not in a browser.
-import { isTauri } from "@tauri-apps/api/core";
+import { isDesktopApp } from "./os";
 import { CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu, type MenuItemOptions } from "@tauri-apps/api/menu";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { MenuItemSpec, MenuSection } from "../state/menu-commands";
 import { APP_BUILD, APP_VERSION } from "./version";
 
-export const hasMenu = isTauri();
+export const hasMenu = isDesktopApp;
 export const isMac = typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent);
 
 type Item = MenuItem | CheckMenuItem | PredefinedMenuItem | Submenu;
