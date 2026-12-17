@@ -87,6 +87,7 @@ pub fn run() {
             #[cfg(desktop)]
             dragout::drag_out,
             picker::share_pdf,
+            ipc_body::upload_part,
             ocr::ocr_image,
             support::open_support_page,
             unsaved::set_unsaved,

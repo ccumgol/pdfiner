@@ -28,7 +28,7 @@ Tauri 2가 안드로이드 앱 껍데기(`src-tauri/gen/android`)를 만들고, 
 - `src-tauri/gen/android/app/src/main/java/app/pdfiner/android/FilesPlugin.kt` — 문서 선택·저장·공유
 - `src-tauri/capabilities/desktop.json` — 업데이트 권한은 데스크톱에만
 - `src/narrow.css` — 좁은 화면과 터치 화면
-- `src-tauri/src/ipc_body.rs` — 화면이 보낸 PDF 바이트 읽기. 안드로이드에서는 바이트가 숫자 배열(JSON)로 옵니다
+- `src-tauri/src/ipc_body.rs`, `src/platform/upload.ts` — 화면이 보낸 PDF 바이트 받기. 안드로이드는 바이트를 통째로 보내면 숫자 배열(JSON)로 바뀌어 큰 PDF에서 메모리가 모자라 앱이 꺼집니다. 그래서 768KB씩 base64로 나눠 미리 보내고(`upload_part`), 명령은 `x-upload-id` 헤더로 그 묶음을 가리킵니다
 - `src-tauri/tauri.android.conf.json` — 앱 ID, 최소 버전, 그리고 파일 연결(`fileAssociations`)을 끈 설정
 
 ## 처음 한 번: 개발 도구
@@ -150,7 +150,6 @@ APK판은 자동 업데이트가 없습니다. 새 버전은 릴리스에서 다
   파일 연결을 꺼 두었습니다(`tauri.android.conf.json`의 `"fileAssociations": null`). 만들 때는 이 줄을 지우고,
   Rust의 `RunEvent::Opened`로 오는 `content://` 주소를 `FilesPlugin.kt`에서 앱 폴더로 복사해 열면 됩니다.
   (Tauri는 연결이 비어도 매니페스트의 옛 블록을 지우지 않으니, 그때 `AndroidManifest.xml`도 함께 봅니다)
-- 아주 큰 PDF(수십 MB)는 저장이 느릴 수 있습니다. 안드로이드에서는 바이트를 JSON 숫자 배열로 넘기기 때문입니다
 - 앱 안의 인쇄 버튼(지금은 공유 창의 '인쇄'로 대신)
 - 휴대폰에서 주석 도구 상자가 화면을 많이 차지함(접기 버튼 후보)
 - 텍스트 인식(OCR), Google Fonts

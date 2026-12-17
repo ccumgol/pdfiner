@@ -7,6 +7,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask } from "@tauri-apps/plugin-dialog";
 import * as browser from "./browser-files";
 import { isAndroidApp, isDesktopApp } from "./os";
+import { invokeWithBytes } from "./upload";
 
 export type OpenedFile = { id: number; name: string; path: string };
 export type SaveTarget = { id: number; path: string };
@@ -32,21 +33,17 @@ const tauri = {
   overwriteTarget: (sourceId: number) => invoke<SaveTarget | null>("overwrite_target", { sourceId }),
 
   writePdf: (target: SaveTarget, bytes: Uint8Array) =>
-    invoke<void>("write_pdf", bytes, { headers: { "x-target-id": String(target.id) } }),
+    invokeWithBytes<void>("write_pdf", bytes, { "x-target-id": String(target.id) }),
 
   pickOutputFolder: (sourceId: number) => invoke<SaveTarget | null>("pick_output_folder", { sourceId }),
 
   /** Writes a split file into the folder; never overwrites. Returns the final path. */
   writePdfInFolder: (folder: SaveTarget, fileName: string, bytes: Uint8Array) =>
-    invoke<string>("write_pdf_in_folder", bytes, {
-      headers: { "x-folder-id": String(folder.id), "x-file-name": encodeURIComponent(fileName) },
-    }),
+    invokeWithBytes<string>("write_pdf_in_folder", bytes, { "x-folder-id": String(folder.id), "x-file-name": encodeURIComponent(fileName) }),
 
   /** Writes one exported page picture (.png or .jpg) into the folder; never overwrites. Returns the final path. */
   writePictureInFolder: (folder: SaveTarget, fileName: string, bytes: Uint8Array) =>
-    invoke<string>("write_picture_in_folder", bytes, {
-      headers: { "x-folder-id": String(folder.id), "x-file-name": encodeURIComponent(fileName) },
-    }),
+    invokeWithBytes<string>("write_picture_in_folder", bytes, { "x-folder-id": String(folder.id), "x-file-name": encodeURIComponent(fileName) }),
 
   /** PDFs dropped onto this window (already registered on the Rust side). */
   onPdfDropped: (handler: (files: OpenedFile[], at: DropPoint) => void) =>
@@ -79,7 +76,7 @@ const tauri = {
 
   /** Keeps PDF bytes made in the app (pages from the other side of split view) like an opened file. */
   keepPdf: (bytes: Uint8Array, fileName: string) =>
-    invoke<OpenedFile>("keep_pdf", bytes, { headers: { "x-file-name": encodeURIComponent(fileName) } }),
+    invokeWithBytes<OpenedFile>("keep_pdf", bytes, { "x-file-name": encodeURIComponent(fileName) }),
 };
 
 const impl: typeof tauri = isTauri() ? tauri : browser;
@@ -92,7 +89,7 @@ export const canShare = isAndroidApp;
 
 /** Opens the system share sheet with the PDF `bytes` named `fileName` (Android). */
 export const sharePdf = (fileName: string, bytes: Uint8Array) =>
-  invoke<void>("share_pdf", bytes, { headers: { "x-file-name": encodeURIComponent(fileName) } });
+  invokeWithBytes<void>("share_pdf", bytes, { "x-file-name": encodeURIComponent(fileName) });
 
 /** Save As can go on editing the new file (not in a browser, where saving downloads). */
 export const canKeepSaved = isTauri();

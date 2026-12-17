@@ -14,7 +14,7 @@ use serde::Serialize;
 use tauri::ipc::{Request, Response};
 use tauri::{AppHandle, Emitter, Manager, State};
 
-use crate::ipc_body::body_bytes;
+use crate::ipc_body::request_bytes;
 use crate::picker::{self, Picked};
 
 const PDF_MAGIC: &[u8] = b"%PDF-";
@@ -429,7 +429,7 @@ fn header<'a>(request: &'a Request<'_>, name: &str) -> Result<&'a str, String> {
 }
 
 pub(crate) fn pdf_body<'a>(request: &'a Request<'_>) -> Result<Cow<'a, [u8]>, String> {
-    let bytes = body_bytes(request.body()).ok_or("expected raw PDF bytes")?;
+    let bytes = request_bytes(request).ok_or("expected raw PDF bytes")?;
     if !looks_like_pdf(&bytes) {
         return Err("refusing to write data that is not a PDF".into());
     }
@@ -476,7 +476,7 @@ pub async fn write_picture_in_folder(request: Request<'_>, app: AppHandle, regis
         .iter()
         .find_map(|(ext, magic)| sanitize_name_with(&decoded, ext).map(|n| (n, *magic)))
         .ok_or("invalid picture file name")?;
-    let bytes = body_bytes(request.body()).ok_or("expected raw picture bytes")?;
+    let bytes = request_bytes(&request).ok_or("expected raw picture bytes")?;
     if !bytes.starts_with(magic) {
         return Err("the data does not match the picture type of its name".into());
     }
