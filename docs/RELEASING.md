@@ -85,7 +85,8 @@ pnpm tauri signer generate -w ~/.tauri/pdfiner-updater.key
 3. GitHub → Actions에서 **Release**가 끝날 때까지 기다립니다(서명·공증 포함 20~40분).
    - 태그와 앱 버전이 다르거나 공개 키가 비어 있으면 처음에 멈추고 이유를 알려 줍니다.
 4. GitHub → Releases에 생긴 **초안**을 엽니다.
-   - 변경 내용(릴리스 노트)을 적습니다. 이 글이 앱의 업데이트 창에 그대로 보입니다.
+   - 변경 내용(릴리스 노트)을 적습니다. GitHub 릴리스 페이지에 보이는 글입니다.
+   - **앱의 업데이트 창은 이 글이 아니라 `latest.json`의 `notes`를 보여 줍니다**(꾸밈 없는 글자 그대로). 초안의 `latest.json`을 받아 `notes`를 `**`·링크 없는 같은 내용으로 바꾼 뒤 `gh release upload v1.1.0 latest.json --clobber`로 다시 올립니다. 업데이트 서명은 앱 파일에만 걸려 있어 `notes`를 바꿔도 괜찮습니다.
    - `.dmg`를 받아 직접 설치해 열어 봅니다(경고 없이 열리면 서명·공증 성공).
 5. **Publish release**를 누릅니다. 이때부터 설치된 앱들이 새 버전을 알아챕니다(하루 한 번 확인, 설정 → 새 버전 확인 → 지금 확인으로 바로 확인).
 
