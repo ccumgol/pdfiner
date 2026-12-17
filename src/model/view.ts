@@ -110,6 +110,9 @@ const isSettings = (v: unknown): v is Pick<ViewSettings, "sidebar" | "fit" | "co
 
 const validZoom = (z: unknown) => (typeof z === "number" && z >= ZOOM_MIN && z <= ZOOM_MAX ? z : 1);
 
+/** The view to start with: on a narrow screen the page list starts closed (it is a drawer over the pages). */
+export const startView = (view: ViewSettings, narrow: boolean): ViewSettings => (narrow ? { ...view, panel: false } : view);
+
 /** The view used last time on this computer. */
 export function loadView(storage: Pick<Storage, "getItem">): ViewSettings {
   try {

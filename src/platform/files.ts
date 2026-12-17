@@ -6,7 +6,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask } from "@tauri-apps/plugin-dialog";
 import * as browser from "./browser-files";
-import { isAndroidApp, isDesktopApp } from "./os";
+import { dialogLabels, isAndroidApp, isDesktopApp } from "./os";
 import { invokeWithBytes } from "./upload";
 
 export type OpenedFile = { id: number; name: string; path: string };
@@ -58,7 +58,9 @@ const tauri = {
       handler({ x: payload.position.x / ratio, y: payload.position.y / ratio });
     }),
 
-  confirmDialog: (message: string, title?: string) => ask(message, { title, kind: "warning" }),
+  /** `answers` names the buttons where the system would not say them in the app's language (Android). */
+  confirmDialog: (message: string, title?: string, answers?: { yes: string; no: string }) =>
+    ask(message, { title, kind: "warning", ...(answers ? dialogLabels(answers.yes, answers.no) : {}) }),
 
   /** A question with two named answers; true for `yes`. */
   chooseDialog: (message: string, title: string, yes: string, no: string) =>

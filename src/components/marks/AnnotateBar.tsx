@@ -76,7 +76,10 @@ export function AnnotateBar({ st, place, withSaved, hasForm }: Props) {
   return (
     <InTopBar>
     <div className="annotate-bar" role="toolbar">
-      <ToolButtons tool={st.tool} onPick={pick} hasForm={hasForm} withSaved={withSaved} />
+      {/* One scrolling row on a phone (narrow.css); on wider screens it adds nothing to the layout. */}
+      <div className="annotate-tools">
+        <ToolButtons tool={st.tool} onPick={pick} hasForm={hasForm} withSaved={withSaved} />
+      </div>
       {/* Always there, so choosing a mark does not move the page under the pointer. */}
       <div className="annotate-options">
       {usesColor && (

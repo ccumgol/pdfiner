@@ -81,7 +81,7 @@ export function contextFor(get: () => Latest): McpContext {
     undo: () => ws().undo(),
     save: async (path, pages, password) => {
       const { t, io } = get();
-      if (!(await confirmDialog(t.mcpSaveAsk(path, pages.length, password !== undefined), t.mcpTitle))) return null;
+      if (!(await confirmDialog(t.mcpSaveAsk(path, pages.length, password !== undefined), t.mcpTitle, { yes: t.yes, no: t.no }))) return null;
       const target = await mcpSaveTarget(path);
       await io.saveTo(pages, target, password);
       return target.path;

@@ -114,7 +114,7 @@ export function useDocument(t: Messages, askPassword: AskPassword) {
       if (!name) return;
       // A picture opened as a page is never written over with a PDF: save a new file instead.
       if (!/\.pdf$/i.test(name)) return io.saveAs();
-      if (!(await confirmDialog(t.confirmOverwrite(name), t.confirmOverwriteTitle))) return;
+      if (!(await confirmDialog(t.confirmOverwrite(name), t.confirmOverwriteTitle, { yes: t.yes, no: t.no }))) return;
       await io.overwrite();
     },
     print,

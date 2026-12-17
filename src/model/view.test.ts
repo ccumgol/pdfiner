@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scaleZoom, wheelZoomFactor, canZoom, clampPanelWidth, DEFAULT_VIEW, fitScale, loadView, PANEL_MAX_PX, PANEL_MIN_PX, spreadOf, spreads, stepZoom, storeView } from "./view";
+import { scaleZoom, wheelZoomFactor, canZoom, clampPanelWidth, DEFAULT_VIEW, fitScale, loadView, PANEL_MAX_PX, PANEL_MIN_PX, spreadOf, spreads, startView, stepZoom, storeView } from "./view";
 
 describe("spreads", () => {
   it("shows one page at a time", () => {
@@ -105,5 +105,16 @@ describe("zooming with the wheel", () => {
   it("stays within the zoom steps", () => {
     expect(scaleZoom(4.9, 2)).toBe(5);
     expect(scaleZoom(0.26, 0.5)).toBe(0.25);
+  });
+});
+
+describe("startView", () => {
+  it("starts with the page list closed on a narrow screen, where it would cover the page", () => {
+    expect(startView({ ...DEFAULT_VIEW, panel: true }, true)).toEqual({ ...DEFAULT_VIEW, panel: false });
+  });
+
+  it("keeps the remembered page list on a wide screen", () => {
+    const view = { ...DEFAULT_VIEW, panel: true };
+    expect(startView(view, false)).toBe(view);
   });
 });

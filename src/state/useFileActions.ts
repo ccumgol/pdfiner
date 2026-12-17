@@ -105,7 +105,7 @@ export function useFileActions(ws: Workspace, t: Messages) {
     async (groups: readonly PageRef[][], { quiet = false, password, shown, final }: ComposeChoices = {}) => {
       const all = groups.flat();
       // Without asking (dragging pages out), whiteouts are baked to be safe.
-      const bake = () => quiet || confirmDialog(t.whiteoutWarning, t.whiteoutWarningTitle);
+      const bake = () => quiet || confirmDialog(t.whiteoutWarning, t.whiteoutWarningTitle, { yes: t.yes, no: t.no });
       const flatten = ws.flattenMarks || final || (hasWhiteout(all) && (await bake()));
       const { files } = await ws.engine().call("compose", {
         groups: groups.map((g) => g.map(toRef)),

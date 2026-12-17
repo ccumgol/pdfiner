@@ -10,9 +10,16 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   .icon-button { min-width: 36px; min-height: 36px; }
 }
 
+/* Phones: buttons a finger hits easily (44 px, the size Android and Apple ask for) with icons you can see. */
+@media (pointer: coarse) and (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
+  .toolbar .icon-button, .annotate-bar .icon-button { min-width: 44px; min-height: 44px; }
+  .toolbar .icon-button svg, .annotate-bar .icon-button svg { width: 22px; height: 22px; }
+}
+
 .narrow-only { display: none; }
 
-@media (max-width: 720px) {
+/* A phone held sideways (a short touch screen) gets the phone layout too. Keep in step with isNarrowScreen (src/platform/os.ts). */
+@media (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
   .narrow-only { display: inline-flex; }
   .wide-only { display: none; }
   .toolbar { gap: 4px; padding: 6px 8px; }
@@ -35,11 +42,32 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   .crop-screen, .annotate-body { flex-direction: column; }
   .tool-pages { display: none; }
   .crop-panel.props-panel, .annotate-panel.props-panel {
-    width: auto; max-height: 42vh; flex-shrink: 0; border-left-width: 0; border-top-width: 1px;
+    width: auto; max-height: 32vh; flex-shrink: 0; border-left-width: 0; border-top-width: 1px;
   }
   .view-bar { overflow-x: auto; }
+
+  /* The annotate tools are one row that scrolls sideways, so the page stays in view. */
+  .top-bar .annotate-bar { padding: 2px 8px; gap: 2px; flex: 1 1 100%; min-width: 0; box-sizing: border-box; }
+  .annotate-tools {
+    display: flex; flex: 1 1 100%; min-width: 0; align-items: center; gap: 2px;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .annotate-tools::-webkit-scrollbar { display: none; }
+  .annotate-tools .tool-group { flex: none; }
+  .annotate-tools .fav-note { flex: none; order: 0; white-space: nowrap; }
+  .annotate-options { min-height: 0; }
 
   /* Dialogs fit the screen. */
   dialog { max-width: calc(100vw - 24px); box-sizing: border-box; }
   .split-dialog { min-width: 0; }
+}
+
+/* A phone held sideways: little height, plenty of width. One toolbar row, and the tool's panel beside the page. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .toolbar::-webkit-scrollbar { display: none; }
+  .crop-screen, .annotate-body { flex-direction: row; }
+  .crop-panel.props-panel, .annotate-panel.props-panel {
+    width: min(300px, 38vw); max-height: none; border-top-width: 0; border-left-width: 1px;
+  }
 }

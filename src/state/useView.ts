@@ -1,7 +1,8 @@
 // The view settings (remembered on this computer) and which page is in view.
 import { useCallback, useMemo, useState } from "react";
 import { ALL_SHOWN, type AnnotGroup, type Shown } from "../model/annots-shown";
-import { loadView, scaleZoom, stepZoom, storeView, type ViewSettings } from "../model/view";
+import { loadView, scaleZoom, startView, stepZoom, storeView, type ViewSettings } from "../model/view";
+import { isNarrowScreen } from "../platform/os";
 import type { Workspace } from "./useWorkspace";
 
 /** The zoom of the full-screen tools (annotate, crop): starts at the fitted size each time a tool opens. */
@@ -15,7 +16,7 @@ function useToolZoom() {
 export type ToolZoom = ReturnType<typeof useToolZoom>;
 
 export function useView(ws: Workspace) {
-  const [view, setViewState] = useState<ViewSettings>(() => loadView(localStorage));
+  const [view, setViewState] = useState<ViewSettings>(() => startView(loadView(localStorage), isNarrowScreen()));
   const [current, setCurrent] = useState<string | null>(null);
   /** Bumped when the page view should scroll to the current page. */
   const [jump, setJump] = useState(0);

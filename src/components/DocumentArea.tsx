@@ -18,6 +18,7 @@ import { PropertiesPanel } from "./PropertiesPanel";
 import type { DragOutHandlers } from "./useDragOut";
 import { InTopBar } from "./ui/top-bar";
 import { ViewBar } from "./ViewBar";
+import { isNarrowScreen } from "../platform/os";
 
 const PAGING_KEYS: Record<string, -1 | 1> = { PageUp: -1, ArrowLeft: -1, PageDown: 1, ArrowRight: 1 };
 
@@ -57,9 +58,6 @@ function usePagingKeys(views: ViewState) {
   }, [view.sidebar, page]);
 }
 
-/** Same width as in narrow.css: there the page list is a drawer over the pages, closed once a page is picked. */
-const NARROW_QUERY = "(max-width: 720px)";
-const isNarrow = () => typeof matchMedia !== "undefined" && matchMedia(NARROW_QUERY).matches;
 
 export function DocumentArea({ ws, views, find, dragOut, onSendPages, ...panel }: Props) {
   const t = useMessages();
@@ -86,7 +84,7 @@ export function DocumentArea({ ws, views, find, dragOut, onSendPages, ...panel }
                 currentKey={currentKey}
                 onActivate={(key) => {
                   goTo(key);
-                  if (isNarrow()) setView({ panel: false });
+                  if (isNarrowScreen()) setView({ panel: false }); // the drawer closes once a page is picked
                 }}
                 onSendPages={onSendPages}
               />

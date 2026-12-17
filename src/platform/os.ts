@@ -31,3 +31,15 @@ export function pathShownOn(on: AppKind, path: string): string {
 
 /** `pathShownOn` for where the UI runs now. */
 export const shownPath = (path: string) => pathShownOn(kind, path);
+
+/** Button names for a yes/no dialog. Android's dialog says Yes and No in English whatever
+ *  the language, so there the app names them; elsewhere the system's own names stay. */
+export function dialogLabelsOn(on: AppKind, yes: string, no: string): { okLabel?: string; cancelLabel?: string } {
+  return on === "android" ? { okLabel: yes, cancelLabel: no } : {};
+}
+
+export const dialogLabels = (yes: string, no: string) => dialogLabelsOn(kind, yes, no);
+
+/** Same as in narrow.css: a narrow window, or a phone held sideways. There the page list is a drawer over the pages. */
+const NARROW_QUERY = "(max-width: 720px), (pointer: coarse) and (max-height: 500px)";
+export const isNarrowScreen = () => typeof matchMedia !== "undefined" && matchMedia(NARROW_QUERY).matches;
