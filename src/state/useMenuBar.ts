@@ -3,15 +3,17 @@
 // window gets focus. Commands always run with the latest render's state.
 import { useEffect, useRef } from "react";
 import { hasMenu, installMenu, onWindowFocus } from "../platform/menu";
-import { menuSignature, type MenuSection } from "./menu-commands";
+import { allCommands, menuSignature, type MenuItemSpec, type MenuSection } from "./menu-commands";
 
 /** The sections with each command calling the newest version of itself. */
 function latestOf(menus: readonly MenuSection[], latest: { current: readonly MenuSection[] }): MenuSection[] {
-  const find = (id: string) => latest.current.flatMap((m) => m.items).find((i) => i !== "-" && i.id === id);
-  return menus.map((m) => ({
-    ...m,
-    items: m.items.map((i) => (i === "-" ? i : { ...i, run: () => { const now = find(i.id); if (now && now !== "-" && now.enabled) now.run(); } })),
-  }));
+  const run = (id: string) => {
+    const now = latest.current.flatMap((m) => allCommands(m.items)).find((c) => c.id === id);
+    if (now?.enabled) now.run();
+  };
+  const wrap = (items: readonly MenuItemSpec[]): MenuItemSpec[] =>
+    items.map((i) => (i === "-" ? i : { ...i, run: () => run(i.id), ...(i.items ? { items: wrap(i.items) } : {}) }));
+  return menus.map((m) => ({ ...m, items: wrap(m.items) }));
 }
 
 export function useMenuBar(menus: readonly MenuSection[], appName: string, windowTitle: string, onError: (err: unknown) => void) {

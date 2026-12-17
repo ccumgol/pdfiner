@@ -7,12 +7,12 @@
 // while grafting (detachPages) and links are rebuilt from where they point.
 import * as mupdf from "mupdf";
 
-const subtypeOf = (a: mupdf.PDFObject): string => {
+export const subtypeOf = (a: mupdf.PDFObject): string => {
   const s = a.get("Subtype");
   return s.isName() ? s.asName() : "";
 };
 
-function annotsOf(doc: mupdf.PDFDocument, index: number): mupdf.PDFObject[] {
+export function annotsOf(doc: mupdf.PDFDocument, index: number): mupdf.PDFObject[] {
   const list: mupdf.PDFObject[] = [];
   const annots = doc.findPage(index).get("Annots");
   if (annots.isArray()) annots.forEach((a) => a.isDictionary() && list.push(a));
@@ -67,6 +67,7 @@ function shallowCopy(out: mupdf.PDFDocument, obj: mupdf.PDFObject): mupdf.PDFObj
  * readLinks) onto page `outIndex` of `out`. Must run while the source is
  * detached. Form fields stay shared through the graft map; other
  * annotations get their own copy when the page is used again (`used`).
+ * `keep` picks which ones are copied.
  */
 export function copyAnnotations(
   out: mupdf.PDFDocument,
@@ -75,12 +76,13 @@ export function copyAnnotations(
   srcIndex: number,
   outIndex: number,
   used: Set<number>,
+  keep: (annot: mupdf.PDFObject) => boolean = () => true,
 ): void {
   const page = out.findPage(outIndex);
   const copied = out.newArray();
   for (const a of annotsOf(src, srcIndex)) {
     const kind = subtypeOf(a);
-    if (kind === "Link") continue;
+    if (kind === "Link" || !keep(a)) continue;
     let g = map.graftObject(a);
     if (kind !== "Widget" && g.isIndirect()) {
       if (used.has(g.asIndirect())) g = shallowCopy(out, g);

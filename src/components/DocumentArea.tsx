@@ -6,8 +6,12 @@
 import { SidePanel } from "./side/SidePanel";
 import { useEffect, type ReactNode } from "react";
 import { useMessages } from "../i18n/context";
+import type { FindState } from "../state/useFind";
 import type { ViewState } from "../state/useView";
 import type { Workspace } from "../state/useWorkspace";
+import { AnnotsShownContext } from "./annots-context";
+import { FindBar } from "./FindBar";
+import { FoundContext } from "./FindMarks";
 import { PageGrid } from "./PageGrid";
 import { PageView } from "./PageView";
 import { PropertiesPanel } from "./PropertiesPanel";
@@ -26,11 +30,13 @@ type Props = {
   onSplit: () => void;
   onPictures: () => void;
   onProtect: () => void;
+  onFinal: () => void;
   onOcr?: () => void;
   ocrBusy: boolean;
   /** Options of the chosen command (split, password); replace the panel's buttons. */
   options: ReactNode;
   /** Split view: pages dropped on the other pane. */
+  find: FindState;
   onSendPages?: (keys: ReadonlySet<string>, at: { x: number; y: number }) => void;
 };
 
@@ -51,13 +57,15 @@ function usePagingKeys(views: ViewState) {
   }, [view.sidebar, page]);
 }
 
-export function DocumentArea({ ws, views, dragOut, onSendPages, ...panel }: Props) {
+export function DocumentArea({ ws, views, find, dragOut, onSendPages, ...panel }: Props) {
   const t = useMessages();
   const { view, setView, currentKey, goTo } = views;
   usePagingKeys(views);
   const count = ws.selection.keys.size;
 
   return (
+    <AnnotsShownContext.Provider value={views.shown}>
+    <FoundContext.Provider value={find.marked}>
     <div className="doc-area">
       <div className="doc-main">
         {view.sidebar && view.panel && (
@@ -80,8 +88,9 @@ export function DocumentArea({ ws, views, dragOut, onSendPages, ...panel }: Prop
           />
         )}
         {view.sidebar ? (
-          <main className="center">
-            <PageView ws={ws} view={view} currentKey={currentKey} onCurrent={views.follow} jump={views.jump} />
+          <main className="center page-center">
+            {find.open && <FindBar find={find} />}
+            <PageView ws={ws} view={view} currentKey={currentKey} onCurrent={views.follow} jump={views.jump} onZoomBy={views.zoomBy} />
           </main>
         ) : (
           <main className="center grid-wrap">
@@ -105,11 +114,13 @@ export function DocumentArea({ ws, views, dragOut, onSendPages, ...panel }: Prop
       </div>
       {onSendPages ? (
         <InTopBar>
-          <ViewBar view={view} onChange={setView} onZoom={views.zoom} page={views.index + 1} total={ws.pages.length} onPage={views.page} inTopBar />
+          <ViewBar view={view} onChange={setView} onZoom={views.zoom} page={views.index + 1} total={ws.pages.length} onPage={views.page} shown={views.shown} onToggleShown={views.toggleShown} onFind={find.show} inTopBar />
         </InTopBar>
       ) : (
-        <ViewBar view={view} onChange={setView} onZoom={views.zoom} page={views.index + 1} total={ws.pages.length} onPage={views.page} />
+        <ViewBar view={view} onChange={setView} onZoom={views.zoom} page={views.index + 1} total={ws.pages.length} onPage={views.page} shown={views.shown} onToggleShown={views.toggleShown} onFind={find.show} />
       )}
     </div>
+    </FoundContext.Provider>
+    </AnnotsShownContext.Provider>
   );
 }

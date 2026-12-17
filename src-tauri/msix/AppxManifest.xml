@@ -42,6 +42,16 @@
         <uap:DefaultTile Wide310x150Logo="icons\Wide310x150Logo.png" Square310x310Logo="icons\Square310x310Logo.png" Square71x71Logo="icons\Square71x71Logo.png" />
       </uap:VisualElements>
       <Extensions>
+        <!-- Lists PDFiner under "Open with" and in Default apps for PDFs; the file comes as an argument. -->
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="pdf">
+            <uap:DisplayName>PDF</uap:DisplayName>
+            <uap:Logo>icons\Square44x44Logo.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType ContentType="application/pdf">.pdf</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
         <!-- Lets Claude Desktop / Claude Code start pdfiner.exe with the mcp switch (the AI connection). -->
         <uap3:Extension Category="windows.appExecutionAlias" Executable="pdfiner.exe" EntryPoint="Windows.FullTrustApplication">
           <uap3:AppExecutionAlias>

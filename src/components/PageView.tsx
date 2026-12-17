@@ -5,9 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { displaySize, type PageRef } from "../model/pages";
 import { fitScale, spreadOf, spreads, type ViewSettings } from "../model/view";
 import type { Workspace } from "../state/useWorkspace";
+import { FindMarks } from "./FindMarks";
 import { PageImage, pixelsPerPoint } from "./PageImage";
 import { useElementSize } from "./useElementSize";
 import { usePageImage } from "./usePageImage";
+import { useWheelZoom } from "./useWheelZoom";
 
 const GAP_PX = 16;
 const PAD_PX = 24;
@@ -22,6 +24,8 @@ type Props = {
   onCurrent: (key: string) => void;
   /** Changes when the current page was picked elsewhere: scroll to it. */
   jump: number;
+  /** Zooms by a factor (the wheel with Cmd/Ctrl). */
+  onZoomBy: (factor: number) => void;
 };
 
 function ViewPage({ ws, page, scale, root }: { ws: Workspace; page: PageRef; scale: number; root: Element | null }) {
@@ -44,7 +48,7 @@ function ViewPage({ ws, page, scale, root }: { ws: Workspace; page: PageRef; sca
 
   return (
     <div ref={boxRef} className="view-page">
-      <PageImage page={page} url={url} widthPx={widthPx} showCrop />
+      <PageImage page={page} url={url} widthPx={widthPx} showCrop pageOverlay={<FindMarks pageKey={page.key} />} />
     </div>
   );
 }
@@ -59,7 +63,7 @@ function spreadInView(root: HTMLElement): number | null {
   return null;
 }
 
-export function PageView({ ws, view, currentKey, onCurrent, jump }: Props) {
+export function PageView({ ws, view, currentKey, onCurrent, jump, onZoomBy }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const size = useElementSize(rootRef);
   const groups = spreads(ws.pages.length, view.twoUp);
@@ -67,6 +71,8 @@ export function PageView({ ws, view, currentKey, onCurrent, jump }: Props) {
   const current = spreadOf(index, view.twoUp);
   const shown = view.continuous ? groups.map((_, g) => g) : [current];
   const room = { width: size.width - 2 * PAD_PX, height: size.height - 2 * PAD_PX };
+
+  useWheelZoom(rootRef, view.zoom, onZoomBy, ".view-page");
 
   // Scroll to a page picked in the sidebar or by paging.
   useEffect(() => {

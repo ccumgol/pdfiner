@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMessages } from "../../i18n/context";
 import { useWizard, type WizardState } from "../../state/wizard/useWizard";
 import type { FinishTool } from "../../state/leave-tool";
+import type { ViewState } from "../../state/useView";
 import type { Workspace } from "../../state/useWorkspace";
 import { CropScreen } from "../CropScreen";
 import { ImportStep, SaveStep } from "./EndSteps";
@@ -15,6 +16,7 @@ import { StepBar } from "./common";
 
 type Props = {
   ws: Workspace;
+  views: ViewState;
   onOpen: () => void;
   onSave: () => void;
   onClose: () => void;
@@ -72,14 +74,14 @@ function useAdvanceOnImport(wiz: WizardState, pageCount: number) {
   }, [pageCount, wiz]);
 }
 
-export function WizardScreen({ ws, onOpen, onSave, onClose, onFinishTool }: Props) {
+export function WizardScreen({ ws, views, onOpen, onSave, onClose, onFinishTool }: Props) {
   const wiz = useWizard(ws);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [adjustKey, setAdjustKey] = useState<string | null>(null);
   useAdvanceOnImport(wiz, ws.pages.length);
   useWizardKeys(wiz);
 
-  if (adjustKey) return <CropScreen ws={ws} startKey={adjustKey} onDone={() => setAdjustKey(null)} onFinishTool={onFinishTool} />;
+  if (adjustKey) return <CropScreen ws={ws} views={views} startKey={adjustKey} onDone={() => setAdjustKey(null)} onFinishTool={onFinishTool} />;
 
   const selected = wiz.preview.find((p) => p.key === selectedKey) ?? wiz.preview[0];
   const nav = <Nav wiz={wiz} ws={ws} onClose={onClose} />;

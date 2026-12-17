@@ -11,9 +11,13 @@ import { renderGray, skewPageContent } from "./deskew-ops";
 import { copyAnnotations, detachPages, hasAnnotations, readLinks, writeLinks, type PendingLink } from "./annots-ops";
 import { bakeAreas } from "./bake-ops";
 import { isErase, paintErased } from "./erase-ops";
+import { fileGroups, isShown, pixmapOf } from "./hide-annots";
 import { fillFields, finishForm, type FieldValues } from "./form-ops";
+import { noFields, writeFields, type NewFields } from "./field-ops";
 import { writeMarks, type AssetBytes } from "./marks-ops";
 import type { Mark } from "../model/marks";
+import { ALL_SHOWN, shownMarks, type Shown } from "../model/annots-shown";
+import { randomOwnerPassword, saveOptions } from "./save-options";
 import { PdfOpsError } from "./errors";
 import { resaveScanPage } from "./resave";
 import { bakeTextEdits, isEditText } from "./text-edit-ops";
@@ -28,6 +32,10 @@ export type PageInfo = {
   bookmarks?: { title: string; level: number }[];
   /** Page tags saved by PDFiner. */
   tags?: string[];
+  /** The page has ordinary annotations. */
+  annots?: true;
+  /** The page has signatures or stamps. */
+  signed?: true;
 };
 
 /** A rectangle in page space: points, top-left origin, unrotated (like getBounds). */
@@ -86,7 +94,7 @@ export function getPageInfos(doc: mupdf.PDFDocument): PageInfo[] {
     const [x0, y0, x1, y1] = doc.loadPage(index).getBounds();
     const found = bookmarks.get(index);
     const tags = readPageTags(doc, index);
-    infos.push({ index, width: x1 - x0, height: y1 - y0, ...(found ? { bookmarks: found } : {}), ...(tags.length > 0 ? { tags } : {}) });
+    infos.push({ index, width: x1 - x0, height: y1 - y0, ...(found ? { bookmarks: found } : {}), ...(tags.length > 0 ? { tags } : {}), ...fileGroups(doc, index) });
   }
   return infos;
 }
@@ -95,11 +103,13 @@ export type Rotation = 0 | 90 | 180 | 270;
 
 const isRotation = (r: number): r is Rotation => r === 0 || r === 90 || r === 180 || r === 270;
 
+/** Page `index` as a picture; only the `shown` annotations are drawn (see hide-annots.ts). */
 export function renderPage(
   doc: mupdf.PDFDocument,
   index: number,
   scale: number,
   rotation: Rotation = 0,
+  shown: Shown = ALL_SHOWN,
 ): RenderedPage {
   assertPage(doc, index);
   if (!(scale > 0 && scale <= MAX_RENDER_SCALE)) {
@@ -109,9 +119,8 @@ export function renderPage(
     throw new PdfOpsError("bad-rotation", `Rotation must be 0, 90, 180 or 270`);
   }
   const matrix = mupdf.Matrix.concat(mupdf.Matrix.scale(scale, scale), mupdf.Matrix.rotate(rotation));
-  const pixmap = doc
-    .loadPage(index)
-    .toPixmap(matrix, mupdf.ColorSpace.DeviceRGB, false, true);
+  const page = doc.loadPage(index);
+  const pixmap = shown.annots && shown.signed ? page.toPixmap(matrix, mupdf.ColorSpace.DeviceRGB, false, true) : pixmapOf(page, matrix, shown);
   return {
     width: pixmap.getWidth(),
     height: pixmap.getHeight(),
@@ -120,23 +129,11 @@ export function renderPage(
 }
 
 /**
- * mupdf's save options are "key=value" pairs split at commas, so a comma
- * would cut the password short.
+ * Saves `doc`; with a `password`, the file is encrypted and needs it to open.
+ * A `locked` file opens as before but tells other apps not to change it.
  */
-export function checkPassword(password: string): void {
-  if (password === "" || password.includes(",")) {
-    throw new PdfOpsError("bad-password", "A password must not be empty or contain a comma");
-  }
-}
-
-/** Saves `doc`; with a `password`, the file is AES-256 encrypted and needs it to open. */
-export function savePdf(doc: mupdf.PDFDocument, password?: string): Uint8Array {
-  let options = "garbage,compress";
-  if (password !== undefined) {
-    checkPassword(password);
-    options += `,encrypt=aes-256,user-password=${password},owner-password=${password}`;
-  }
-  const buffer = doc.saveToBuffer(options);
+export function savePdf(doc: mupdf.PDFDocument, password?: string, locked = false): Uint8Array {
+  const buffer = doc.saveToBuffer(saveOptions(password, locked ? randomOwnerPassword() : undefined));
   try {
     // slice() copies out of WASM memory so the result survives buffer reuse.
     return buffer.asUint8Array().slice();
@@ -224,6 +221,10 @@ export type ComposeOptions = {
   assets?: AssetBytes;
   /** Bake all annotations into the page content (they can no longer be moved). */
   flatten?: boolean;
+  /** Leaves out the groups not shown, both the file's own and new ones; page edits such as whiteouts stay. */
+  shown?: Shown;
+  /** A copy to send out: annotations and form fields become part of the page, and other apps may not change it. */
+  final?: boolean;
   /** Encrypt the file with this password (AES-256); none means no password. */
   password?: string;
 };
@@ -260,17 +261,21 @@ type Shared = {
   maps: Map<mupdf.PDFDocument, mupdf.PDFGraftMap>;
   used: Set<number>;
   links: PendingLink[];
+  /** Form fields drawn in PDFiner. */
+  made: NewFields;
   options: ComposeOptions;
   /** Substitute fonts were embedded whole; cut them down before saving. */
   subset?: boolean;
 };
 
-function addPage(s: Shared, { doc, srcIndex, rotation, crop, skew, marks, ocr, tags }: ComposePage, i: number): void {
+function addPage(s: Shared, { doc, srcIndex, rotation, crop, skew, marks: allMarks, ocr, tags }: ComposePage, i: number): void {
   assertPage(doc, srcIndex);
   if (!isRotation(rotation)) {
     throw new PdfOpsError("bad-rotation", `Rotation must be 0, 90, 180 or 270`);
   }
   const { out, options } = s;
+  const { shown = ALL_SHOWN } = options;
+  const marks = allMarks && shownMarks(allMarks, shown);
   const map = s.maps.get(doc) ?? out.newGraftMap();
   s.maps.set(doc, map);
   map.graftPage(-1, doc, srcIndex);
@@ -285,11 +290,12 @@ function addPage(s: Shared, { doc, srcIndex, rotation, crop, skew, marks, ocr, t
   const resave = erased.length > 0 || baked || edited === "cover" || (skew && options.resaveImages);
   if (resave && !hasAnnotations(doc, srcIndex)) resaveScanPage(out, i);
   if (ocr) writeTextLayer(out, i, withoutRewritten(ocr, marks ?? []));
-  copyAnnotations(out, map, doc, srcIndex, i, s.used);
+  copyAnnotations(out, map, doc, srcIndex, i, s.used, (a) => isShown(a, shown));
   s.links.push(...readLinks(doc, srcIndex, i));
   // Marks go in before the crop changes the page boxes, so their rects
   // stay in the source page space they were drawn in.
-  if (marks) writeMarks(out, i, marks, options.assets ?? {}, options.flatten);
+  if (marks) writeMarks(out, i, marks, options.assets ?? {}, options.flatten || options.final);
+  if (marks) writeFields(out, i, marks, s.made);
   if (crop) cropPage(out, i, crop);
   addRotation(out, i, rotation);
   writePageTags(out, i, tags);
@@ -297,7 +303,7 @@ function addPage(s: Shared, { doc, srcIndex, rotation, crop, skew, marks, ocr, t
 
 export function composePdf(pages: readonly ComposePage[], options: ComposeOptions = {}): Uint8Array {
   if (pages.length === 0) throw new PdfOpsError("empty-output", "No pages to write");
-  const s: Shared = { out: new mupdf.PDFDocument(), maps: new Map(), used: new Set(), links: [], options };
+  const s: Shared = { out: new mupdf.PDFDocument(), maps: new Map(), used: new Set(), links: [], made: noFields(), options };
   const restores = [...new Set(pages.map((p) => p.doc))].map(detachPages);
   try {
     pages.forEach((page, i) => addPage(s, page, i));
@@ -305,11 +311,11 @@ export function composePdf(pages: readonly ComposePage[], options: ComposeOption
     restores.length = 0;
     writeLinks(s.out, s.links, outPlaces(pages));
     writeOutline(s.out, outlineTree(pages.flatMap((p, pageIndex) => (p.bookmarks ?? []).map((b) => ({ ...b, pageIndex })))));
-    finishForm(s.out, s.maps);
+    finishForm(s.out, s.maps, s.made);
     pages.forEach(({ fields }, i) => fields && fillFields(s.out, i, fields));
-    if (options.flatten) s.out.bake(true, false);
+    if (options.flatten || options.final) s.out.bake(true, options.final === true);
     if (s.subset) s.out.subsetFonts();
-    return savePdf(s.out, options.password);
+    return savePdf(s.out, options.password, options.final);
   } finally {
     restores.forEach((restore) => restore());
     s.maps.forEach((m) => m.destroy());

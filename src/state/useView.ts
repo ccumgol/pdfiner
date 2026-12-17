@@ -1,13 +1,28 @@
 // The view settings (remembered on this computer) and which page is in view.
-import { useCallback, useState } from "react";
-import { loadView, stepZoom, storeView, type ViewSettings } from "../model/view";
+import { useCallback, useMemo, useState } from "react";
+import { ALL_SHOWN, type AnnotGroup, type Shown } from "../model/annots-shown";
+import { loadView, scaleZoom, stepZoom, storeView, type ViewSettings } from "../model/view";
 import type { Workspace } from "./useWorkspace";
+
+/** The zoom of the full-screen tools (annotate, crop): starts at the fitted size each time a tool opens. */
+function useToolZoom() {
+  const [level, setLevel] = useState(1);
+  const step = useCallback((direction: 1 | -1) => setLevel((z) => stepZoom(z, direction)), []);
+  const by = useCallback((factor: number) => setLevel((z) => scaleZoom(z, factor)), []);
+  const reset = useCallback(() => setLevel(1), []);
+  return useMemo(() => ({ level, step, by, reset }), [level, step, by, reset]);
+}
+export type ToolZoom = ReturnType<typeof useToolZoom>;
 
 export function useView(ws: Workspace) {
   const [view, setViewState] = useState<ViewSettings>(() => loadView(localStorage));
   const [current, setCurrent] = useState<string | null>(null);
   /** Bumped when the page view should scroll to the current page. */
   const [jump, setJump] = useState(0);
+  /** Which annotations are drawn; not remembered, so a document never opens with them hidden. */
+  const [shown, setShown] = useState<Shown>(ALL_SHOWN);
+
+  const toolZoom = useToolZoom();
 
   /** Changes some settings, always on top of the latest ones. */
   const setView = useCallback((change: Partial<ViewSettings>) => {
@@ -22,6 +37,15 @@ export function useView(ws: Workspace) {
   const zoom = useCallback((direction: 1 | -1) => {
     setViewState((prev) => {
       const next = { ...prev, zoom: stepZoom(prev.zoom, direction) };
+      storeView(localStorage, next);
+      return next;
+    });
+  }, []);
+
+  /** Zooms by any factor (the wheel with Cmd/Ctrl). */
+  const zoomBy = useCallback((factor: number) => {
+    setViewState((prev) => {
+      const next = { ...prev, zoom: scaleZoom(prev.zoom, factor) };
       storeView(localStorage, next);
       return next;
     });
@@ -49,7 +73,7 @@ export function useView(ws: Workspace) {
     if (next !== index && ws.order[next]) goTo(ws.order[next]);
   };
 
-  return { view, setView, zoom, togglePanel, panelOpen: view.sidebar && view.panel, currentKey, index, jump, goTo, follow: setCurrent, page };
+  return { view, setView, zoom, zoomBy, toolZoom, togglePanel, panelOpen: view.sidebar && view.panel, currentKey, index, jump, goTo, follow: setCurrent, page, shown, showAll: () => setShown(ALL_SHOWN), toggleShown: (group: AnnotGroup) => setShown((s) => ({ ...s, [group]: !s[group] })) };
 }
 
 export type ViewState = ReturnType<typeof useView>;

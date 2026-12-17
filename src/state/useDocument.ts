@@ -3,19 +3,21 @@
 // full-screen tool or dialog is open. A window holds one, or two side by
 // side in split view (M11-5).
 import { useCallback, useRef, useState } from "react";
+import { groupsIn } from "../model/annots-shown";
 import { confirmDialog } from "../platform/files";
 import { useDragOut } from "../components/useDragOut";
 import type { Messages } from "../i18n/messages";
 import { finishThen, type FinishTool } from "./leave-tool";
 import type { AskPassword } from "./open-file";
 import { useFileActions } from "./useFileActions";
+import { useFind } from "./useFind";
 import { useOcr } from "./useOcr";
 import { useView } from "./useView";
 import { useWorkspace, type Workspace } from "./useWorkspace";
 
 /** Full-screen tools that replace the page view. */
 export type Screen = { kind: "pages" } | { kind: "crop"; key: string } | { kind: "annotate"; key: string } | { kind: "wizard" };
-export type DialogName = "split" | "protect" | "pictures" | null;
+export type DialogName = "split" | "protect" | "pictures" | "print" | "final" | null;
 /** The modes of the top bar's mode tabs: the page view or one of the tools. */
 export type Mode = Screen["kind"];
 
@@ -31,6 +33,7 @@ export function useDocument(t: Messages, askPassword: AskPassword) {
   const io = useFileActions(ws, t);
   const ocr = useOcr(ws, t);
   const views = useView(ws);
+  const find = useFind(ws, views, io.reportError);
   const dragOut = useDragOut(ws, io.composeQuiet, io.reportError);
   const [screen, setScreen] = useState<Screen>({ kind: "pages" });
   const [dialog, setDialog] = useState<DialogName>(null);
@@ -42,6 +45,12 @@ export function useDocument(t: Messages, askPassword: AskPassword) {
   const leaveThen = (next: () => void) => void finishThen(finishTool.current, next, io.reportError);
 
   const hasPages = ws.pages.length > 0;
+  /** Asks before printing only when there is something to leave out. */
+  const print = () => {
+    const found = groupsIn(ws.pages);
+    if (found.annots || found.signed) setDialog("print");
+    else void io.print();
+  };
   // A tool whose page went away (undo, delete) falls back to the page view.
   const shown: Screen = screen.kind === "wizard" || (hasPages && screen.kind !== "pages") ? screen : { kind: "pages" };
 
@@ -52,14 +61,37 @@ export function useDocument(t: Messages, askPassword: AskPassword) {
   };
   const openTool = (kind: "crop" | "annotate") => {
     const key = startKey(ws, views.currentKey);
-    if (key) show({ kind, key });
+    if (!key) return;
+    // New annotations must not vanish on the way back to the pages.
+    if (kind === "annotate") views.showAll();
+    views.toolZoom.reset();
+    show({ kind, key });
   };
+
+  /** What the zoom commands act on: the page view or the open tool; null where nothing zooms. */
+  const pageZoom = views.view.sidebar && hasPages ? { level: views.view.zoom, step: views.zoom } : null;
+  const toolZoom = shown.kind === "crop" || shown.kind === "annotate" ? views.toolZoom : null;
 
   return {
     ws,
     io,
+    zoom: shown.kind === "pages" ? pageZoom : toolZoom,
+    /** A tool is open that may hold an edit not in the page list yet. */
+    editing: shown.kind === "crop" || shown.kind === "annotate",
+    /** What closing the window needs (see may-close.ts). */
+    closing: {
+      settle: async () => {
+        // A field or text box takes what was typed when it loses focus.
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        await new Promise((done) => setTimeout(done));
+        await finishTool.current?.();
+      },
+      hasUnsaved: ws.hasUnsaved,
+      save: io.saveToClose,
+    },
     ocr,
     views,
+    find,
     dragOut,
     screen: shown,
     closeScreen: () => setScreen({ kind: "pages" }),
@@ -85,6 +117,7 @@ export function useDocument(t: Messages, askPassword: AskPassword) {
       if (!(await confirmDialog(t.confirmOverwrite(name), t.confirmOverwriteTitle))) return;
       await io.overwrite();
     },
+    print,
     busy: io.status.kind === "busy",
     /** A full-screen tool is open, so page commands are off. */
     inTool: shown.kind !== "pages",

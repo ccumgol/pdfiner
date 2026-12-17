@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canZoom, clampPanelWidth, DEFAULT_VIEW, fitScale, loadView, PANEL_MAX_PX, PANEL_MIN_PX, spreadOf, spreads, stepZoom, storeView } from "./view";
+import { scaleZoom, wheelZoomFactor, canZoom, clampPanelWidth, DEFAULT_VIEW, fitScale, loadView, PANEL_MAX_PX, PANEL_MIN_PX, spreadOf, spreads, stepZoom, storeView } from "./view";
 
 describe("spreads", () => {
   it("shows one page at a time", () => {
@@ -88,5 +88,22 @@ describe("side panel width", () => {
   it("keeps a saved width within the limits", () => {
     const saved = { ...DEFAULT_VIEW, panelWidth: 20 };
     expect(loadView({ getItem: () => JSON.stringify(saved) }).panelWidth).toBe(PANEL_MIN_PX);
+  });
+});
+
+describe("zooming with the wheel", () => {
+  it("enlarges when the wheel turns away and undoes it when it turns back", () => {
+    expect(wheelZoomFactor(-100)).toBeGreaterThan(1.1);
+    expect(wheelZoomFactor(-100) * wheelZoomFactor(100)).toBeCloseTo(1);
+  });
+
+  it("counts line steps as pixels and never jumps far at once", () => {
+    expect(wheelZoomFactor(3, 1)).toBeCloseTo(wheelZoomFactor(48));
+    expect(wheelZoomFactor(-5000)).toBe(wheelZoomFactor(-120));
+  });
+
+  it("stays within the zoom steps", () => {
+    expect(scaleZoom(4.9, 2)).toBe(5);
+    expect(scaleZoom(0.26, 0.5)).toBe(0.25);
   });
 });

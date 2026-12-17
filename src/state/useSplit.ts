@@ -26,7 +26,7 @@ async function copyPages(from: Doc, to: Doc, keys: ReadonlySet<string>, at: Drop
   const stem = stemOf(from.ws.sources[0]?.file.name ?? "document");
   const file = await keepPdf(bytes, pagesFileName(stem, numbers));
   const pane = paneAt(at.x, at.y);
-  await to.io.add([file], pane ? (slotAt(at.x, at.y, pane)?.beforeKey ?? null) : null);
+  await to.io.add([file], pane ? (slotAt(at.x, at.y, pane)?.beforeKey ?? null) : null, { unsaved: true });
 }
 
 export function useSplit(t: Messages, askPassword: AskPassword) {

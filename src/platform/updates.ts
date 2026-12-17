@@ -3,16 +3,16 @@
 // checks it, downloads and verifies the update, then restarts. Windows gets
 // its updates from the Microsoft Store, so nothing here runs there.
 import { isTauri } from "@tauri-apps/api/core";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { isMac } from "./menu";
+import { isFirstWindow } from "./windows";
 
 /** The app can update itself here (the Mac app; not Windows, not a browser). */
 export const canUpdate = isTauri() && isMac;
 
 /** Only the first window looks for updates, so several windows do not each ask. */
-export const isUpdateWindow = () => canUpdate && getCurrentWindow().label === "main";
+export const isUpdateWindow = () => canUpdate && isFirstWindow();
 
 export type FoundUpdate = {
   readonly version: string;

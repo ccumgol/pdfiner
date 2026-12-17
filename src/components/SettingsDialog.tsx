@@ -4,6 +4,8 @@
 import { useMessages } from "../i18n/context";
 import { LANGUAGES, type LanguageChoice } from "../model/settings";
 import { useSettings } from "../state/settings-context";
+import { canBeDefaultApp } from "../platform/default-app";
+import { DefaultAppSection } from "./DefaultAppSection";
 import { useModal } from "./useModal";
 
 /** `onCheckUpdates`: only where the app updates itself (the Mac app). */
@@ -39,6 +41,7 @@ export function SettingsDialog({ open, onClose, onMcp, onCheckUpdates }: Props) 
           </select>
         </label>
       </section>
+      {canBeDefaultApp && open && <DefaultAppSection />}
       {onCheckUpdates && (
         <section>
           <h3>{t.settingsUpdates}</h3>

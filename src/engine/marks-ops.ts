@@ -9,6 +9,7 @@ import { bigArrowOutline, calloutLine, elbowPoints } from "../model/shapes";
 import { writeBadge, writeMagnifier, writePenStrokes, writeRoundRect, writeSpotlight, type DrawCtx } from "./drawn-annots";
 import { SIGN_HERE_FILL, SIGN_HERE_INK, SIGN_HERE_TEXT, signHereShape } from "../model/sign-here";
 import { PdfOpsError } from "./errors";
+import { tagGroup } from "./hide-annots";
 import { innerBox, textBoxLook, vOffset, type TextAlign } from "../model/text-box";
 
 /** Image bytes by asset id. */
@@ -89,13 +90,14 @@ function textBottom(a: mupdf.PDFAnnotation): number | null {
 }
 
 /** A borderless filled box under a text box whose text sits inside a margin or lower down. */
-function writeTextBackground(page: mupdf.PDFPage, r: CropRect, fill: Rgb): void {
+function writeTextBackground(page: mupdf.PDFPage, r: CropRect, fill: Rgb): mupdf.PDFAnnotation {
   const bg = page.createAnnotation("Square");
   bg.setRect(toRect(r));
   bg.setColor(color(fill));
   bg.setInteriorColor(color(fill));
   bg.setBorderWidth(0);
   bg.update();
+  return bg;
 }
 
 /**
@@ -106,7 +108,7 @@ function writeTextBackground(page: mupdf.PDFPage, r: CropRect, fill: Rgb): void 
 const writeText: Writer<"text"> = (page, m, ctx) => {
   const look = textBoxLook(m);
   const shifted = look.padding > 0 || look.valign !== "top";
-  if (look.fill && shifted) writeTextBackground(page, m.rect, look.fill);
+  if (look.fill && shifted) tagGroup(ctx.draw.doc, writeTextBackground(page, m.rect, look.fill), m);
   const inner = innerBox(m.rect, look.padding);
   const turn = uprightTurn(ctx, m.turn);
   const a = page.createAnnotation("FreeText");
@@ -268,9 +270,9 @@ const writeSignHere: Writer<"signhere"> = (page, m, ctx) => {
   return a;
 };
 
-/** Marks that become annotations (erasers, mosaics and rewritten lines are painted into the page instead). */
-type AnnotMark = Exclude<Mark, { kind: "erase" | "paper" | "mosaic" | "edittext" }>;
-const PAINTED: ReadonlySet<string> = new Set(["erase", "paper", "mosaic", "edittext"]);
+/** Marks that become annotations (erasers, mosaics and rewritten lines are painted into the page, form fields are written by field-ops). */
+type AnnotMark = Exclude<Mark, { kind: "erase" | "paper" | "mosaic" | "edittext" | "field" }>;
+const PAINTED: ReadonlySet<string> = new Set(["erase", "paper", "mosaic", "edittext", "field"]);
 
 /** Marks whose annotation carries its own look, which update() would redraw plainly. */
 const ownLook = (m: AnnotMark) =>
@@ -354,6 +356,7 @@ export function writeMarks(doc: mupdf.PDFDocument, index: number, marks: readonl
     if (PAINTED.has(m.kind)) continue;
     const annotMark = m as AnnotMark;
     const annot = writeOne(page, annotMark, ctx);
+    tagGroup(doc, annot, m);
     if (!ownLook(annotMark)) annot.update();
   }
 }

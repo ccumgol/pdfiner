@@ -3,6 +3,7 @@
 // scrolling back, undo and duplicated pages reuse them instead of decoding
 // the page again (a 300dpi scan page takes ~70ms to decode).
 // Thumbnails are always rendered unrotated; the UI rotates them with CSS.
+import { ALL_SHOWN, type Shown } from "../model/annots-shown";
 import type { PdfEngine } from "./client";
 import { LruCache } from "./lru-cache";
 import type { DocId } from "./protocol";
@@ -34,15 +35,17 @@ export class ThumbnailStore {
 
   /**
    * Thumbnail `widthPx` pixels wide of page `index` (whose width is
-   * `pageWidth` points). Higher `priority` renders first.
+   * `pageWidth` points). Higher `priority` renders first; only the
+   * `shown` annotations of the file are drawn.
    */
-  request(docId: DocId, index: number, widthPx: number, pageWidth: number, priority = 0): ThumbRequest {
-    const key = `${docId}:${index}:${widthPx}`;
+  request(docId: DocId, index: number, widthPx: number, pageWidth: number, priority = 0, shown: Shown = ALL_SHOWN): ThumbRequest {
+    const all = shown.annots && shown.signed;
+    const key = `${docId}:${index}:${widthPx}${all ? "" : `:${+shown.annots}${+shown.signed}`}`;
     const cached = this.cache.get(key);
     if (cached) return { promise: Promise.resolve(cached), cancel: () => {} };
 
     const scale = widthPx / pageWidth;
-    const job = this.queue.enqueue(() => this.engine().call("render", { docId, index, scale }), priority);
+    const job = this.queue.enqueue(() => this.engine().call("render", { docId, index, scale, ...(all ? {} : { shown }) }), priority);
     const promise = job.promise.then(({ png }) => {
       const raced = this.cache.get(key); // another request for the same page finished first
       if (raced) return raced;

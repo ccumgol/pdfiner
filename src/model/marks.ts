@@ -6,6 +6,7 @@
 import type { TextAlign, TextVAlign } from "./text-box";
 import type { OriginalFont } from "./font-reuse";
 import type { CropRect, Size } from "./crop";
+import type { FieldMark } from "./field-marks";
 import type { PageRef, Rotation } from "./pages";
 
 export type Point = { readonly x: number; readonly y: number };
@@ -31,6 +32,8 @@ export type TextMark = Common & {
   readonly align?: TextAlign;
   /** Vertical place of the text (none: top). */
   readonly valign?: TextVAlign;
+  /** Text filled into the page (a name or date on a contract): belongs to the page, so it stays when annotations are hidden. */
+  readonly filled?: true;
 };
 /** A picture (or an image signature); its bytes live in the asset store. */
 export type ImageMark = Common & {
@@ -39,6 +42,8 @@ export type ImageMark = Common & {
   readonly asset: string;
   /** Page rotation it was placed for: it stands upright when the page is turned so. */
   readonly turn?: Rotation;
+  /** A signature or stamp, not just a picture (see annots-shown.ts). */
+  readonly signed?: true;
 };
 export type WhiteoutMark = Common & { readonly kind: "whiteout"; readonly rect: CropRect };
 export type BoxMark = Common & {
@@ -68,6 +73,8 @@ export type InkMark = Common & {
   readonly color: Rgb;
   readonly width: number;
   readonly pen?: PenKind;
+  /** A signature (see annots-shown.ts). */
+  readonly signed?: true;
 };
 /** A thick filled arrow that widens from a pointed tail (see shapes.ts). */
 export type BigArrowMark = Common & {
@@ -156,7 +163,10 @@ export type EditTextMark = Common & {
   readonly webFont?: string;
 };
 
+export type { FieldMark } from "./field-marks";
+
 export type Mark =
+  | FieldMark
   | EditTextMark
   | TextMark
   | ImageMark

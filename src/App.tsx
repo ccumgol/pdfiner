@@ -5,7 +5,9 @@ import { McpDialog } from "./components/McpDialog";
 import { usePasswordPrompt } from "./components/security/PasswordPrompt";
 import { Toolbar } from "./components/Toolbar";
 import { SettingsDialog } from "./components/SettingsDialog";
+import { UnsavedDialog } from "./components/UnsavedDialog";
 import { UpdateDialog } from "./components/update/UpdateDialog";
+import { WhatsNewDialog } from "./components/update/WhatsNewDialog";
 import { canUpdate } from "./platform/updates";
 import { useUpdateCheck } from "./state/useUpdateCheck";
 import { useSettings } from "./state/settings-context";
@@ -17,14 +19,20 @@ import { hasOcr } from "./platform/ocr";
 import { hasWindows, newWindow } from "./platform/windows";
 import { buildMenus, type HelpPage } from "./state/menu-commands";
 import type { Doc } from "./state/useDocument";
+import { useCloseGuard } from "./state/useCloseGuard";
 import { useDocWindow } from "./state/useDocWindow";
 import { isMac } from "./platform/menu";
 import { hasMenu, useMenuBar } from "./state/useMenuBar";
+import { useRecent } from "./state/useRecent";
+import { useWhatsNew } from "./state/useWhatsNew";
 import { useSplit } from "./state/useSplit";
 import "./App.css";
 
 const isTyping = (e: KeyboardEvent) =>
   e.target instanceof HTMLElement && ["INPUT", "TEXTAREA"].includes(e.target.tagName);
+
+/** An open dialog has the keys: Escape is its cancel, and Delete must not reach the pages behind it. */
+const dialogOpen = () => document.querySelector("dialog[open]") !== null;
 
 /**
  * Keys for the focused document. With the native menu, its accelerators
@@ -47,23 +55,38 @@ function useShortcuts(doc: Doc, menuKeys: boolean) {
       // The webview's own Ctrl+P would print the app's screen: always use ours (the menu's when there is one).
       if (mod && key === "p") {
         e.preventDefault();
-        if (!menuKeys && ws.pages.length > 0 && !doc.busy && enabled) doc.io.print();
+        if (!menuKeys && ws.pages.length > 0 && !doc.busy && enabled && !dialogOpen()) doc.print();
         return;
       }
-      if (!enabled || isTyping(e)) return;
+      // The webview's own find box would search the app's screen.
+      if (mod && !e.altKey && (key === "f" || key === "g") && !doc.inTool) {
+        e.preventDefault();
+        if (menuKeys || ws.pages.length === 0 || dialogOpen()) return;
+        if (key === "f") doc.find.show();
+        else if (doc.find.open) (e.shiftKey ? doc.find.prev : doc.find.next)();
+        return;
+      }
+      if (!enabled || isTyping(e) || dialogOpen()) return;
+      if (!menuKeys && mod && ZOOM_KEYS[key] && doc.zoom) {
+        e.preventDefault();
+        return doc.zoom.step(ZOOM_KEYS[key]);
+      }
+      if (!menuKeys && mod && e.shiftKey && key === "h" && onPages && ws.pages.length > 0) {
+        e.preventDefault();
+        return doc.views.toggleShown("annots");
+      }
       if (!menuKeys && mod && key === "z" && e.shiftKey) void ws.redo();
       else if (!menuKeys && mod && (key === "z" || key === "y")) void (key === "z" ? ws.undo() : ws.redo());
       else if (!onPages) return;
       else if ((key === "delete" || key === "backspace") && ws.selection.keys.size > 0) void ws.remove();
       else if (!menuKeys && mod && key === "a") ws.selectAll();
-      else if (!menuKeys && mod && ZOOM_KEYS[key] && doc.views.view.sidebar) doc.views.zoom(ZOOM_KEYS[key]);
       else if (key === "escape") ws.clearSelection();
       else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [ws, onPages, enabled, menuKeys, doc.views, doc.busy, doc.io]);
+  }, [ws, onPages, enabled, menuKeys, doc.views, doc.zoom, doc.busy, doc.print, doc.find, doc.inTool]);
 }
 
 /** Cmd/Ctrl+A in a text field selects its text, not the pages. */
@@ -95,12 +118,18 @@ export default function App() {
   const names = split.docs
     .flatMap((d) => (d.io.movedOn && d.io.workingName ? [d.io.workingName] : d.ws.sources.map((s) => s.file.name)))
     .join(" + ");
-  useDocWindow({ names, add: first.io.add, onDrop: split.onDrop, appName: t.appName, menuKeys: hasMenu, onError: first.io.reportError });
+  useDocWindow({ names, add: first.io.add, onDrop: split.onDrop, appName: t.appName, menuKeys: hasMenu, onError: first.io.reportError, empty: first.ws.pages.length === 0 });
+  const recent = useRecent({ empty: first.ws.pages.length === 0, add: first.io.add, onError: first.io.reportError });
+  const whatsNew = useWhatsNew();
+
+  const closeQuestion = useCloseGuard(split.docs, first.io.reportError);
 
   const menus = buildMenus(t, doc, {
     newWindow: openNewWindow,
     openNewWindow: hasWindows ? doc.io.openInNewWindow : undefined,
     openMcp: mcp.available ? () => setMcpOpen(true) : undefined,
+    recent: recent ?? undefined,
+    showNews: whatsNew.show,
     ocr: hasOcr,
     split: split.split,
     toggleSplit: split.toggle,
@@ -139,7 +168,7 @@ export default function App() {
           onNewWindow={openNewWindow}
           onSave={doc.io.saveAs}
           onOverwrite={() => void doc.confirmOverwrite()}
-          onPrint={doc.io.print}
+          onPrint={doc.print}
           mode={doc.screen.kind}
           onMode={doc.setMode}
           onMcp={mcp.available ? () => setMcpOpen(true) : undefined}
@@ -148,8 +177,8 @@ export default function App() {
           onSplitView={split.toggle}
           onSettings={() => setSettingsOpen(true)}
           onHelp={() => setHelp("manual")}
-          onZoom={doc.views.view.sidebar ? doc.views.zoom : undefined}
-          zoom={doc.views.view.zoom}
+          onZoom={doc.zoom?.step}
+          zoom={doc.zoom?.level ?? 1}
           cropping={doc.inTool}
         />
         <div ref={setTopBar} className="top-bar" />
@@ -167,6 +196,8 @@ export default function App() {
           onCheckUpdates={canUpdate ? () => void updates.checkNow() : undefined}
         />
         <UpdateDialog state={updates.state} onClose={updates.close} />
+        <WhatsNewDialog news={whatsNew.news} onClose={whatsNew.close} />
+        <UnsavedDialog question={closeQuestion} />
         <Tooltip />
     </div>
     </TopBarContext.Provider>

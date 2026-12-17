@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { useMessages } from "../../i18n/context";
 import { percentDone } from "../../model/update-check";
+import { anyUnsaved } from "../../platform/closing";
 import { restart } from "../../platform/updates";
 import type { UpdateState } from "../../state/useUpdateCheck";
 import { useModal } from "../useModal";
 
 type Props = { state: UpdateState; onClose: () => void };
-type Step = { kind: "ask" } | { kind: "installing"; percent: number | null } | { kind: "failed"; message: string };
+/** `unsaved`: a window has work a restart would lose. */
+type Step = { kind: "ask" } | { kind: "unsaved" } | { kind: "installing"; percent: number | null } | { kind: "failed"; message: string };
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -21,8 +23,9 @@ export function UpdateDialog({ state, onClose }: Props) {
 
   const install = async () => {
     if (state.kind !== "found") return;
-    setStep({ kind: "installing", percent: null });
     try {
+      if (await anyUnsaved()) return setStep({ kind: "unsaved" });
+      setStep({ kind: "installing", percent: null });
       await state.update.install((received, total) => setStep({ kind: "installing", percent: percentDone(received, total) }));
       await restart();
     } catch (err) {
@@ -43,6 +46,7 @@ export function UpdateDialog({ state, onClose }: Props) {
           <p className="muted small">{t.updateCurrent(state.update.current)}</p>
           {state.update.notes && <pre className="update-notes">{state.update.notes}</pre>}
           {step.kind === "installing" && <p role="status">{step.percent === null ? t.updateDownloading : t.updateProgress(step.percent)}</p>}
+          {step.kind === "unsaved" && <p className="status-error" role="alert">{t.updateUnsaved}</p>}
           {step.kind === "failed" && <p className="status-error" role="alert">{t.updateFailed(step.message)}</p>}
         </>
       )}

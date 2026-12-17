@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { colorGroup, DEFAULT_STYLE, draftMark, hitTest, isUsable, newTextMark, resizeFromCorner } from "./mark-draft";
+import { cornersFor, selectsWhenMade, colorGroup, DEFAULT_STYLE, draftMark, hitTest, isUsable, newTextMark, resizeFromCorner } from "./mark-draft";
 import type { Mark } from "./marks";
 
 const a = { x: 50, y: 60 };
@@ -59,6 +59,36 @@ describe("resizeFromCorner", () => {
   it("keeps the shape of pictures", () => {
     const r = resizeFromCorner(bounds, { x: 210, y: 20 }, true);
     expect(r.width / r.height).toBeCloseTo(2);
+  });
+  it("keeps the opposite corner in place, whichever corner is dragged", () => {
+    const { width, height } = bounds;
+    const [right, bottom] = [bounds.x + width, bounds.y + height];
+    const nw = resizeFromCorner(bounds, { x: right - 30, y: bottom - 20 }, false, "nw");
+    expect(nw).toEqual({ x: right - 30, y: bottom - 20, width: 30, height: 20 });
+    const ne = resizeFromCorner(bounds, { x: bounds.x + 70, y: bottom - 20 }, false, "ne");
+    expect(ne).toEqual({ x: bounds.x, y: bottom - 20, width: 70, height: 20 });
+  });
+  it("never turns a mark inside out", () => {
+    const r = resizeFromCorner(bounds, { x: 9999, y: 9999 }, false, "nw");
+    expect(r.width).toBeGreaterThan(0);
+    expect(r.x + r.width).toBe(bounds.x + bounds.width);
+  });
+});
+
+describe("handles of a mark just made", () => {
+  const rect = { x: 0, y: 0, width: 100, height: 60 };
+  it("are at one corner, the one shown at the bottom right", () => {
+    expect(cornersFor({ id: "a", kind: "whiteout", rect }, false, 0)).toEqual(["se"]);
+    expect(cornersFor({ id: "a", kind: "whiteout", rect }, false, 90)).toEqual(["ne"]);
+  });
+  it("are at every corner for a Sign Here flag, and for any mark with the select tool", () => {
+    expect(cornersFor({ id: "a", kind: "signhere", rect }, false, 0)).toHaveLength(4);
+    expect(cornersFor({ id: "a", kind: "whiteout", rect }, true, 0)).toHaveLength(4);
+    expect(cornersFor({ id: "a", kind: "whiteout", rect }, true, 0, true)).toEqual(["se"]);
+  });
+  it("are left out for notes, and pen strokes are not selected", () => {
+    expect(cornersFor({ id: "a", kind: "note", at: { x: 0, y: 0 }, text: "" }, true, 0)).toEqual([]);
+    expect(selectsWhenMade({ id: "a", kind: "ink", strokes: [], color: [0, 0, 0], width: 1 })).toBe(false);
   });
 });
 

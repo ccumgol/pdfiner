@@ -4,19 +4,20 @@
 // (Shift: 1°); the round handles outside the corners turn it with the
 // mouse. Enter applies both, PageUp/PageDown change page, Escape
 // returns to the grid. Leaving a page keeps the straightening tried on it.
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { ToolPagesPanel } from "./ToolPagesPanel";
 import { SKEW_BIG_STEP_DEG, SKEW_STEP_DEG } from "../model/skew";
 import { useCrop, type CropState } from "../state/useCrop";
 import { useSkew, type SkewState } from "../state/useSkew";
 import type { FinishTool } from "../state/leave-tool";
+import type { ViewState } from "../state/useView";
 import type { Workspace } from "../state/useWorkspace";
 import { useMessages } from "../i18n/context";
 import { CropFrame } from "./CropFrame";
 import { CropPanel } from "./CropPanel";
 import { PageImage } from "./PageImage";
 import { RotateHandles } from "./RotateHandles";
-import { useElementSize } from "./useElementSize";
+import { useToolStage } from "./useToolStage";
 import { usePageImage } from "./usePageImage";
 
 /** Room around the page for the rotation handles outside its corners. */
@@ -57,23 +58,19 @@ function useCropKeys(crop: CropState, skew: SkewState, nav: Nav) {
 
 type Props = {
   ws: Workspace;
+  views: ViewState;
   startKey: string;
   onDone: () => void;
   /** Registers how this screen finishes when the user switches modes instead of pressing Done. */
   onFinishTool: (finish: FinishTool | undefined) => void;
 };
 
-export function CropScreen({ ws, startKey, onDone, onFinishTool }: Props) {
+export function CropScreen({ ws, views, startKey, onDone, onFinishTool }: Props) {
   const t = useMessages();
   const crop = useCrop(ws, startKey);
   const skew = useSkew(ws, crop.page);
-  const viewRef = useRef<HTMLDivElement>(null);
-  const avail = useElementSize(viewRef);
   const { page, display } = crop;
-  const scale = Math.max(
-    0,
-    Math.min((avail.width - VIEW_PADDING_PX) / display.width, (avail.height - VIEW_PADDING_PX) / display.height),
-  );
+  const { viewRef, scrollRef, scale } = useToolStage(display, VIEW_PADDING_PX, views.toolZoom);
   const ready = !!page && scale > 0;
   const { url } = usePageImage(ws.thumbs, page ?? ws.pages[0], (page?.width ?? 0) * scale, ready, () => CROP_VIEW_PRIORITY);
   // A straightening being tried is kept when leaving the page or the screen,
@@ -91,8 +88,9 @@ export function CropScreen({ ws, startKey, onDone, onFinishTool }: Props) {
 
   return (
     <main className="crop-screen">
-      <ToolPagesPanel ws={ws} currentKey={page?.key ?? null} onGo={nav.go} />
+      <ToolPagesPanel ws={ws} views={views} currentKey={page?.key ?? null} onGo={nav.go} />
       <div ref={viewRef} className="crop-view">
+        <div ref={scrollRef} className="stage-scroll">
         {ready && (
           <RotateHandles deg={skew.draft} onTurn={skew.setDraft} label={t.rotateHandle}>
           <PageImage page={preview ?? page} url={url} widthPx={display.width * scale} showCrop={false} className="crop-page">
@@ -107,6 +105,7 @@ export function CropScreen({ ws, startKey, onDone, onFinishTool }: Props) {
           </PageImage>
           </RotateHandles>
         )}
+        </div>
       </div>
       <CropPanel crop={crop} skew={skew} ws={ws} onGo={nav.go} onDone={nav.done} />
     </main>

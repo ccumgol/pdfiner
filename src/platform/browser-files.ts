@@ -46,14 +46,14 @@ function download(name: string, bytes: Uint8Array): void {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-const editedName = (id: number) =>
-  (files.get(id)?.name ?? "document.pdf").replace(/(\.(pdf|png|jpe?g|gif|bmp|tiff?|webp|heic|heif|avif))?$/i, "_edited.pdf");
+const savedName = (id: number, suffix: string) =>
+  (files.get(id)?.name ?? "document.pdf").replace(/(\.(pdf|png|jpe?g|gif|bmp|tiff?|webp|heic|heif|avif))?$/i, `${suffix}.pdf`);
 
-export async function pickSaveTarget(sourceId: number): Promise<SaveTarget | null> {
-  return { id: sourceId, path: editedName(sourceId) };
+export async function pickSaveTarget(sourceId: number, finalCopy = false): Promise<SaveTarget | null> {
+  return { id: sourceId, path: savedName(sourceId, finalCopy ? "_final" : "_edited") };
 }
 
-export const overwriteTarget = pickSaveTarget;
+export const overwriteTarget = (sourceId: number) => pickSaveTarget(sourceId);
 
 export async function writePdf(target: SaveTarget, bytes: Uint8Array): Promise<void> {
   download(target.path, bytes);

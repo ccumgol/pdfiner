@@ -3,9 +3,11 @@
 import { insertBefore } from "../model/selection";
 import { useCallback, useState } from "react";
 import type { ComposeRef } from "../engine/protocol";
+import { ALL_SHOWN, type Shown } from "../model/annots-shown";
 import { hasWhiteout, usedAssets } from "../model/marks";
 import { savePassword } from "../model/protection";
 import type { PageRef } from "../model/pages";
+import { samePages } from "../model/unsaved";
 import type { Messages } from "../i18n/messages";
 import type { RangeGroup } from "../model/ranges";
 import { pictureFileNames, type PictureOptions } from "../model/picture-export";
@@ -27,6 +29,7 @@ import {
 import { fontsFor } from "../platform/fonts";
 import { printPictures } from "../platform/print";
 import { printDpi } from "../model/print";
+import { noteRecent } from "../platform/recent";
 import { hasWindows, newWindow } from "../platform/windows";
 import type { Workspace } from "./useWorkspace";
 
@@ -54,6 +57,16 @@ export const toRef = (p: PageRef): ComposeRef => ({
   tags: p.tags,
 });
 
+type ComposeChoices = {
+  /** Ask nothing. */
+  quiet?: boolean;
+  password?: string;
+  /** Which annotations go in (all when absent). */
+  shown?: Shown;
+  /** A copy to send out, which cannot be changed. */
+  final?: boolean;
+};
+
 /** The last part of a path, on either platform. */
 const fileNameOf = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
@@ -70,6 +83,10 @@ export function assetsFor(ws: Workspace, pages: readonly PageRef[]): Record<stri
 /** "주보.pdf" -> "주보" (also for a picture opened as a page: "photo.jpg" -> "photo") */
 export const stemOf = (name: string) => name.replace(/\.(pdf|png|jpe?g|gif|bmp|tiff?|webp|heic|heif|avif)$/i, "") || "document";
 
+type WriteChoices = ComposeChoices & { after?: (target: SaveTarget) => Promise<void> };
+/** Suggests a name that tells the copy from the file being edited. */
+const pickFinalTarget = (sourceId: number) => pickSaveTarget(sourceId, true);
+
 export function useFileActions(ws: Workspace, t: Messages) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   /** The file this window edits and overwrites: the first opened one, until Save As moves on to a new file. */
@@ -82,43 +99,52 @@ export function useFileActions(ws: Workspace, t: Messages) {
    * unless marks are baked anyway, saving one asks whether to bake.
    */
   const compose = useCallback(
-    async (groups: readonly PageRef[][], quiet = false, password?: string) => {
+    async (groups: readonly PageRef[][], { quiet = false, password, shown, final }: ComposeChoices = {}) => {
       const all = groups.flat();
       // Without asking (dragging pages out), whiteouts are baked to be safe.
       const bake = () => quiet || confirmDialog(t.whiteoutWarning, t.whiteoutWarningTitle);
-      const flatten = ws.flattenMarks || (hasWhiteout(all) && (await bake()));
+      const flatten = ws.flattenMarks || final || (hasWhiteout(all) && (await bake()));
       const { files } = await ws.engine().call("compose", {
         groups: groups.map((g) => g.map(toRef)),
         resaveImages: ws.resaveImages,
         assets: { ...assetsFor(ws, all), ...(await fontsFor(all)) },
         password: password ?? savePassword(ws.protection, ws.sources),
         flatten,
+        shown,
+        final,
       });
       return files;
     },
     [t, ws],
   );
 
-  const run = useCallback(async (action: "open" | "save" | "print", body: () => Promise<Status | null>) => {
+  const run = useCallback(async (action: "open" | "save" | "print", body: () => Promise<Status | null>): Promise<Status> => {
+    const end = (status: Status) => {
+      setStatus(status);
+      return status;
+    };
     try {
       setStatus({ kind: "busy", printing: action === "print" });
-      setStatus((await body()) ?? { kind: "idle" });
+      return end((await body()) ?? { kind: "idle" });
     } catch (err) {
-      setStatus({ kind: "error", action, message: messageOf(err) });
+      return end({ kind: "error", action, message: messageOf(err) });
     }
   }, []);
 
   const add = useCallback(
-    (files: OpenedFile[], beforeKey: string | null = null) =>
-      run("open", async () => {
+    async (files: OpenedFile[], beforeKey: string | null = null, options: { unsaved?: boolean } = {}): Promise<void> => {
+      await run("open", async () => {
         if (files.length === 0) return null;
-        const { xfa, skipped } = await ws.addFiles(files, beforeKey);
+        const { xfa, skipped } = await ws.addFiles(files, beforeKey, options);
+        // Only the menu's list: opening must not fail over it.
+        noteRecent(files.filter((f) => !skipped.includes(f.name))).catch((err: unknown) => console.warn("could not note the recent files", err));
         const notes = [
           ...(xfa.length > 0 ? [t.xfaNotice(xfa.join(", "))] : []),
           ...(skipped.length > 0 ? [t.skippedProtected(skipped.join(", "))] : []),
         ];
         return notes.length > 0 ? { kind: "notice", message: notes.join(" ") } : null;
-      }),
+      });
+    },
     [run, t, ws],
   );
 
@@ -156,24 +182,36 @@ export function useFileActions(ws: Workspace, t: Messages) {
 
   /** One PDF of `pages` without any question (for dragging pages out). */
   const composeQuiet = useCallback(
-    async (pages: readonly PageRef[]) => (await compose([[...pages]], true))[0],
+    async (pages: readonly PageRef[]) => (await compose([[...pages]], { quiet: true }))[0],
     [compose],
   );
 
   /** Writes `pages` to the target `getTarget` gives; `after` runs once the file is written. */
   const writeOne = useCallback(
-    (pages: PageRef[], getTarget: (sourceId: number) => Promise<SaveTarget | null>, after?: (target: SaveTarget) => Promise<void>) =>
+    (pages: PageRef[], getTarget: (sourceId: number) => Promise<SaveTarget | null>, { after, ...choices }: WriteChoices = {}) =>
       run("save", async () => {
         if (!workingFile || pages.length === 0) return null;
         const target = await getTarget(workingFile.id);
         if (!target) return null;
-        const files = await compose([pages]);
+        const files = await compose([pages], choices);
         await writePdf(target, files[0]);
         await after?.(target);
         return { kind: "saved", path: target.path };
       }),
     [compose, workingFile, run],
   );
+
+  /** Writes the whole document: its changes are then saved. True when it was written. */
+  const writeAll = async (getTarget: (sourceId: number) => Promise<SaveTarget | null>, after?: WriteChoices["after"]) => {
+    const { pages } = ws;
+    const { kind } = await writeOne(pages, getTarget, {
+      after: async (target) => {
+        ws.markSaved(pages);
+        await after?.(target);
+      },
+    });
+    return kind === "saved";
+  };
 
   /** After Save As: asks which file this window goes on editing, and moves to the new one if chosen. */
   const chooseWorking = useCallback(
@@ -183,7 +221,9 @@ export function useFileActions(ws: Workspace, t: Messages) {
       const toNew = await chooseDialog(t.saveAsContinue(newName, workingFile.name), t.saveAsContinueTitle, t.continueWithNew, t.continueWithOld);
       if (!toNew) return;
       const kept = await keepSaved(target);
-      if (kept) setWorking(kept);
+      if (!kept) return;
+      setWorking(kept);
+      await noteRecent([kept]);
     },
     [t, workingFile],
   );
@@ -196,15 +236,16 @@ export function useFileActions(ws: Workspace, t: Messages) {
     async (pages: readonly PageRef[], target: SaveTarget, password?: string) => {
       setStatus({ kind: "busy" });
       try {
-        const files = await compose([[...pages]], false, password);
+        const files = await compose([[...pages]], { password });
         await writePdf(target, files[0]);
+        if (samePages(pages, ws.pages)) ws.markSaved(pages);
         setStatus({ kind: "saved", path: target.path });
       } catch (err) {
         setStatus({ kind: "error", action: "save", message: messageOf(err) });
         throw err;
       }
     },
-    [compose],
+    [compose, ws],
   );
 
   /** Writes each group of page positions as its own file in a chosen folder. */
@@ -253,12 +294,12 @@ export function useFileActions(ws: Workspace, t: Messages) {
     [compose, workingFile, run, ws],
   );
 
-  /** Prints all pages with every edit, through the system print dialog. */
+  /** Prints all pages with every edit, through the system print dialog; only the `shown` annotations. */
   const print = useCallback(
-    () =>
+    (shown: Shown = ALL_SHOWN) =>
       run("print", async () => {
         if (ws.pages.length === 0) return null;
-        const [pdf] = await compose([ws.pages], true);
+        const [pdf] = await compose([ws.pages], { quiet: true, shown });
         const engine = ws.engine();
         const { docId } = await engine.call("open", { bytes: pdf, password: savePassword(ws.protection, ws.sources) });
         let files: Uint8Array[];
@@ -289,12 +330,16 @@ export function useFileActions(ws: Workspace, t: Messages) {
     composeQuiet,
     reportError,
     add,
-    saveAs: () => writeOne(ws.pages, pickSaveTarget, chooseWorking),
+    saveAs: async () => void (await writeAll(pickSaveTarget, chooseWorking)),
+    /** Save As for a window about to close: asks only where; false when it was not saved. */
+    saveToClose: () => writeAll(pickSaveTarget),
+    /** Saves a copy to send out: signatures fixed in the page, other apps may not change it. The window keeps its file. */
+    saveFinal: (annots: boolean) => writeOne(ws.pages, pickFinalTarget, { shown: { annots, signed: true }, final: true }),
     /** The name of the file Overwrite writes to (null before anything is open). */
     workingName: workingFile?.name ?? null,
     /** Save As moved this window on to a file of its own. */
     movedOn: working !== null,
-    overwrite: () => writeOne(ws.pages, overwriteTarget),
+    overwrite: () => writeAll(overwriteTarget),
     exportSelection: () => writeOne(selectedPages, pickSaveTarget),
     split,
     exportPictures,

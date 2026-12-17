@@ -38,7 +38,7 @@ type Props = {
   /** The side panel is open. */
   panelOpen: boolean;
   onTogglePanel: () => void;
-  /** One zoom step of the page view; absent when the page view is not shown (thumbnail grid). */
+  /** One zoom step of the pages or the open tool; absent where nothing zooms (thumbnail grid). */
   onZoom?: (direction: 1 | -1) => void;
   zoom: number;
   /** Crop screen, annotate screen or wizard open: page commands are off. */
@@ -66,8 +66,8 @@ export function Toolbar(p: Props) {
       <span className="spacer" />
       {p.onZoom && (
         <>
-          <IconButton icon={ZoomOut} label={t.viewZoomOut} shortcut="CmdOrCtrl+-" onClick={() => p.onZoom?.(-1)} disabled={!hasPages || cropping || !canZoom(p.zoom, -1)} />
-          <IconButton icon={ZoomIn} label={t.viewZoomIn} shortcut="CmdOrCtrl+=" onClick={() => p.onZoom?.(1)} disabled={!hasPages || cropping || !canZoom(p.zoom, 1)} />
+          <IconButton icon={ZoomOut} label={t.viewZoomOut} shortcut="CmdOrCtrl+-" onClick={() => p.onZoom?.(-1)} disabled={!canZoom(p.zoom, -1)} />
+          <IconButton icon={ZoomIn} label={t.viewZoomIn} shortcut="CmdOrCtrl+=" onClick={() => p.onZoom?.(1)} disabled={!canZoom(p.zoom, 1)} />
           <span className="sep" />
         </>
       )}

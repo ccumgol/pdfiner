@@ -15,11 +15,18 @@ type Item = MenuItem | CheckMenuItem | PredefinedMenuItem | Submenu;
 let generation = 0;
 const separator = () => PredefinedMenuItem.new({ item: "Separator" });
 
+/** "&" marks an access key in native menus; doubled, it is shown. */
+const shownText = (label: string) => label.replaceAll("&", "&&");
+
 async function itemFor(spec: MenuItemSpec, prefix: string): Promise<Item> {
   if (spec === "-") return separator();
+  if (spec.items) {
+    const items = await Promise.all(spec.items.map((i) => itemFor(i, prefix)));
+    return Submenu.new({ id: `${prefix}${spec.id}`, text: shownText(spec.label), enabled: spec.enabled, items });
+  }
   const options: MenuItemOptions = {
     id: `${prefix}${spec.id}`,
-    text: spec.label,
+    text: shownText(spec.label),
     enabled: spec.enabled,
     action: () => spec.run(),
     ...(spec.accel ? { accelerator: spec.accel } : {}),

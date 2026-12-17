@@ -9,7 +9,7 @@ import { ocrPicture, pageHasText } from "./ocr-picture";
 import { composePdf, detectContent, getPageInfos, isPdfBytes, openPdf, PdfOpsError, renderPage } from "./pdf-ops";
 import type { DocId, EngineMethods, MethodName } from "./protocol";
 import { pageLines } from "./text-edit-ops";
-import { pageTextLines } from "./text-ops";
+import { pageTextLines, searchPage } from "./text-ops";
 
 export class EngineState {
   private readonly docs = new Map<DocId, mupdf.PDFDocument>();
@@ -50,8 +50,8 @@ export const handlers: Handlers = {
     state.remove(docId);
     return null;
   },
-  render(state, { docId, index, scale, rotation = 0 }) {
-    return renderPage(state.get(docId), index, scale, rotation);
+  render(state, { docId, index, scale, rotation = 0, shown }) {
+    return renderPage(state.get(docId), index, scale, rotation, shown);
   },
   detectContent(state, { docId, index, skew }) {
     return { rect: detectContent(state.get(docId), index, skew) };
@@ -67,6 +67,9 @@ export const handlers: Handlers = {
   pageText(state, { docId, index }) {
     return { lines: pageTextLines(state.get(docId), index) };
   },
+  search(state, { docId, index, query }) {
+    return searchPage(state.get(docId), index, query);
+  },
   textLines(state, { docId, index }) {
     return pageLines(state.get(docId), index);
   },
@@ -77,11 +80,11 @@ export const handlers: Handlers = {
     const doc = state.get(docId);
     return { files: indices.map((i) => pagePicture(doc, i, dpi, format)) };
   },
-  compose(state, { groups, resaveImages, assets, flatten, password }) {
+  compose(state, { groups, resaveImages, assets, flatten, shown, final, password }) {
     const files = groups.map((group) =>
       composePdf(
         group.map(({ docId, srcIndex, ...edits }) => ({ doc: state.get(docId), srcIndex, ...edits })),
-        { resaveImages, assets, flatten, password },
+        { resaveImages, assets, flatten, shown, final, password },
       ),
     );
     return { files };

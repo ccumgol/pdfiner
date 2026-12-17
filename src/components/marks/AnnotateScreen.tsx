@@ -1,4 +1,4 @@
-// The annotate screen: one page as large as fits, as it will be saved
+// The annotate screen: one page as large as fits (or zoomed in), as it will be saved
 // (cropped and turned), with tools to add text boxes, pictures, whiteout,
 // shapes, highlights, notes, pen strokes and signatures. Keys: Delete removes
 // the selected mark, Escape deselects (then returns to the grid),
@@ -10,15 +10,18 @@ import { rotatedSize } from "../../model/crop";
 import { displayToPage, type Point } from "../../model/marks";
 import { useAnnotate, type AnnotateState } from "../../state/useAnnotate";
 import type { FinishTool } from "../../state/leave-tool";
+import type { ViewState } from "../../state/useView";
 import type { Workspace } from "../../state/useWorkspace";
 import { PageImage } from "../PageImage";
-import { useElementSize } from "../useElementSize";
+import { useToolStage } from "../useToolStage";
 import { usePageImage } from "../usePageImage";
 import { AnnotateBar } from "./AnnotateBar";
 import { MarkCanvas } from "./MarkCanvas";
 import { SignatureDialog } from "./SignatureDialog";
 import { StampDialog } from "./StampDialog";
-import { usePlacing } from "./usePlacing";
+import { CarriedGhost, useSavedPicks } from "./SavedPicks";
+import { useCarry } from "./useCarry";
+import { usePlacing, type Placeable } from "./usePlacing";
 import { FormLayer } from "./FormLayer";
 import { useTextLines } from "./useTextLines";
 import { fieldsOn } from "../../model/forms";
@@ -28,6 +31,7 @@ const VIEW_PRIORITY = 2;
 
 type Props = {
   ws: Workspace;
+  views: ViewState;
   startKey: string;
   onDone: () => void;
   /** Registers how this screen finishes when the user switches modes instead of pressing Done. */
@@ -56,16 +60,14 @@ function startsOnForm(ws: Workspace, key: string): boolean {
   return ws.sources.some((s) => s.docId === docId && s.fields.length > 0);
 }
 
-export function AnnotateScreen({ ws, startKey, onDone, onFinishTool }: Props) {
+export function AnnotateScreen({ ws, views, startKey, onDone, onFinishTool }: Props) {
   const t = useMessages();
   const st = useAnnotate(ws, startKey, startsOnForm(ws, startKey) ? "form" : "select");
-  const viewRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
-  const avail = useElementSize(viewRef);
   const { page } = st;
   const area = page.crop ?? { x: 0, y: 0, width: page.width, height: page.height };
   const shown = rotatedSize(area, page.rotation);
-  const scale = Math.max(0, Math.min((avail.width - VIEW_PADDING_PX) / shown.width, (avail.height - VIEW_PADDING_PX) / shown.height));
+  const { viewRef, scrollRef, scale } = useToolStage(shown, VIEW_PADDING_PX, views.toolZoom);
   const widthPx = shown.width * scale;
   const pagePx = page.width * (scale || 0);
   const { url } = usePageImage(ws.thumbs, page, pagePx, scale > 0, () => VIEW_PRIORITY);
@@ -83,18 +85,30 @@ export function AnnotateScreen({ ws, startKey, onDone, onFinishTool }: Props) {
     return displayToPage({ x: (clientX - r.left) / scale, y: (clientY - r.top) / scale }, page.rotation, area);
   };
 
-  const place = usePlacing(ws, st, area, t);
+  /** The page point in the middle of what is on screen (the page's own middle when all of it is). */
+  const inView = (): Point => {
+    const r = scrollRef.current?.getBoundingClientRect();
+    return r ? toPage(r.left + r.width / 2, r.top + r.height / 2) : { x: area.x + area.width / 2, y: area.y + area.height / 2 };
+  };
+  const place = usePlacing(ws, st, area, t, inView);
+  const { carried, press } = useCarry<Placeable>((item, x, y) => {
+    const onPage = boxRef.current?.contains(document.elementFromPoint(x, y)) ?? false;
+    if (onPage) place.put(item, toPage(x, y));
+    return onPage;
+  });
+  const withSaved = useSavedPicks({ place, carrying: carried !== null, press });
+  const ghost = carried && place.shownSize(carried.item);
   const docFields = ws.sources.find((s) => s.docId === page.docId)?.fields ?? [];
   const fields = fieldsOn(docFields, page);
 
   return (
     <main className="annotate-screen">
-      <AnnotateBar st={st} hasForm={docFields.length > 0} onPicture={() => place.choosePicture("image")} onSignature={() => place.setSigning(true)}
-        onStamp={() => place.setStamping(true)}
-      />
+      <AnnotateBar st={st} hasForm={docFields.length > 0} place={place} withSaved={withSaved} />
+      {carried && ghost && <CarriedGhost carried={carried} size={{ width: ghost.width * scale, height: ghost.height * scale }} />}
       <div className="annotate-body">
-      <ToolPagesPanel ws={ws} currentKey={page.key} onGo={st.go} />
+      <ToolPagesPanel ws={ws} views={views} currentKey={page.key} onGo={st.go} />
       <div ref={viewRef} className="annotate-view">
+        <div ref={scrollRef} className="stage-scroll">
         {scale > 0 && (
           <div ref={boxRef}>
             <PageImage
@@ -114,6 +128,7 @@ export function AnnotateScreen({ ws, startKey, onDone, onFinishTool }: Props) {
             />
           </div>
         )}
+        </div>
       </div>
       <aside className="side-panel props-panel annotate-panel" aria-label={t.panelProperties}>
         <h2 className="panel-title">{t.panelProperties} · {t.annotate.replace("…", "")}</h2>
@@ -143,8 +158,8 @@ export function AnnotateScreen({ ws, startKey, onDone, onFinishTool }: Props) {
           e.target.value = "";
         }}
       />
-      <StampDialog open={place.stamping} onClose={() => place.setStamping(false)} onPick={place.placeStamp} />
-      <SignatureDialog open={place.signing} onCancel={() => place.setSigning(false)} onPick={place.placeSignature} onPicture={() => place.choosePicture("signature")} />
+      <StampDialog open={place.stamping} onClose={() => place.setStamping(false)} onPick={(saved) => place.put({ kind: "stamp", saved })} />
+      <SignatureDialog open={place.signing} onCancel={() => place.setSigning(false)} onPick={(saved) => place.put({ kind: "signature", saved })} />
     </main>
   );
 }

@@ -10,6 +10,7 @@ import type { Rotation } from "../../model/pages";
 import { useAssets } from "./assets-context";
 import { EditTextShape } from "./EditTextView";
 import { extraShape } from "./ExtraShapes";
+import { FieldShape } from "./FieldShape";
 
 /** Matches the PDF reader's look of Helvetica, with Korean fallbacks. */
 export const MARK_FONT = 'Helvetica, Arial, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
@@ -144,6 +145,8 @@ function ShapeOf({ m, url }: { m: Mark; url?: string }) {
     }
     case "signhere":
       return <SignHereFlag m={m} />;
+    case "field":
+      return <FieldShape m={m} />;
     case "erase":
       return (
         <g stroke="#fff" strokeWidth={m.width} fill="none" strokeLinecap="round" strokeLinejoin="round">

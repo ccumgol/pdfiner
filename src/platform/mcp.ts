@@ -1,7 +1,7 @@
 // The AI assistant connection (MCP) on the Rust side (src-tauri/src/mcp).
 // Only the desktop app has it; in a plain browser it is not offered.
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { OpenedFile, SaveTarget } from "./files";
 
 export const mcpAvailable = isTauri();
@@ -16,7 +16,7 @@ export const setMcpEnabled = (enabled: boolean) => invoke<McpInfo>("mcp_set_enab
 export const replyMcp = (callId: number, outcome: { ok: true; result: unknown } | { ok: false; error: string }) =>
   invoke<void>("mcp_reply", outcome.ok ? { callId, ok: true, result: outcome.result } : { callId, ok: false, error: outcome.error });
 
-export const onMcpCall = (handler: (call: McpCall) => void) => listen<McpCall>(CALL_EVENT, (e) => handler(e.payload));
+export const onMcpCall = (handler: (call: McpCall) => void) => getCurrentWindow().listen<McpCall>(CALL_EVENT, (e) => handler(e.payload));
 
 /** Registers a PDF the assistant named; Rust refuses paths outside the home folder. */
 export const mcpOpenPath = (path: string) => invoke<OpenedFile>("mcp_open_path", { path });

@@ -1,5 +1,6 @@
 // Strings for forms and passwords (M6), merged into the main catalogs in
 // messages.ts. Add a key to `formsEn` first; `formsKo` must match it.
+import type { FieldType } from "../model/field-marks";
 import type { PasswordProblem } from "../model/protection";
 
 export const formsEn = {
@@ -26,6 +27,20 @@ export const formsEn = {
   protectCancel: "Cancel",
   formNone: "This page has no form fields.",
   formReadOnly: "Read-only field",
+  fieldType: "Field kind",
+  fieldTypes: { text: "Text", multiline: "Text, several lines", checkbox: "Check box", radio: "Radio button", choice: "Drop-down list" } satisfies Record<FieldType, string>,
+  /** What new fields are called, with a number. */
+  fieldLabels: { text: "Text", multiline: "Text", checkbox: "Check", radio: "Question", choice: "List" } satisfies Record<FieldType, string>,
+  fieldOption: (n: number): string => `Option ${n}`,
+  fieldName: "Name",
+  fieldNameHint: "What the field is called in the file. Screen readers read it out.",
+  fieldGroup: "Question",
+  fieldGroupHint: "Of the radio buttons with the same question, only one can be chosen. Type another name to start a new question.",
+  fieldValue: "Answer",
+  fieldOptions: "Options…",
+  fieldOptionsTitle: "Options of the list",
+  fieldOptionsNote: "One option on each line.",
+  fieldRequired: "Required",
 };
 
 export const formsKo: typeof formsEn = {
@@ -52,4 +67,17 @@ export const formsKo: typeof formsEn = {
   protectCancel: "취소",
   formNone: "이 페이지에는 양식 칸이 없습니다.",
   formReadOnly: "읽기 전용 칸",
+  fieldType: "입력칸 종류",
+  fieldTypes: { text: "글자 한 줄", multiline: "글자 여러 줄", checkbox: "체크 상자", radio: "라디오 버튼", choice: "선택 목록" },
+  fieldLabels: { text: "글자 칸", multiline: "글자 칸", checkbox: "체크", radio: "질문", choice: "목록" },
+  fieldOption: (n: number) => `항목 ${n}`,
+  fieldName: "이름",
+  fieldNameHint: "파일 안에서 이 칸을 부르는 이름입니다. 화면 읽기 프로그램이 읽어 줍니다.",
+  fieldGroup: "질문",
+  fieldGroupHint: "질문 이름이 같은 라디오 버튼끼리는 하나만 고를 수 있습니다. 새 질문을 만들려면 다른 이름을 쓰세요.",
+  fieldValue: "답",
+  fieldOptions: "항목…",
+  fieldOptionsTitle: "목록의 항목",
+  fieldOptionsNote: "한 줄에 하나씩 적으세요.",
+  fieldRequired: "필수",
 };

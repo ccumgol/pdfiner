@@ -3,7 +3,9 @@
 // turned by its extra rotation, all with CSS, so these edits never need a
 // new render. Corners uncovered by the deskew show the white page. Marks
 // are drawn in a page-space layer inside the same turned box.
-import type { CSSProperties, ReactNode } from "react";
+import { useContext, type CSSProperties, type ReactNode } from "react";
+import { AnnotsShownContext } from "./annots-context";
+import { shownMarks } from "../model/annots-shown";
 import { MarkView } from "./marks/MarkView";
 import { PagePictureContext } from "./marks/page-picture";
 import { rotatedSize, type CropRect } from "../model/crop";
@@ -19,6 +21,8 @@ type Props = {
   className?: string;
   /** Overlays in display space (crop frame, guides). */
   children?: ReactNode;
+  /** Drawn over the marks in page space (points), such as found text. */
+  pageOverlay?: ReactNode;
   /** Replaces the read-only marks with an editing layer in page space (points). */
   pageLayer?: ReactNode;
 };
@@ -28,7 +32,8 @@ export function pixelsPerPoint(area: { width: number; height: number }, page: Pa
   return widthPx / rotatedSize(area, page.rotation).width;
 }
 
-export function PageImage({ page, url, widthPx, showCrop, className, children, pageLayer }: Props) {
+export function PageImage({ page, url, widthPx, showCrop, className, children, pageOverlay, pageLayer }: Props) {
+  const groups = useContext(AnnotsShownContext);
   const area: CropRect = (showCrop && page.crop) || { x: 0, y: 0, width: page.width, height: page.height };
   const s = pixelsPerPoint(area, page, widthPx);
   const shown = rotatedSize(area, page.rotation);
@@ -66,7 +71,7 @@ export function PageImage({ page, url, widthPx, showCrop, className, children, p
     transformOrigin: "0 0",
   };
   const size = { width: page.width, height: page.height };
-  const marks = pageLayer ?? (page.marks && <MarkView marks={page.marks} size={size} />);
+  const marks = pageLayer ?? (page.marks && <MarkView marks={shownMarks(page.marks, groups)} size={size} />);
 
   return (
     <div className={className} style={box}>
@@ -79,6 +84,7 @@ export function PageImage({ page, url, widthPx, showCrop, className, children, p
             </PagePictureContext.Provider>
           </div>
         )}
+        {pageOverlay && <div className="mark-layer" style={layer}>{pageOverlay}</div>}
       </div>
       {children}
     </div>

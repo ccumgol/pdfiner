@@ -1,5 +1,6 @@
 // Tools and style controls of the annotate screen.
 import { BringToFront, ChevronDown, ChevronUp, SendToBack, Trash2, type LucideIcon } from "lucide-react";
+import type { ReactElement } from "react";
 import { useMessages } from "../../i18n/context";
 import type { MarkTool } from "../../i18n/marks-messages";
 import { colorGroup } from "../../model/mark-draft";
@@ -10,18 +11,12 @@ import { InTopBar } from "../ui/top-bar";
 import { ColorField } from "./ColorField";
 import { ExtraOptions } from "./ExtraOptions";
 import { TextBoxOptions } from "./TextBoxOptions";
+import { FieldOptions } from "./FieldOptions";
 import { FontSizeField } from "./FontSizeField";
-import { TOOL_ICONS } from "./tool-icons";
+import { ToolButtons } from "./ToolButtons";
+import type { Placing } from "./usePlacing";
 import type { AnnotateState } from "../../state/useAnnotate";
 
-/** Tools in groups: pick and type, add things, hide things, draw, point out. */
-const TOOL_GROUPS: readonly (readonly MarkTool[])[] = [
-  ["form", "select", "edittext", "text", "callout", "note"],
-  ["image", "signature", "stamp", "signhere"],
-  ["whiteout", "paper", "erase", "mosaic"],
-  ["highlight", "ink", "rect", "roundrect", "ellipse", "line", "arrow", "bigarrow", "elbow"],
-  ["badge", "spotlight", "magnifier"],
-];
 const WIDTH_KINDS = ["rect", "roundrect", "ellipse", "line", "arrow", "bigarrow", "elbow", "ink", "magnifier"];
 const TEXT_SIZE_KINDS = ["text", "callout", "badge"];
 const WIDTHS = [1, 2, 3, 5, 8];
@@ -55,19 +50,19 @@ function shownFontSize(st: AnnotateState): number {
 type Props = {
   st: AnnotateState;
   /** Picture, signature and stamp tools open a chooser instead of drawing. */
-  onPicture: () => void;
-  onSignature: () => void;
-  onStamp: () => void;
+  place: Placing;
+  /** Puts the saved signatures or stamps under their button. */
+  withSaved: (tool: MarkTool, button: ReactElement) => ReactElement;
   /** The page's document has form fields (shows the form tool). */
   hasForm: boolean;
 };
 
-export function AnnotateBar({ st, onPicture, onSignature, onStamp, hasForm }: Props) {
+export function AnnotateBar({ st, place, withSaved, hasForm }: Props) {
   const t = useMessages();
   const pick = (tool: MarkTool) => {
-    if (tool === "image") onPicture();
-    else if (tool === "signature") onSignature();
-    else if (tool === "stamp") onStamp();
+    if (tool === "image") place.choosePicture();
+    else if (tool === "signature") place.setSigning(true);
+    else if (tool === "stamp") place.setStamping(true);
     else st.setTool(tool);
   };
   const kind = st.selected?.kind;
@@ -81,14 +76,9 @@ export function AnnotateBar({ st, onPicture, onSignature, onStamp, hasForm }: Pr
   return (
     <InTopBar>
     <div className="annotate-bar" role="toolbar">
-      {TOOL_GROUPS.map((group, g) => (
-        <span key={g} className="tool-group">
-          {group.filter((tool) => tool !== "form" || hasForm).map((tool) => (
-            <IconButton key={tool} icon={TOOL_ICONS[tool]} label={t.markTools[tool]} pressed={st.tool === tool} onClick={() => pick(tool)} />
-          ))}
-        </span>
-      ))}
-      <span className="sep" />
+      <ToolButtons tool={st.tool} onPick={pick} hasForm={hasForm} withSaved={withSaved} />
+      {/* Always there, so choosing a mark does not move the page under the pointer. */}
+      <div className="annotate-options">
       {usesColor && (
         <label className="annotate-field">
           {t.markColor}
@@ -120,8 +110,10 @@ export function AnnotateBar({ st, onPicture, onSignature, onStamp, hasForm }: Pr
       {usesText && <FontSizeField value={shownFontSize(st)} onChange={(fontSize) => st.setStyle({ fontSize })} />}
       {uses(["text"]) && <TextBoxOptions st={st} />}
       <ExtraOptions st={st} />
+      <FieldOptions st={st} />
       {st.selected && <RestackButtons st={st} id={st.selected.id} />}
       {st.selected && <IconButton icon={Trash2} label={t.markDelete} showLabel onClick={st.removeSelected} />}
+      </div>
     </div>
     </InTopBar>
   );

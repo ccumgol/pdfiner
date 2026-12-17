@@ -23,6 +23,8 @@ export default defineConfig({
   },
   webServer: {
     command: "pnpm dev",
+    // A version with news to show (e2e/whats-new.spec.ts).
+    env: { PDFINER_VERSION: "1.1.0" },
     port: PORT,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -8,7 +8,7 @@ import { hasOcr } from "../platform/ocr";
 import { hasWindows } from "../platform/windows";
 import type { RangeGroup } from "../model/ranges";
 import type { Protection } from "../model/protection";
-import type { Doc } from "../state/useDocument";
+import type { DialogName, Doc } from "../state/useDocument";
 import type { Status } from "../state/useFileActions";
 import { CropScreen } from "./CropScreen";
 import { DocumentArea } from "./DocumentArea";
@@ -17,6 +17,9 @@ import { AssetsContext } from "./marks/assets-context";
 import { OcrStatus } from "./OcrStatus";
 import { ProtectDialog, ProtectForm } from "./security/ProtectDialog";
 import { SplitDialog, SplitForm } from "./SplitDialog";
+import { FinalDialog } from "./FinalDialog";
+import { PrintDialog } from "./PrintDialog";
+import { groupsIn, looseTexts, type Shown } from "../model/annots-shown";
 import { PicturesDialog, PicturesForm } from "./PicturesDialog";
 import { scopeIndices, type PictureOptions, type PictureScope } from "../model/picture-export";
 import { WizardScreen } from "./wizard/WizardScreen";
@@ -84,6 +87,24 @@ function commandForms(doc: Doc) {
         void io.exportPictures(pictureIndices(doc, scope), options);
       },
     },
+    print: {
+      found: groupsIn(ws.pages),
+      shown: doc.views.shown,
+      onCancel: close,
+      onPrint: (shown: Shown) => {
+        close();
+        void io.print(shown);
+      },
+    },
+    final: {
+      hasAnnots: groupsIn(ws.pages).annots,
+      looseTexts: looseTexts(ws.pages),
+      onCancel: close,
+      onSave: (annots: boolean) => {
+        close();
+        void io.saveFinal(annots);
+      },
+    },
     split: {
       pageCount: ws.pages.length,
       onCancel: close,
@@ -104,6 +125,9 @@ function CommandOptions({ doc }: { doc: Doc }) {
   return null;
 }
 
+/** Questions that are always asked in a dialog of their own. */
+const ALWAYS_MODAL: ReadonlySet<DialogName> = new Set<DialogName>(["print", "final"]);
+
 /** True when the properties panel is on screen, so command options go there instead of a dialog. */
 function hasPanel(doc: Doc, splitView: boolean): boolean {
   return !splitView && doc.screen.kind === "pages" && doc.ws.pages.length > 0;
@@ -114,11 +138,11 @@ function Body({ doc, onSendPages }: Pick<Props, "doc" | "onSendPages">) {
   const { ws, io, screen } = doc;
   switch (screen.kind) {
     case "wizard":
-      return <WizardScreen ws={ws} onOpen={io.openDialog} onSave={io.saveAs} onClose={doc.closeScreen} onFinishTool={doc.setFinishTool} />;
+      return <WizardScreen ws={ws} views={doc.views} onOpen={io.openDialog} onSave={io.saveAs} onClose={doc.closeScreen} onFinishTool={doc.setFinishTool} />;
     case "crop":
-      return <CropScreen ws={ws} startKey={screen.key} onDone={doc.closeScreen} onFinishTool={doc.setFinishTool} />;
+      return <CropScreen ws={ws} views={doc.views} startKey={screen.key} onDone={doc.closeScreen} onFinishTool={doc.setFinishTool} />;
     case "annotate":
-      return <AnnotateScreen ws={ws} startKey={screen.key} onDone={doc.closeScreen} onFinishTool={doc.setFinishTool} />;
+      return <AnnotateScreen ws={ws} views={doc.views} startKey={screen.key} onDone={doc.closeScreen} onFinishTool={doc.setFinishTool} />;
   }
   if (ws.pages.length === 0) {
     return (
@@ -133,21 +157,23 @@ function Body({ doc, onSendPages }: Pick<Props, "doc" | "onSendPages">) {
     <DocumentArea
       ws={ws}
       views={doc.views}
+      find={doc.find}
       dragOut={hasWindows ? doc.dragOut : undefined}
       busy={doc.busy}
       onExport={io.exportSelection}
       onSplit={() => doc.setDialog("split")}
       onPictures={() => doc.setDialog("pictures")}
+      onFinal={() => doc.setDialog("final")}
       onProtect={() => doc.setDialog("protect")}
       onOcr={hasOcr ? () => void doc.ocr.start() : undefined}
-      options={hasPanel(doc, Boolean(onSendPages)) && doc.dialog ? <CommandOptions doc={doc} /> : null}
+      options={hasPanel(doc, Boolean(onSendPages)) && doc.dialog && !ALWAYS_MODAL.has(doc.dialog) ? <CommandOptions doc={doc} /> : null}
       ocrBusy={doc.ocr.state.kind === "running"}
       onSendPages={onSendPages}
     />
   );
 }
 
-/** Split and password options as modals, where there is no properties panel. */
+/** Split and password options as modals, where there is no properties panel; printing and the copy to send always ask in one. */
 function CommandDialogs({ doc, open }: { doc: Doc; open: boolean }) {
   const forms = commandForms(doc);
   return (
@@ -155,6 +181,8 @@ function CommandDialogs({ doc, open }: { doc: Doc; open: boolean }) {
       <ProtectDialog open={open && doc.dialog === "protect"} {...forms.protect} />
       <SplitDialog open={open && doc.dialog === "split"} {...forms.split} />
       <PicturesDialog open={open && doc.dialog === "pictures"} {...forms.pictures} />
+      <PrintDialog open={doc.dialog === "print"} {...forms.print} />
+      <FinalDialog open={doc.dialog === "final"} {...forms.final} />
     </>
   );
 }

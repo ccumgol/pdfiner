@@ -18,7 +18,7 @@ export type Signature = DrawnSignature | PictureSignature;
 
 export const SIGNATURE_COLOR: Rgb = [0.05, 0.1, 0.35];
 export const SIGNATURE_WIDTH_PT = 1.6;
-const STORAGE_KEY = "pdfiner.signatures";
+export const SIGNATURES_KEY = "pdfiner.signatures";
 const MAX_SAVED = 12;
 
 /** Turns strokes drawn in pixels into a signature (box tight around the ink). */
@@ -46,6 +46,7 @@ export function inkMarkFor(sig: DrawnSignature, rect: CropRect, turn: Rotation =
     strokes: sig.strokes.map((s) => s.map(place)),
     color: SIGNATURE_COLOR,
     width: SIGNATURE_WIDTH_PT,
+    signed: true,
   };
 }
 
@@ -65,7 +66,7 @@ const isSignature = (v: unknown): v is Signature => {
 };
 
 /** Saved signatures; unreadable entries are skipped. */
-export const loadSignatures = (storage: Pick<Storage, "getItem">): Signature[] => loadList(storage, STORAGE_KEY, isSignature);
+export const loadSignatures = (storage: Pick<Storage, "getItem">): Signature[] => loadList(storage, SIGNATURES_KEY, isSignature);
 
 /** The list with `sig` first (newest), keeping at most MAX_SAVED. */
 export const withSignature = (list: readonly Signature[], sig: Signature): Signature[] => [sig, ...list].slice(0, MAX_SAVED);
@@ -73,4 +74,4 @@ export const withoutSignature = (list: readonly Signature[], id: string): Signat
 
 /** Saves the list; false when the browser storage refused (usually full). */
 export const storeSignatures = (storage: Pick<Storage, "setItem">, list: readonly Signature[]): boolean =>
-  storeList(storage, STORAGE_KEY, list);
+  storeList(storage, SIGNATURES_KEY, list);

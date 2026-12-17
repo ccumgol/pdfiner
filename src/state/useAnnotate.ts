@@ -7,7 +7,8 @@ import { withTextBoxLook } from "../model/text-box";
 import { restackMark, type Restack } from "../model/mark-order";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { MarkTool } from "../i18n/marks-messages";
-import { colorGroup, DEFAULT_STYLE, DEFAULT_TOOL_COLORS, type MarkStyle, type ToolColors } from "../model/mark-draft";
+import { colorGroup, DEFAULT_STYLE, DEFAULT_TOOL_COLORS, selectsWhenMade, withFilled, type MarkStyle, type ToolColors } from "../model/mark-draft";
+import { drawnNames } from "../model/field-marks";
 import { addMark, isSideways, newMarkId, removeMark, replaceMark, withShownHeight, type Mark, type Rgb } from "../model/marks";
 import type { Workspace } from "./useWorkspace";
 
@@ -31,7 +32,7 @@ function grown<M extends Editing["mark"]>(mark: M, shownHeight?: number): M {
 function restyle(m: Mark, style: Partial<MarkStyle>): Mark {
   switch (m.kind) {
     case "text": {
-      const base = { ...m, color: style.color ?? m.color, size: style.fontSize ?? m.size };
+      const base = withFilled({ ...m, color: style.color ?? m.color, size: style.fontSize ?? m.size }, style.filled ?? m.filled ?? false);
       return style.textBox ? withTextBoxLook(base, style.textBox) : base;
     }
     case "callout":
@@ -104,6 +105,8 @@ export function useAnnotate(ws: Workspace, startKey: string, firstTool: MarkTool
   const page = ws.pages[index] ?? ws.pages[0];
   const marks = useMemo(() => page?.marks ?? [], [page]);
   const selected = marks.find((m) => m.id === selectedId) ?? null;
+  /** Names of every form field, drawn here or in the file. */
+  const fieldNames = useMemo(() => new Set([...drawnNames(ws.pages), ...ws.sources.flatMap((s) => s.fields.map((f) => f.name))]), [ws.pages, ws.sources]);
   const latestMarks = useRef(marks);
   latestMarks.current = marks;
 
@@ -159,6 +162,7 @@ export function useAnnotate(ws: Workspace, startKey: string, firstTool: MarkTool
     page,
     index,
     marks,
+    fieldNames,
     tool,
     setTool,
     style,
@@ -193,7 +197,11 @@ export function useAnnotate(ws: Workspace, startKey: string, firstTool: MarkTool
       }
       setBlock(null);
     },
-    add: (m: Mark) => change(addMark(m)),
+    /** Adds a finished mark. Its tool stays chosen, but the mark can be resized at once. */
+    add: (m: Mark) => {
+      change(addMark(m));
+      setSelectedId(selectsWhenMade(m) ? m.id : null);
+    },
     replace: (m: Mark) => change(replaceMark(m)),
     /** Moves the selected mark in the stacking order. */
     restackSelected: (how: Restack) => {

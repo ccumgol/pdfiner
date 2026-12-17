@@ -80,6 +80,7 @@ fn mark_tools() -> Vec<Value> {
         "rect": rect(), "at": point(), "from": point(), "to": point(),
         "text": { "type": "string", "description": "For text boxes, callouts and notes" },
         "size": { "type": "number", "minimum": 4, "maximum": 96, "description": "Font size for text boxes and callouts, and the size of number badges; default 12" },
+        "filled": { "type": "boolean", "description": "Text boxes only: true for text that belongs to the document, such as a name or date on a contract; it stays when annotations are hidden or left out" },
         "color": color, "fill": color,
         "width": { "type": "number", "minimum": 0.5, "maximum": 20, "description": "Line width in points; default 2" },
         "radius": { "type": "number", "minimum": 0, "maximum": 200, "description": "Corner radius of a rect in points" },

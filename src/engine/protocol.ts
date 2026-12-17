@@ -1,4 +1,5 @@
 // Message contract between the UI thread and the PDF worker.
+import type { Shown } from "../model/annots-shown";
 import type { Mark } from "../model/marks";
 import type { OcrLine } from "../model/ocr";
 import type { PageLines } from "../model/text-edit";
@@ -42,7 +43,7 @@ export type EngineMethods = {
   open: { params: { bytes: Uint8Array; password?: string }; result: OpenedDoc };
   close: { params: { docId: DocId }; result: null };
   render: {
-    params: { docId: DocId; index: number; scale: number; rotation?: Rotation };
+    params: { docId: DocId; index: number; scale: number; rotation?: Rotation; /** Which annotations are drawn (all when absent). */ shown?: Shown };
     result: RenderedPage;
   };
   /** Content bounding box of one page in page space, or null when blank. */
@@ -59,6 +60,8 @@ export type EngineMethods = {
   };
   /** Text lines the page itself carries (page space); empty for a plain scan. */
   pageText: { params: { docId: DocId; index: number }; result: { lines: OcrLine[] } };
+  /** Places of `query` in the page's own text (page space), each with one area per line. */
+  search: { params: { docId: DocId; index: number; query: string }; result: { hits: PageRect[][]; hasText: boolean } };
   /** Lines that can be rewritten (M7), and whether the page is a scan. */
   textLines: { params: { docId: DocId; index: number }; result: PageLines };
   /** One page per scanned image (JPEG or PNG), sized by the scan's DPI. */
@@ -75,6 +78,10 @@ export type EngineMethods = {
       resaveImages?: boolean;
       assets?: Record<string, Uint8Array>;
       flatten?: boolean;
+      /** Which annotations go in (all when absent); page edits such as whiteouts stay. */
+      shown?: Shown;
+      /** Makes copies to send out, which cannot be changed (see ComposeOptions). */
+      final?: boolean;
       /** Encrypts every file with this password. */
       password?: string;
     };

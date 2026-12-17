@@ -7,7 +7,8 @@ import { readFileSync } from "node:fs";
 
 const host = process.env.TAURI_DEV_HOST;
 
-const appVersion: string = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
+/** PDFINER_VERSION stands in for the version in E2E tests (the "what's new" window). */
+const appVersion: string = process.env.PDFINER_VERSION ?? JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
 
 /** Build number for the About window: commit count and commit id, e.g. "19.374bed4". */
 function buildNumber(dev: boolean): string {

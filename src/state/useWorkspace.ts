@@ -34,6 +34,7 @@ import type { OpenedFile } from "../platform/files";
 import type { FieldInfo } from "../engine/form-ops";
 import { setFieldValue } from "../model/forms";
 import { KEEP, type Protection } from "../model/protection";
+import { isUnsaved } from "../model/unsaved";
 import { openFile, type AskPassword } from "./open-file";
 import { useAssets } from "./useAssets";
 
@@ -59,6 +60,10 @@ export type EditLabel = "add" | "rotate" | "delete" | "duplicate" | "move" | "cr
 
 export type { Asset } from "./useAssets";
 
+/** What is in the user's file. */
+type Saved = { readonly pages: readonly PageRef[]; readonly protection: Protection };
+const NOTHING_SAVED: Saved = { pages: [], protection: KEEP };
+
 /** Without a way to ask, protected files are skipped. */
 const noPassword: AskPassword = async () => null;
 
@@ -75,11 +80,16 @@ export function useWorkspace(askPassword: AskPassword = noPassword) {
   const { assets, addAsset } = useAssets();
   // Save option: which password the saved file gets (not an edit).
   const [protection, setProtection] = useState<Protection>(KEEP);
+  // What the file on disk has: the pages as opened or last saved, and its password choice.
+  const [saved, setSaved] = useState<Saved>(NOTHING_SAVED);
   // Refs let async commands read the latest values without stale closures.
   const pagesRef = useRef(pages);
   const historyRef = useRef(history);
   pagesRef.current = pages;
   historyRef.current = history;
+  const unsaved = isUnsaved(pages, saved.pages) || (pages.length > 0 && protection !== saved.protection);
+  const savedRef = useRef(saved);
+  savedRef.current = saved;
 
   // Started on first use, so a second document pane costs nothing until it opens a file.
   const engine = useCallback((): PdfEngine => {
@@ -127,10 +137,11 @@ export function useWorkspace(askPassword: AskPassword = noPassword) {
    * Reads and opens files, then adds their pages (merge) before the page
    * `beforeKey`, or at the end. Opening into an
    * empty workspace starts a new document: it is not an undoable step, so
-   * Undo never makes the document disappear.
+   * Undo never makes the document disappear. `unsaved`: the pages are in no
+   * file of the user's yet (a scan, pages from the other side of split view).
    */
   const addFiles = useCallback(
-    async (files: OpenedFile[], beforeKey: string | null = null): Promise<AddResult> => {
+    async (files: OpenedFile[], beforeKey: string | null = null, { unsaved = false } = {}): Promise<AddResult> => {
       const opened: Source[] = [];
       const added: PageRef[] = [];
       const skipped: string[] = [];
@@ -153,6 +164,7 @@ export function useWorkspace(askPassword: AskPassword = noPassword) {
       }
       pagesRef.current = added;
       setPages(added);
+      setSaved({ pages: unsaved ? [] : added, protection: KEEP });
       historyRef.current = emptyHistory;
       setHistory(emptyHistory);
       return result;
@@ -222,6 +234,12 @@ export function useWorkspace(askPassword: AskPassword = noPassword) {
     uncropPages,
     setCropMap,
     skewPages,
+    /** There are changes that are in no file yet. */
+    unsaved,
+    /** The same, also counting edits made since the last render. */
+    hasUnsaved: () => isUnsaved(pagesRef.current, savedRef.current.pages) || unsaved,
+    /** Call once `list` is in a file: what was edited since then stays unsaved. */
+    markSaved: (list: readonly PageRef[]) => setSaved({ pages: list, protection }),
     resaveImages,
     setResaveImages,
     flattenMarks,

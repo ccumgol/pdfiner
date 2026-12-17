@@ -17,7 +17,9 @@ function tipFor(el: HTMLElement): Tip | null {
   return { text, x: r.left + r.width / 2, y: above ? r.top - GAP_PX : r.bottom + GAP_PX, above };
 }
 
-const tipped = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>("[data-tip]") : null);
+/** Not inside `data-no-tip`: something of its own drops down there. */
+const tipped = (target: EventTarget | null) =>
+  target instanceof Element && !target.closest("[data-no-tip]") ? target.closest<HTMLElement>("[data-tip]") : null;
 
 export function Tooltip() {
   const enabled = useSettings().settings.tooltips;

@@ -98,11 +98,19 @@ button:disabled { opacity: 0.4; cursor: default; }
 .split-dialog .field { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 0 22px; }
 .split-dialog input:not([type="radio"]) { font: inherit; padding: 5px 8px; border: 1px solid var(--c-control-line); border-radius: 6px; background: transparent; color: inherit; }
 .split-dialog small { color: var(--c-text-muted); }
+.split-dialog .check, .annots-popup .check { display: flex; gap: 8px; align-items: baseline; margin-top: 8px; }
+.split-dialog .check small, .annots-popup .check small { display: block; color: var(--c-text-muted); }
+.print-note { max-width: 340px; margin: 12px 0 0; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 button.primary { background: var(--c-accent); color: var(--c-on-accent); border-color: var(--c-accent); }
 
 .crop-screen { flex: 1; display: flex; min-height: 0; }
-.crop-view { flex: 1; display: grid; place-items: center; overflow: hidden; background: var(--c-canvas); }
+.crop-view { flex: 1; position: relative; min-width: 0; overflow: hidden; background: var(--c-canvas); }
+/* The tool's page: centred, and scrolling once zoomed past the view (margin: auto keeps every edge reachable). */
+.stage-scroll { position: absolute; inset: 0; display: flex; overflow: auto; box-sizing: border-box; padding: 12px; }
+/* Room for the turning handles outside the page corners. */
+.crop-view > .stage-scroll { padding: 32px; }
+.stage-scroll > * { margin: auto; flex: none; }
 .crop-page { background: var(--c-paper); overflow: hidden; box-shadow: 0 2px 10px rgb(0 0 0 / 0.25); }
 .crop-frame {
   position: absolute; box-sizing: border-box; border: 1.5px solid var(--c-accent); cursor: move; touch-action: none;
@@ -258,7 +266,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--c-accent); t
 .annotate-field { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; }
 .annotate-field input[type="color"] { width: 28px; height: 22px; padding: 0; border: none; background: none; }
 .annotate-hint { flex: 1; font-size: 12px; }
-.annotate-view { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--c-canvas); }
+.annotate-view { flex: 1; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--c-canvas); }
 .mark-surface { position: absolute; inset: 0; pointer-events: auto; cursor: crosshair; touch-action: none; }
 .mark-surface.tool-select { cursor: default; }
 .mark-surface.tool-text, .mark-surface.tool-note { cursor: text; }
@@ -266,8 +274,15 @@ button.link { border: 0; background: none; padding: 0; color: var(--c-accent); t
 .mark-editor.mark-editor-callout { background: transparent; }
 .mark-surface.tool-erase { cursor: cell; }
 .mark-selection { position: absolute; border: solid var(--c-accent); box-sizing: border-box; pointer-events: none; }
-.mark-handle { position: absolute; background: var(--c-paper); border: 1px solid var(--c-accent); box-sizing: border-box; }
-.mark-bend-handle { border-radius: 50%; background: #ffd60a; cursor: grab; pointer-events: none; }
+.mark-selection.movable { pointer-events: auto; cursor: move; }
+/* The part that takes the press is larger than the square that is seen. */
+.mark-handle { position: absolute; pointer-events: auto; transform-origin: 0 0; display: grid; place-items: center; width: 22px; height: 22px; }
+.mark-handle::after { content: ""; width: 11px; height: 11px; box-sizing: border-box; background: var(--c-paper); border: 1.5px solid var(--c-accent); border-radius: 2px; }
+.mark-handle:hover::after { background: var(--c-accent); }
+.mark-handle-round::after { border-radius: 50%; }
+.mark-handle-round { cursor: move; }
+.mark-bend-handle { cursor: grab; }
+.mark-bend-handle::after { background: #ffd60a; }
 .mark-editor { position: absolute; box-sizing: border-box; pointer-events: auto; resize: none; border: 1px dashed var(--c-accent); background: rgb(255 255 255 / 0.85); padding: 0; line-height: 1.16; overflow: hidden; outline: none; }
 .mark-editor-note { background: #fff8c4; border: 1px solid #b08a00; padding: 4px; }
 .sig-dialog h3 { font-size: 13px; margin: 12px 0 6px; }
@@ -355,6 +370,12 @@ textarea.form-field { resize: none; line-height: 1.2; }
 .view-page { box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); background: var(--c-paper); }
 
 .view-bar { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-top: 1px solid var(--c-line); background: var(--c-panel); font-size: 12px; }
+.annots-button { position: relative; display: inline-flex; }
+.annots-popup {
+  position: absolute; z-index: 20; bottom: calc(100% + 6px); left: 0; width: max-content; max-width: 300px; padding: 4px 12px 12px;
+  border: 1px solid var(--c-line); border-radius: 8px; background: Canvas; box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+}
+.annots-popup.below { bottom: auto; top: calc(100% + 6px); }
 .view-page-number { min-width: 90px; text-align: center; color: var(--c-text-muted); }
 .zoom-level { min-width: 48px; padding: 2px 4px; border: none; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; border-radius: 4px; }
 .zoom-level:hover { background: var(--c-hover); }
@@ -375,7 +396,7 @@ textarea.form-field { resize: none; line-height: 1.2; }
 .drag-overlay, .drag-overlay * { pointer-events: none; }
 
 /* Tool screens keep the 5-zone layout (M11-4): pages left, tool middle, options right. */
-.tool-pages { width: 136px; flex-shrink: 0; }
+.tool-pages { flex-shrink: 0; position: relative; }
 .crop-panel.props-panel { width: 280px; }
 .crop-panel .panel-title { margin: -16px -16px 0; }
 .annotate-body { flex: 1; display: flex; min-height: 0; }
@@ -529,3 +550,56 @@ textarea.form-field { resize: none; line-height: 1.2; }
 .mode-tab[aria-pressed="true"] { background: var(--c-control-bg); color: var(--c-text); cursor: default; box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.08); }
 .mode-tab:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .mode-tab { transition: none; } }
+
+/* Copy to send: the text boxes that will be missing */
+.final-loose { margin-top: 10px; padding: 8px 10px; border-radius: 6px; background: var(--c-hover, rgb(0 0 0 / 0.05)); font-size: 12px; }
+.final-loose ul { margin: 4px 0; padding-left: 18px; }
+.final-loose li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Find in the document */
+.page-center { position: relative; }
+.find-bar {
+  position: absolute; z-index: 5; top: 10px; right: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: calc(100% - 44px);
+  box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-panel); box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+}
+.find-bar input { width: 190px; min-width: 0; flex: 1; }
+.find-count { min-width: 72px; text-align: center; font-size: 12px; color: var(--c-text-muted); }
+.find-hint { flex-basis: 100%; width: 0; margin: 2px 0 0; font-size: 12px; color: var(--c-text-muted); }
+.find-hit { position: absolute; box-sizing: border-box; border-radius: 2px; background: rgb(255 214 0 / 0.4); mix-blend-mode: multiply; }
+.find-hit.active { background: rgb(255 140 0 / 0.55); outline: 1.5px solid rgb(214 96 0); }
+
+/* The person's own tools, and the saved signatures and stamps under their buttons. */
+.fav-tools { background: var(--c-panel); border-radius: 6px; }
+.annotate-bar .icon-button.choosing { outline: 1px dashed var(--c-control-line); outline-offset: -2px; }
+.fav-note { flex-basis: 100%; order: -1; font-size: 12px; color: var(--c-text-muted); }
+.quick-pick { display: inline-flex; }
+.quick-box {
+  position: fixed; z-index: 60; box-sizing: border-box; padding: 10px; border: 1px solid var(--c-line); border-radius: 8px;
+  background: Canvas; box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+}
+.quick-box p { margin: 8px 0; }
+.quick-items { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 260px; overflow: auto; }
+.annotate-bar .tool-group .quick-item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 60px; padding: 6px;
+  border: 1px solid var(--c-line-soft); background: #fff; cursor: grab; touch-action: none;
+}
+.annotate-bar .tool-group .quick-item:hover, .annotate-bar .tool-group .quick-item:focus-visible { border-color: var(--c-accent); }
+.quick-item .sig-preview { border: none; max-width: 100%; }
+.quick-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #555; }
+.carried { position: fixed; z-index: 70; pointer-events: none; opacity: 0.75; }
+.carried > * { width: 100%; height: 100%; max-width: none; border: none; background: none; object-fit: fill; }
+.picture-draft { width: 420px; max-width: 100%; }
+.picture-draft-view {
+  height: 150px; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--c-control-line); border-radius: 6px;
+  background: repeating-conic-gradient(#e6e6e6 0 25%, #fff 0 50%) 0 0 / 14px 14px;
+}
+.picture-draft-view img { max-width: 100%; max-height: 148px; object-fit: contain; }
+.picture-strength { display: flex; align-items: center; gap: 8px; margin: 8px 0 0 24px; font-size: 13px; }
+.picture-strength input { flex: 1; }
+.annotate-options { flex-basis: 100%; min-height: 30px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.whats-new-list { max-height: 50vh; overflow: auto; }
+.whats-new-list h3 { margin: 8px 0 4px; font-size: 13px; color: var(--c-text-muted); }
+.whats-new-list ul { margin: 0; padding-left: 18px; }
+.whats-new-list li { margin: 5px 0; line-height: 1.45; }
+.field-text { width: 110px; }
+.field-options textarea { width: 320px; max-width: 100%; box-sizing: border-box; }

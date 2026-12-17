@@ -26,6 +26,8 @@ const PICTURE_MAGICS: &[&[u8]] = &[b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"BM", 
 const EXPORT_MAGICS: &[(&str, &[u8])] = &[("png", b"\x89PNG"), ("jpg", b"\xff\xd8\xff")];
 const HEADER_SEARCH_LIMIT: usize = 1024;
 const EDITED_SUFFIX: &str = "_edited";
+/// For copies to send out, which cannot be edited any more.
+const FINAL_SUFFIX: &str = "_final";
 const MAX_FILE_NAME_CHARS: usize = 200;
 const MAX_NAME_ATTEMPTS: u32 = 1000;
 pub const DROPPED_EVENT: &str = "pdf-dropped";
@@ -59,7 +61,7 @@ impl Registry {
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedFile {
-    id: u32,
+    pub id: u32,
     name: String,
     path: String,
 }
@@ -75,13 +77,13 @@ fn lock(registry: &FileRegistry) -> Result<std::sync::MutexGuard<'_, Registry>, 
     registry.inner.lock().map_err(|_| "file registry is poisoned".to_string())
 }
 
-/// `report.pdf` -> `report_edited.pdf`, keeping the folder.
-pub fn edited_file_name(path: &Path) -> String {
+/// `report.pdf` with `_edited` -> `report_edited.pdf`.
+fn file_name_with(path: &Path, suffix: &str) -> String {
     let stem = path
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| "document".to_string());
-    format!("{stem}{EDITED_SUFFIX}.pdf")
+    format!("{stem}{suffix}.pdf")
 }
 
 pub fn looks_like_pdf(bytes: &[u8]) -> bool {
@@ -142,7 +144,23 @@ fn register_opened(reg: &mut Registry, paths: impl IntoIterator<Item = PathBuf>)
         .collect()
 }
 
-/// Registers a PDF made from a scan (kept in the temporary scan folder).
+/// The paths of opened files that stay where they are (not fresh scans), unknown ids skipped.
+pub fn kept_paths(registry: &FileRegistry, ids: &[u32]) -> Result<Vec<PathBuf>, String> {
+    let reg = lock(registry)?;
+    Ok(ids
+        .iter()
+        .filter(|id| !reg.scanned.contains(id))
+        .filter_map(|id| reg.opened.get(id).cloned())
+        .collect())
+}
+
+/// Registers files the system asked the app to open: double-clicked, "Open
+/// with", or dropped on its icon. Others than PDFs and pictures are left out.
+pub fn register_from_system(registry: &FileRegistry, paths: impl IntoIterator<Item = PathBuf>) -> Result<Vec<OpenedFile>, String> {
+    let wanted: Vec<PathBuf> = paths.into_iter().filter(|p| is_openable_path(p) && p.is_file()).collect();
+    Ok(register_opened(&mut *lock(registry)?, wanted))
+}
+
 /// Files already opened (registered) under `ids`, unknown ids skipped.
 pub fn opened_files(registry: &FileRegistry, ids: &[u32]) -> Result<Vec<OpenedFile>, String> {
     let reg = lock(registry)?;
@@ -158,6 +176,7 @@ pub fn opened_files(registry: &FileRegistry, ids: &[u32]) -> Result<Vec<OpenedFi
         .collect())
 }
 
+/// Registers a PDF made from a scan (kept in the temporary scan folder).
 pub fn register_scanned(registry: &FileRegistry, path: PathBuf) -> Result<OpenedFile, String> {
     let mut reg = lock(registry)?;
     let file = register_opened(&mut reg, [path])
@@ -268,10 +287,12 @@ pub fn read_opened(id: u32, registry: State<'_, FileRegistry>) -> Result<Respons
     Ok(Response::new(bytes))
 }
 
-/// Shows the save dialog, suggesting `<name>_edited.pdf` next to the source.
+/// Shows the save dialog, suggesting `<name>_edited.pdf` next to the source
+/// (`<name>_final.pdf` for a copy to send out).
 #[tauri::command]
 pub async fn pick_save_target(
     source_id: u32,
+    final_copy: bool,
     app: AppHandle,
     registry: State<'_, FileRegistry>,
 ) -> Result<Option<SaveTarget>, String> {
@@ -284,10 +305,11 @@ pub async fn pick_save_target(
             .ok_or_else(|| format!("unknown file id {source_id}"))?;
         (source, reg.scanned.contains(&source_id))
     };
+    let suffix = if final_copy { FINAL_SUFFIX } else { EDITED_SUFFIX };
     let (name, dir) = if scanned {
         (display_name(&source), app.path().document_dir().ok())
     } else {
-        (edited_file_name(&source), source.parent().map(Path::to_path_buf))
+        (file_name_with(&source, suffix), source.parent().map(Path::to_path_buf))
     };
     let mut dialog = app.dialog().file().add_filter("PDF", &["pdf"]).set_file_name(name);
     if let Some(dir) = dir {
@@ -529,13 +551,37 @@ mod tests {
     }
 
     #[test]
+    fn system_files_must_exist_and_be_openable() {
+        let pdf = std::env::temp_dir().join(format!("pdfiner-open-{}.pdf", std::process::id()));
+        fs::write(&pdf, b"%PDF-").unwrap();
+        let registry = FileRegistry::default();
+        let gone = PathBuf::from("/no/such/file.pdf");
+        let opened = register_from_system(&registry, [pdf.clone(), gone, PathBuf::from("--flag")]).unwrap();
+        assert_eq!(opened.len(), 1);
+        assert_eq!(kept_paths(&registry, &[opened[0].id, 99]).unwrap(), vec![pdf.clone()]);
+        fs::remove_file(&pdf).unwrap();
+    }
+
+    #[test]
+    fn scans_are_not_kept_paths() {
+        let registry = FileRegistry::default();
+        let scan = register_scanned(&registry, PathBuf::from("/tmp/scan.pdf")).unwrap();
+        assert!(kept_paths(&registry, &[scan.id]).unwrap().is_empty());
+    }
+
+    #[test]
+    fn final_name_adds_its_own_suffix() {
+        assert_eq!(file_name_with(Path::new("/a/계약서.pdf"), FINAL_SUFFIX), "계약서_final.pdf");
+    }
+
+    #[test]
     fn edited_name_adds_suffix() {
-        assert_eq!(edited_file_name(Path::new("/a/b/report.pdf")), "report_edited.pdf");
+        assert_eq!(file_name_with(Path::new("/a/b/report.pdf"), EDITED_SUFFIX), "report_edited.pdf");
     }
 
     #[test]
     fn edited_name_handles_korean_and_dots() {
-        assert_eq!(edited_file_name(Path::new("주보.2026.12.pdf")), "주보.2026.12_edited.pdf");
+        assert_eq!(file_name_with(Path::new("주보.2026.12.pdf"), EDITED_SUFFIX), "주보.2026.12_edited.pdf");
     }
 
     #[test]

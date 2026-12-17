@@ -1,5 +1,7 @@
 // Strings of the menu bar and split view (M11-3, M11-5), merged into the
 // main catalogs in messages.ts. Add a key to `menuEn` first; `menuKo` must match it.
+import type { News } from "../model/whats-new";
+
 export const menuEn = {
   menuFile: "File",
   menuEdit: "Edit",
@@ -17,6 +19,18 @@ export const menuEn = {
   helpManual: "PDFiner Help",
   helpLicenses: "Licenses",
   helpClose: "Close",
+  recentMenu: "Open Recent",
+  recentClear: "Clear Menu",
+  whatsNewMenu: "What's New",
+  whatsNewTitle: "What's new in PDFiner",
+  whatsNewVersion: (v: string) => `Version ${v}`,
+  whatsNewItems: (n: News) => n.items.en,
+  defaultApp: "Default PDF app",
+  defaultAppYes: "PDF files open in PDFiner.",
+  defaultAppMac: "Open PDF files in PDFiner when you double-click them.",
+  defaultAppWindows: "Windows lets only you choose this: in the list that opens, type .pdf and pick PDFiner.",
+  defaultAppMake: "Make PDFiner the Default",
+  defaultAppOpenSettings: "Open Windows Settings",
   /** The manual page in public/help for this language. */
   helpPage: "help/en.html",
 };
@@ -40,5 +54,17 @@ export const menuKo: MenuMessages = {
   helpManual: "PDFiner 사용 설명서",
   helpLicenses: "라이선스",
   helpClose: "닫기",
+  recentMenu: "최근에 연 파일",
+  recentClear: "목록 지우기",
+  whatsNewMenu: "새로운 기능",
+  whatsNewTitle: "PDFiner의 새로운 기능",
+  whatsNewVersion: (v: string) => `버전 ${v}`,
+  whatsNewItems: (n: News) => n.items.ko,
+  defaultApp: "PDF 기본 앱",
+  defaultAppYes: "PDF 파일이 PDFiner로 열립니다.",
+  defaultAppMac: "PDF 파일을 두 번 눌렀을 때 PDFiner로 열리게 합니다.",
+  defaultAppWindows: "윈도우에서는 직접 골라야 합니다. 열리는 화면에서 .pdf를 입력하고 PDFiner를 고르세요.",
+  defaultAppMake: "PDFiner를 기본 앱으로 지정",
+  defaultAppOpenSettings: "윈도우 설정 열기",
   helpPage: "help/ko.html",
 };

@@ -4,6 +4,8 @@
 import type { Messages } from "../i18n/messages";
 import { canZoom, type ViewSettings } from "../model/view";
 import type { Doc } from "./useDocument";
+import type { RecentFile } from "../platform/recent";
+import type { Recent } from "./useRecent";
 
 export type Command = {
   readonly id: string;
@@ -13,8 +15,14 @@ export type Command = {
   /** Present for check items. */
   readonly checked?: boolean;
   readonly run: () => void;
+  /** Present for a submenu: its own commands ("run" does nothing). */
+  readonly items?: readonly MenuItemSpec[];
 };
 export type MenuItemSpec = Command | "-";
+
+/** Every command of the menus, also those in submenus. */
+export const allCommands = (items: readonly MenuItemSpec[]): Command[] =>
+  items.flatMap((i) => (i === "-" ? [] : [i, ...allCommands(i.items ?? [])]));
 export type MenuSection = {
   readonly title: string;
   readonly items: readonly MenuItemSpec[];
@@ -27,6 +35,10 @@ export type MenuApp = {
   newWindow?: () => void;
   openNewWindow?: () => void;
   openMcp?: () => void;
+  /** Files opened lately (absent in a browser). */
+  recent?: Recent;
+  /** Shows what this version added (absent when there is nothing to tell). */
+  showNews?: () => void;
   ocr: boolean;
   split: boolean;
   toggleSplit: () => void;
@@ -49,6 +61,19 @@ const check = (id: string, label: string, checked: boolean, run: () => void, ena
   checked,
 });
 
+/** "Open Recent" with the files and a way to empty the list. */
+function recentMenu(t: Messages, recent: Recent, idle: boolean): Command {
+  const names = recent.files.map((f) => f.name);
+  // Files of the same name are told apart by their folder.
+  const label = (f: RecentFile) => (names.filter((n) => n === f.name).length > 1 ? `${f.name} — ${f.folder}` : f.name);
+  const items: MenuItemSpec[] = [
+    ...recent.files.map((f) => cmd(`recent:${f.path}`, label(f), () => recent.open(f.path), idle)),
+    "-",
+    cmd("recent-clear", t.recentClear, recent.clear),
+  ];
+  return { ...cmd("recent", t.recentMenu, () => undefined, recent.files.length > 0), items: recent.files.length > 0 ? items : [] };
+}
+
 function fileMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
   const { io } = doc;
   const has = doc.ws.pages.length > 0;
@@ -58,25 +83,31 @@ function fileMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
     // A window holds one document: with one open, Open goes to a new window
     // (where there are windows) and Insert adds pages to this one.
     cmd("open", t.open, has && app.openNewWindow ? app.openNewWindow : io.openDialog, idle && (!has || !!app.openNewWindow), "CmdOrCtrl+O"),
+    ...(app.recent ? [recentMenu(t, app.recent, idle)] : []),
     cmd("insert", t.insertFiles, io.insertDialog, has && idle, "CmdOrCtrl+Shift+I"),
     "-",
     cmd("wizard", t.wizard, doc.wizard, !doc.inTool),
     "-",
     cmd("save-new", t.saveAs, io.saveAs, has && idle, "CmdOrCtrl+S"),
+    cmd("final", t.finalSave, () => doc.setDialog("final"), has && idle),
     cmd("overwrite", t.overwrite, () => void doc.confirmOverwrite(), has && idle),
     cmd("export", t.exportSelection, io.exportSelection, doc.ws.selection.keys.size > 0 && idle, "CmdOrCtrl+E"),
     cmd("split", t.split, () => doc.setDialog("split"), has && idle),
     cmd("pictures", t.exportPictures, () => doc.setDialog("pictures"), has && idle),
     cmd("protect", t.protect, () => doc.setDialog("protect"), has && idle),
     "-",
-    cmd("print", t.print, io.print, has && idle, "CmdOrCtrl+P"),
+    cmd("print", t.print, doc.print, has && idle, "CmdOrCtrl+P"),
   ];
   return { title: t.menuFile, items };
 }
 
+/** Opens the find box (menu and view bar). */
+export const FIND_KEY = "CmdOrCtrl+F";
+
 function editMenu(t: Messages, doc: Doc): MenuSection {
-  const { ws } = doc;
+  const { ws, find } = doc;
   const pages = !doc.inTool && ws.pages.length > 0;
+  const found = pages && find.open && find.count > 0;
   return {
     title: t.menuEdit,
     items: [
@@ -85,24 +116,37 @@ function editMenu(t: Messages, doc: Doc): MenuSection {
       "-",
       cmd("select-all", t.menuSelectAll, ws.selectAll, pages, "CmdOrCtrl+A"),
       cmd("deselect", t.menuDeselect, ws.clearSelection, pages && ws.selection.keys.size > 0),
+      "-",
+      cmd("find", t.find, find.show, pages, FIND_KEY),
+      cmd("find-next", t.findNext, find.next, found, "CmdOrCtrl+G"),
+      cmd("find-prev", t.findPrev, find.prev, found, "CmdOrCtrl+Shift+G"),
     ],
   };
 }
 
+/** Shows or hides ordinary annotations (menu and view bar). */
+export const ANNOTS_KEY = "CmdOrCtrl+Shift+H";
+
 function viewMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
-  const { view, setView, zoom, page, togglePanel } = doc.views;
+  const { view, setView, toolZoom, page, togglePanel, shown, toggleShown } = doc.views;
   const on = !doc.inTool && doc.ws.pages.length > 0;
   const paged = on && view.sidebar;
+  const { zoom } = doc;
+  const canZoomIn = zoom !== null && canZoom(zoom.level, 1);
+  const canZoomOut = zoom !== null && canZoom(zoom.level, -1);
+  const zoomedTool = doc.inTool && zoom !== null;
   const set = (change: Partial<ViewSettings>) => () => setView(change);
   return {
     title: t.menuView,
     items: [
       check("panel", t.viewPanel, view.sidebar && view.panel, togglePanel, on, "CmdOrCtrl+Alt+S"),
       check("grid", t.viewGrid, !view.sidebar, set({ sidebar: !view.sidebar }), on, "CmdOrCtrl+Alt+G"),
+      check("annots", t.annotsMenu, shown.annots, () => toggleShown("annots"), on, ANNOTS_KEY),
+      check("signed", t.signedMenu, shown.signed, () => toggleShown("signed"), on),
       "-",
-      cmd("zoom-in", t.viewZoomIn, () => zoom(1), paged && canZoom(view.zoom, 1), "CmdOrCtrl+="),
-      cmd("zoom-out", t.viewZoomOut, () => zoom(-1), paged && canZoom(view.zoom, -1), "CmdOrCtrl+-"),
-      check("fit-page", t.viewFitPage, view.fit === "page" && view.zoom === 1, set({ fit: "page", zoom: 1 }), paged, "CmdOrCtrl+0"),
+      cmd("zoom-in", t.viewZoomIn, () => zoom?.step(1), canZoomIn, "CmdOrCtrl+="),
+      cmd("zoom-out", t.viewZoomOut, () => zoom?.step(-1), canZoomOut, "CmdOrCtrl+-"),
+      check("fit-page", t.viewFitPage, zoomedTool ? zoom.level === 1 : view.fit === "page" && view.zoom === 1, zoomedTool ? toolZoom.reset : set({ fit: "page", zoom: 1 }), paged || zoomedTool, "CmdOrCtrl+0"),
       check("fit-width", t.viewFitWidth, view.fit === "width" && view.zoom === 1, set({ fit: "width", zoom: 1 }), paged, "CmdOrCtrl+9"),
       check("continuous", t.viewContinuous, view.continuous, set({ continuous: !view.continuous }), paged),
       check("two-up", t.viewTwoUp, view.twoUp, set({ twoUp: !view.twoUp }), paged),
@@ -147,7 +191,7 @@ export type HelpPage = "manual" | "licenses";
 function helpMenu(t: Messages, app: MenuApp): MenuSection {
   return {
     title: t.menuHelp,
-    items: [cmd("help-manual", t.helpManual, () => app.openHelp("manual")), cmd("help-licenses", t.helpLicenses, () => app.openHelp("licenses"))],
+    items: [cmd("help-manual", t.helpManual, () => app.openHelp("manual")), cmd("help-licenses", t.helpLicenses, () => app.openHelp("licenses")), ...(app.showNews ? [cmd("whats-new", t.whatsNewMenu, app.showNews)] : [])],
   };
 }
 
@@ -156,8 +200,8 @@ export function buildMenus(t: Messages, doc: Doc, app: MenuApp): MenuSection[] {
   return [...appItems, fileMenu(t, doc, app), editMenu(t, doc), viewMenu(t, doc, app), pageMenu(t, doc), toolsMenu(t, doc, app), helpMenu(t, app)];
 }
 
+const signatureOf = (items: readonly MenuItemSpec[]): string =>
+  items.map((i) => (i === "-" ? "-" : `${i.id}:${i.label}:${+i.enabled}:${i.checked ?? ""}${i.items ? `(${signatureOf(i.items)})` : ""}`)).join(",");
+
 /** Changes when anything shown in the menus changes (labels, enabled, checked). */
-export const menuSignature = (menus: readonly MenuSection[]) =>
-  menus
-    .map((m) => m.title + m.items.map((i) => (i === "-" ? "-" : `${i.id}:${i.label}:${+i.enabled}:${i.checked ?? ""}`)).join(","))
-    .join("|");
+export const menuSignature = (menus: readonly MenuSection[]) => menus.map((m) => m.title + signatureOf(m.items)).join("|");

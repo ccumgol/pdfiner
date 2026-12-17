@@ -43,6 +43,14 @@ describe("ThumbnailStore", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("keeps pictures with and without annotations apart", async () => {
+    const { store, calls } = makeStore();
+    const shown = await store.request(1, 0, 320, 640).promise;
+    const hidden = await store.request(1, 0, 320, 640, 0, { annots: false, signed: true }).promise;
+    expect(hidden).not.toBe(shown);
+    expect(calls).toEqual([{ docId: 1, index: 0, scale: 0.5 }, { docId: 1, index: 0, scale: 0.5, shown: { annots: false, signed: true } }]);
+  });
+
   it("keeps one URL when two requests for the same page race", async () => {
     const { store, calls, revoked } = makeStore();
     const [a, b] = await Promise.all([store.request(1, 0, 320, 612).promise, store.request(1, 0, 320, 612).promise]);

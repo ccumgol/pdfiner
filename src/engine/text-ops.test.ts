@@ -23,3 +23,25 @@ describe("page text", () => {
     expect(found.y + found.h / 2).toBeCloseTo(210, -1);
   });
 });
+
+describe("searching a page", () => {
+  const searchOn = (bytes: Uint8Array, query: string) => {
+    const state = new EngineState();
+    const { docId } = handlers.open(state, { bytes });
+    return handlers.search(state, { docId, index: 0, query });
+  };
+
+  it("finds the words in any case, with their place", () => {
+    const line = { text: "Sunday service", x: 100, y: 200, w: 240, h: 20 };
+    const bytes = composePdf([{ doc: openPdf(makeScanPdf("jpeg", 0)), srcIndex: 0, rotation: 0, ocr: [line] }]);
+    const { hits, hasText } = searchOn(bytes, "SERVICE");
+    expect(hasText).toBe(true);
+    expect(hits).toHaveLength(1);
+    expect(hits[0][0].x).toBeGreaterThan(180);
+    expect(hits[0][0].y + hits[0][0].height / 2).toBeCloseTo(210, -1);
+  });
+
+  it("says when a page has no text to search", () => {
+    expect(searchOn(makeScanPdf("jpeg", 0), "a")).toEqual({ hits: [], hasText: false });
+  });
+});

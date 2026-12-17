@@ -39,6 +39,17 @@
     "shortDescription": "Straighten, crop, merge, split and annotate PDFs",
     "longDescription": "A free, open-source PDF editor for macOS and Windows. Cleans up scans (straighten, crop to paper sizes), merges, splits, annotates, fills forms and edits text. Everything stays on your computer.",
     "licenseFile": "../LICENSE",
+    "fileAssociations": [
+      {
+        "ext": ["pdf"],
+        "contentTypes": ["com.adobe.pdf"],
+        "name": "PDF document",
+        "description": "PDF document",
+        "role": "Editor",
+        "mimeType": "application/pdf",
+        "rank": "Alternate"
+      }
+    ],
     "macOS": {
       "minimumSystemVersion": "11.0"
     },

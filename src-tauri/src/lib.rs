@@ -1,16 +1,27 @@
+mod default_app;
 mod doc_window;
 mod dragout;
 mod files;
 mod google_fonts;
 mod mcp;
 mod ocr;
+mod recent;
 mod scanner;
+mod support;
+mod unsaved;
 
 use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Has to be the first plugin: a second PDFiner hands over its files and ends before anything else starts.
+    #[cfg(target_os = "windows")]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+        report(doc_window::open_from_system(app, argument_files(args, std::path::Path::new(&cwd))));
+        doc_window::bring_forward(app);
+    }));
+    builder
         .plugin(tauri_plugin_dialog::init())
         // Updates on macOS, where PDFiner is downloaded directly (the web side only checks there;
         // the Microsoft Store updates the Windows app). Releases list them in latest.json.
@@ -21,9 +32,18 @@ pub fn run() {
         .manage(mcp::McpBridge::default())
         .manage(doc_window::DocWindows::default())
         .manage(dragout::DragOut::default())
+        .manage(unsaved::Unsaved::default())
+        .manage(recent::RecentLock::default())
         .setup(|_app| {
+            #[cfg(target_os = "macos")]
+            unsaved::guard_quit(_app.handle());
             scanner::clean_old_scans();
             dragout::clean_old_drags();
+            // Windows hands over double-clicked files as arguments; macOS with RunEvent::Opened.
+            #[cfg(not(target_os = "macos"))]
+            report(std::env::current_dir().map_err(|e| format!("no current folder: {e}")).and_then(|cwd| {
+                doc_window::open_from_system(_app.handle(), argument_files(std::env::args_os(), &cwd))
+            }));
             Ok(())
         })
         .on_window_event(on_window_event)
@@ -53,14 +73,38 @@ pub fn run() {
             doc_window::start_files,
             dragout::drag_out,
             ocr::ocr_image,
+            support::open_support_page,
+            unsaved::set_unsaved,
+            unsaved::any_unsaved,
+            recent::recent_files,
+            recent::note_recent,
+            recent::open_recent,
+            recent::clear_recent,
+            default_app::is_default_pdf_app,
+            default_app::make_default_pdf_app,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
-        .run(|app, event| {
-            if let RunEvent::Exit = event {
-                mcp::shutdown(&app.state::<mcp::McpBridge>());
+        .run(|app, event| match event {
+            RunEvent::Exit => mcp::shutdown(&app.state::<mcp::McpBridge>()),
+            #[cfg(target_os = "macos")]
+            RunEvent::Opened { urls } => {
+                report(doc_window::open_from_system(app, urls.iter().filter_map(|u| u.to_file_path().ok())));
             }
+            _ => {}
         });
+}
+
+fn report(result: Result<(), String>) {
+    if let Err(e) = result {
+        eprintln!("{e}");
+    }
+}
+
+/// The files named on a command line (its first part is the program) that was given in folder `cwd`.
+#[cfg(any(not(target_os = "macos"), test))]
+fn argument_files<A: AsRef<std::path::Path>>(args: impl IntoIterator<Item = A>, cwd: &std::path::Path) -> Vec<std::path::PathBuf> {
+    args.into_iter().skip(1).map(|a| cwd.join(a)).collect()
 }
 
 fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
@@ -75,7 +119,10 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
             files::handle_drop(app, label, paths, (position.x / scale, position.y / scale));
         }
         WindowEvent::Focused(true) => doc_window::focused(&app.state::<doc_window::DocWindows>(), label),
-        WindowEvent::Destroyed => doc_window::closed(app, label),
+        WindowEvent::Destroyed => {
+            unsaved::closed(app, label);
+            doc_window::closed(app, label);
+        }
         _ => {}
     }
 }
@@ -84,4 +131,18 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
 /// passes tool calls to the running app. No window is opened.
 pub fn run_mcp() {
     mcp::stdio::run();
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::{Path, PathBuf};
+
+    use super::argument_files;
+
+    #[test]
+    fn argument_files_leave_out_the_program_and_start_from_the_folder() {
+        let files = argument_files(["pdfiner", "계약서.pdf", "/tmp/a b.pdf"], Path::new("/docs"));
+        assert_eq!(files, [PathBuf::from("/docs/계약서.pdf"), PathBuf::from("/tmp/a b.pdf")]);
+        assert!(argument_files(["pdfiner"], Path::new("/docs")).is_empty());
+    }
 }

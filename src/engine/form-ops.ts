@@ -2,6 +2,7 @@
 // into composed files, and writing the values the user typed. XFA forms
 // (Adobe LiveCycle) are not supported; they are only detected.
 import * as mupdf from "mupdf";
+import { addFieldFonts, nameApart, noFields, type NewFields } from "./field-ops";
 import type { PageRect } from "./pdf-ops";
 
 export type FieldKind = "text" | "checkbox" | "radio" | "choice" | "other";
@@ -123,11 +124,12 @@ function mergeFonts(out: mupdf.PDFDocument, into: mupdf.PDFObject, map: mupdf.PD
 /**
  * Gives `out` an /AcroForm listing the fields its pages carry, with the
  * default appearance and fonts of the sources (needed to draw typed text).
- * XFA is left out: the composed file is a plain AcroForm.
+ * Fields just drawn (`made`) get names of their own. XFA is left out: the composed file is a plain AcroForm.
  */
-export function finishForm(out: mupdf.PDFDocument, maps: ReadonlyMap<mupdf.PDFDocument, mupdf.PDFGraftMap>): void {
+export function finishForm(out: mupdf.PDFDocument, maps: ReadonlyMap<mupdf.PDFDocument, mupdf.PDFGraftMap>, made: NewFields = noFields()): void {
   const tops = topFields(out);
   if (tops.length === 0) return;
+  nameApart(out, tops, made);
   const form = out.newDictionary();
   const fields = out.newArray();
   tops.forEach((f) => fields.push(f));
@@ -140,6 +142,7 @@ export function finishForm(out: mupdf.PDFDocument, maps: ReadonlyMap<mupdf.PDFDo
     if (form.get("DA").isNull() && da.isString()) form.put("DA", da.asString());
     mergeFonts(out, resources, map, srcForm);
   });
+  if (made.tops.length > 0) addFieldFonts(out, resources);
   form.put("DR", resources);
   out.getTrailer().get("Root").put("AcroForm", out.addObject(form));
 }

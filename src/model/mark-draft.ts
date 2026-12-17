@@ -3,6 +3,7 @@
 // page's unrotated space.
 import { DEFAULT_TEXT_BOX, withTextBoxLook, type TextBoxLook } from "./text-box";
 import type { CropRect } from "./crop";
+import { isToggle, type FieldType } from "./field-marks";
 import type { Rotation } from "./pages";
 import {
   markBounds,
@@ -43,6 +44,10 @@ export type MarkStyle = {
   readonly webFont?: string;
   /** Background, margin and text placement of text boxes. */
   readonly textBox: TextBoxLook;
+  /** Text boxes are filled into the page, not notes on it. */
+  readonly filled: boolean;
+  /** The kind of form field the field tool makes. */
+  readonly field: FieldType;
 };
 export type DrawTool =
   | "whiteout" | "rect" | "roundrect" | "ellipse" | "line" | "arrow" | "bigarrow" | "elbow" | "highlight" | "ink" | "erase"
@@ -55,7 +60,7 @@ export const DRAW_TOOLS: readonly string[] = [
 export const DEFAULT_STYLE: MarkStyle = {
   color: [0.85, 0.1, 0.1], width: 2, fontSize: 14, fill: false, eraserWidth: 12,
   pen: "pen", mosaic: "pixelate", strength: 8, round: false, zoom: 2, serif: false, keepFont: true,
-  textBox: DEFAULT_TEXT_BOX,
+  textBox: DEFAULT_TEXT_BOX, filled: false, field: "text",
 };
 /** Corner radius of rounded rectangles, in points. */
 export const ROUND_RADIUS_PT = 8;
@@ -128,6 +133,12 @@ export function isUsable(m: Mark): boolean {
   return b.width >= MIN_MARK_PT && b.height >= MIN_MARK_PT;
 }
 
+/** The text box as part of the page, or as an ordinary annotation. */
+export function withFilled(m: TextMark, filled: boolean): TextMark {
+  const { filled: _f, ...rest } = m;
+  return filled ? { ...rest, filled: true } : rest;
+}
+
 /**
  * An empty text box whose top-left corner on screen is at `at`, reading
  * upright on a page turned `turn`, kept on the page.
@@ -139,7 +150,7 @@ export function newTextMark(id: string, at: Point, style: MarkStyle, page: CropR
   const x = Math.min(Math.max(box.x, page.x), page.x + page.width - width);
   const y = Math.min(Math.max(box.y, page.y), page.y + page.height - height);
   const plain: TextMark = { id, kind: "text", rect: { x, y, width, height }, text: "", size: style.fontSize, color: style.color };
-  const mark = withTextBoxLook(plain, style.textBox);
+  const mark = withFilled(withTextBoxLook(plain, style.textBox), style.filled);
   return turn ? { ...mark, turn } : mark;
 }
 
@@ -193,17 +204,56 @@ export function hitTest(marks: readonly Mark[], p: Point, slop = HIT_SLOP_PT): M
   return null;
 }
 
-/** Bounds with their bottom-right corner dragged to `corner`, never below MIN_MARK_PT. */
-export function resizeFromCorner(bounds: CropRect, corner: Point, keepAspect: boolean): CropRect {
-  let width = Math.max(MIN_MARK_PT, corner.x - bounds.x);
-  let height = Math.max(MIN_MARK_PT, corner.y - bounds.y);
+/** A corner of a mark's box, in page space (top is north). */
+export type Corner = "nw" | "ne" | "se" | "sw";
+export const CORNERS: readonly Corner[] = ["nw", "ne", "se", "sw"];
+/** The page corner shown at the bottom right when the page is turned. */
+const SHOWN_SE: Readonly<Record<Rotation, Corner>> = { 0: "se", 90: "ne", 180: "nw", 270: "sw" };
+
+/** Marks drawn from one point to another: their ends are dragged, not a box. */
+export type EndedMark = Extract<Mark, { from: Point; to: Point }>;
+export const hasEnds = (m: Mark): m is EndedMark => m.kind === "line" || m.kind === "arrow" || m.kind === "bigarrow" || m.kind === "elbow";
+
+/** Notes have one size, and a rewritten line stays where the old one was. */
+export const isResizable = (m: Mark) => m.kind !== "note" && m.kind !== "edittext";
+
+/** Flags are often made to fit the line they point at, so all their corners can be dragged right away. */
+const ALL_CORNERS_WHEN_NEW: readonly string[] = ["signhere"];
+
+/**
+ * The corners to drag on the selected mark. While its tool is still chosen
+ * there is only the one shown at the bottom right, out of the way of the
+ * next mark (a highlight starts at the left edge, right below the last one).
+ * A `small` mark also has only that one, to leave room for moving it.
+ */
+export function cornersFor(m: Mark, selecting: boolean, turn: Rotation, small = false): readonly Corner[] {
+  if (!isResizable(m) || hasEnds(m)) return [];
+  if (small) return [SHOWN_SE[turn]];
+  return selecting || ALL_CORNERS_WHEN_NEW.includes(m.kind) ? CORNERS : [SHOWN_SE[turn]];
+}
+
+/** Marks placed with a click: pressing the new one again moves it instead of putting another on top. */
+const PLACED: readonly string[] = ["signhere", "badge", "text", "note", "callout", "field"];
+export const movesWhenNew = (m: Mark) => PLACED.includes(m.kind);
+
+/** Pens and erasers go on stroke after stroke, so a new stroke is not selected (a handle would be in the way). */
+export const selectsWhenMade = (m: Mark) => m.kind !== "ink" && m.kind !== "erase";
+
+/** Bounds with one corner (the bottom-right unless said) dragged to `to`; the opposite corner stays. Never below MIN_MARK_PT. */
+export function resizeFromCorner(bounds: CropRect, to: Point, keepAspect: boolean, corner: Corner = "se"): CropRect {
+  const west = corner.endsWith("w");
+  const north = corner.startsWith("n");
+  const right = bounds.x + bounds.width;
+  const bottom = bounds.y + bounds.height;
+  let width = Math.max(MIN_MARK_PT, west ? right - to.x : to.x - bounds.x);
+  let height = Math.max(MIN_MARK_PT, north ? bottom - to.y : to.y - bounds.y);
   if (keepAspect && bounds.width > 0 && bounds.height > 0) {
     const ratio = bounds.width / bounds.height;
     if (width / height > ratio) height = width / ratio;
     else width = height * ratio;
   }
-  return { x: bounds.x, y: bounds.y, width, height };
+  return { x: west ? right - width : bounds.x, y: north ? bottom - height : bounds.y, width, height };
 }
 
 /** Pictures, pen strokes, flags and round things keep their shape when resized. */
-export const keepsAspect = (m: Mark) => ["image", "ink", "signhere", "badge", "magnifier"].includes(m.kind);
+export const keepsAspect = (m: Mark) => (m.kind === "field" && isToggle(m.field)) || ["image", "ink", "signhere", "badge", "magnifier"].includes(m.kind);

@@ -1,7 +1,7 @@
 // The icon of each annotate tool (Lucide, ISC licence).
 import {
   ArrowBigRight, ArrowUpRight, Circle, CornerDownRight, Eraser, Flag, Flashlight, FormInput, Grid3x3, Hash, Highlighter,
-  Image, MessageSquare, MousePointer2, PaintRoller, Pencil, RectangleHorizontal, Signature, Slash, Square,
+  Image, MessageSquare, MousePointer2, PaintRoller, Pencil, RectangleEllipsis, RectangleHorizontal, Signature, Slash, Square,
   SquareRoundCorner, Stamp, StickyNote, TextCursorInput, Type, ZoomIn, type LucideIcon,
 } from "lucide-react";
 import type { MarkTool } from "../../i18n/marks-messages";
@@ -33,4 +33,5 @@ export const TOOL_ICONS: Record<MarkTool, LucideIcon> = {
   badge: Hash,
   spotlight: Flashlight,
   magnifier: ZoomIn,
+  field: RectangleEllipsis,
 };

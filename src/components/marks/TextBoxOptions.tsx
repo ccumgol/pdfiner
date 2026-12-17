@@ -1,5 +1,5 @@
 // Text box options in the annotate bar: background, inner margin and where
-// the text sits. They apply to the selected box, else to the next new one.
+// the text sits, and whether it is part of the page. They apply to the selected box, else to the next new one.
 import {
   AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart,
   TextAlignCenter, TextAlignEnd, TextAlignStart, type LucideIcon,
@@ -61,8 +61,13 @@ export function TextBoxOptions({ st }: { st: AnnotateState }) {
   const t = useMessages();
   const look = shownLook(st);
   const set = (change: Partial<TextBoxLook>) => st.setStyle({ textBox: { ...look, ...change } });
+  const filled = st.selected?.kind === "text" ? st.selected.filled === true : st.style.filled;
   return (
     <>
+      <label className="annotate-field" data-tip={t.markFilledHint}>
+        <input type="checkbox" checked={filled} onChange={(e) => st.setStyle({ filled: e.target.checked })} />
+        {t.markFilled}
+      </label>
       <label className="annotate-field">
         <input type="checkbox" checked={look.fill !== null} onChange={(e) => set({ fill: e.target.checked ? FIRST_FILL : null })} />
         {t.markBackground}

@@ -1,8 +1,11 @@
 // The view bar: the page panel switch, paging, and how pages are fitted.
 // Icons with tooltips (names too when "Show Button Names" is on).
-import { BookOpen, ChevronLeft, ChevronRight, MoveHorizontal, LayoutGrid, RectangleVertical, Rows3, ZoomIn, ZoomOut } from "lucide-react";
+import { BookOpen, Search, ChevronLeft, ChevronRight, MoveHorizontal, LayoutGrid, RectangleVertical, Rows3, ZoomIn, ZoomOut } from "lucide-react";
 import { useMessages } from "../i18n/context";
 import { canZoom, type ViewSettings } from "../model/view";
+import type { AnnotGroup, Shown } from "../model/annots-shown";
+import { FIND_KEY } from "../state/menu-commands";
+import { AnnotsButton } from "./AnnotsButton";
 import { IconButton } from "./ui/IconButton";
 
 type Props = {
@@ -14,15 +17,21 @@ type Props = {
   page: number;
   total: number;
   onPage: (delta: -1 | 1) => void;
+  /** Which annotations are drawn on the pages. */
+  shown: Shown;
+  onToggleShown: (group: AnnotGroup) => void;
+  onFind: () => void;
   /** Shown in the top bar (split view) rather than at the bottom. */
   inTopBar?: boolean;
 };
 
-export function ViewBar({ view, onChange: set, onZoom, page, total, onPage, inTopBar }: Props) {
+export function ViewBar({ view, onChange: set, onZoom, page, total, onPage, shown, onToggleShown, onFind, inTopBar }: Props) {
   const t = useMessages();
   return (
     <div className={inTopBar ? "view-bar view-bar-top" : "view-bar"} role="toolbar" aria-label={t.menuView}>
       <IconButton icon={LayoutGrid} label={t.viewGrid} hint={t.viewGridHint} shortcut="CmdOrCtrl+Alt+G" pressed={!view.sidebar} onClick={() => set({ sidebar: !view.sidebar })} />
+      <IconButton icon={Search} label={t.find} shortcut={FIND_KEY} onClick={onFind} />
+      <AnnotsButton shown={shown} onToggle={onToggleShown} below={inTopBar} />
       {view.sidebar && (
         <>
           <span className="sep" />

@@ -2,8 +2,8 @@
 // (src-tauri/src/files.rs); in a plain browser it falls back to
 // browser-files.ts so the UI can be developed and tested there.
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask } from "@tauri-apps/plugin-dialog";
 import * as browser from "./browser-files";
 
@@ -25,7 +25,8 @@ const tauri = {
   readOpened: async (id: number): Promise<Uint8Array> =>
     new Uint8Array(await invoke<ArrayBuffer>("read_opened", { id })),
 
-  pickSaveTarget: (sourceId: number) => invoke<SaveTarget | null>("pick_save_target", { sourceId }),
+  /** `finalCopy` suggests a name ending in "_final" instead of "_edited". */
+  pickSaveTarget: (sourceId: number, finalCopy = false) => invoke<SaveTarget | null>("pick_save_target", { sourceId, finalCopy }),
 
   overwriteTarget: (sourceId: number) => invoke<SaveTarget | null>("overwrite_target", { sourceId }),
 
@@ -48,7 +49,8 @@ const tauri = {
 
   /** PDFs dropped onto this window (already registered on the Rust side). */
   onPdfDropped: (handler: (files: OpenedFile[], at: DropPoint) => void) =>
-    listen<Dropped>(DROPPED_EVENT, ({ payload }) => handler(payload.files, { x: payload.x, y: payload.y })),
+    // This window only: a plain `listen` hears what is sent to the other windows too.
+    getCurrentWindow().listen<Dropped>(DROPPED_EVENT, ({ payload }) => handler(payload.files, { x: payload.x, y: payload.y })),
 
   /** Where files being dragged over this window are (null when they leave or drop). */
   onFileDragOver: (handler: (at: DropPoint | null) => void) =>

@@ -38,7 +38,7 @@ async function openScan(ws: Workspace, pages: number, dpi: number) {
   const transfer = images.map((b) => b.buffer as ArrayBuffer);
   const { bytes } = await ws.engine().call("imagesToPdf", { images, dpi }, transfer);
   const file = await registerScan(bytes, scanFileName(new Date()));
-  await ws.addFiles([file]);
+  await ws.addFiles([file], null, { unsaved: true });
 }
 
 export function useScanner(ws: Workspace) {

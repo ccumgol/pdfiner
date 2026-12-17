@@ -104,6 +104,7 @@ function markFrom(spec: Args, page: PageRef): Mark {
       return {
         id, kind: "text", rect: checkRect(spec.rect, page), text: checkText(spec.text, "text", MAX_MARK_TEXT),
         size: numberIn(spec.size, DEFAULT_TEXT_SIZE, MIN_TEXT_SIZE, MAX_TEXT_SIZE, "size"), color: parseColor(spec.color, BLACK), ...turnOf(page),
+        ...(spec.filled === true ? { filled: true as const } : {}),
       };
     case "highlight":
       return { id, kind: "highlight", rect: checkRect(spec.rect, page), color: parseColor(spec.color, YELLOW) };
@@ -184,7 +185,7 @@ async function placeStamp(ctx: McpContext, args: Args) {
   const width = numberIn(args.width, DEFAULT_STAMP_WIDTH, 10, page.width, "width");
   const rect = checkRect({ ...checkPoint(args.at, page, "at"), width, height: width / stamp.aspect }, page);
   const asset = await ctx.stampAsset(stamp.id);
-  const mark: Mark = { id: newMarkId(), kind: "image", rect, asset, ...turnOf(page) };
+  const mark: Mark = { id: newMarkId(), kind: "image", rect, asset, signed: true, ...turnOf(page) };
   await ctx.markPage(page.key, (marks) => [...marks, mark]);
   return { added: 1, id: mark.id };
 }

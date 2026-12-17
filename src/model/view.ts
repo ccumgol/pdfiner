@@ -50,6 +50,22 @@ export function stepZoom(zoom: number, direction: 1 | -1): number {
 export const canZoom = (zoom: number, direction: 1 | -1) =>
   direction > 0 ? zoom < ZOOM_MAX - ZOOM_EPSILON : zoom > ZOOM_MIN + ZOOM_EPSILON;
 
+/** How fast the wheel zooms: the size changes by about a fifth per notch of a mouse wheel (100 pixels). */
+const WHEEL_ZOOM_PER_PX = 0.002;
+/** One wheel event counts as at most this much, so a fast wheel does not jump. */
+const WHEEL_MAX_PX = 120;
+/** A wheel that counts in lines or pages, in pixels. */
+const WHEEL_UNIT_PX: Readonly<Record<number, number>> = { 1: 16, 2: 400 };
+
+/** How much a wheel turn held with Cmd/Ctrl enlarges: above 1 for turning away from you. */
+export function wheelZoomFactor(deltaY: number, deltaMode = 0): number {
+  const px = deltaY * (WHEEL_UNIT_PX[deltaMode] ?? 1);
+  return Math.exp(-Math.max(-WHEEL_MAX_PX, Math.min(px, WHEEL_MAX_PX)) * WHEEL_ZOOM_PER_PX);
+}
+
+/** `zoom` times `factor`, within the zoom steps. */
+export const scaleZoom = (zoom: number, factor: number) => Math.max(ZOOM_MIN, Math.min(zoom * factor, ZOOM_MAX));
+
 const VIEW_KEY = "pdfiner.view";
 
 /** Page positions shown together: [0], [1], … or [0, 1], [2, 3], … */

@@ -36,6 +36,10 @@ export type PageRef = {
   readonly bookmarks?: readonly Bookmark[];
   /** Coloured tags (see page-tags.ts). */
   readonly tags?: readonly PageTag[];
+  /** The page in the file has ordinary annotations. */
+  readonly annots?: true;
+  /** The page in the file has signatures or stamps. */
+  readonly signed?: true;
 };
 
 let keyCounter = 0;
@@ -47,6 +51,8 @@ type FoundPage = {
   height: number;
   bookmarks?: readonly { title: string; level: number }[];
   tags?: readonly string[];
+  annots?: true;
+  signed?: true;
 };
 
 export function pagesFromDoc(docId: DocId, pages: readonly FoundPage[]): PageRef[] {
@@ -54,7 +60,7 @@ export function pagesFromDoc(docId: DocId, pages: readonly FoundPage[]): PageRef
     const page: PageRef = { key: newKey(), docId, srcIndex: p.index, rotation: 0, width: p.width, height: p.height };
     const bookmarks = (p.bookmarks ?? []).map((b) => ({ id: newBookmarkId(), title: b.title, level: b.level }));
     const tags = (p.tags ?? []).filter(isPageTag);
-    return { ...page, ...(bookmarks.length > 0 ? { bookmarks } : {}), ...(tags.length > 0 ? { tags } : {}) };
+    return { ...page, ...(bookmarks.length > 0 ? { bookmarks } : {}), ...(tags.length > 0 ? { tags } : {}), ...(p.annots ? { annots: true } : {}), ...(p.signed ? { signed: true } : {}) };
   });
 }
 
