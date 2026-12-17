@@ -54,6 +54,17 @@ The Microsoft Store keeps it **up to date**. To **uninstall**, right-click PDFin
 
 ---
 
+### Make PDFiner your default PDF app
+
+PDF files can open in PDFiner when you double-click them.
+
+- **Mac**: [Settings](#13-settings) → **Make PDFiner the Default**. Or in Finder, right-click a PDF → **Get Info** → **Open with**, pick PDFiner and click **Change All…**.
+- **Windows**: Settings → **Open Windows Settings**, then type `.pdf` in the page that opens and pick PDFiner. Windows does not let an app make itself the default, so the choice is yours to make.
+
+The first time a new version starts, a window lists what it added. See it again with **Help → What's New**.
+
+---
+
 ## 2. A tour of the window
 
 ![The PDFiner window: thumbnails on the left, the page in the middle, the properties panel on the right](../../design/store/en/4-split.png)
@@ -64,10 +75,12 @@ The Microsoft Store keeps it **up to date**. To **uninstall**, right-click PDFin
 | **Sidebar (left)** | Four tabs: **Pages** (thumbnails), **Contents** (bookmarks), **Marks** (what you added), **Tags** (colour tags). Open and close it with ⌥⌘S |
 | **Middle** | The pages themselves; scroll to move through them |
 | **Properties panel (right)** | What you can do with the selected pages, and the options of the command in use |
-| **View bar (bottom)** | All thumbnails (⌥⌘G), page navigation, zoom, Fit Page / Fit Width, Continuous / Two Pages |
+| **View bar (bottom)** | All thumbnails (⌥⌘G), hide / show annotations (⇧⌘H), page navigation, zoom, Fit Page / Fit Width, Continuous / Two Pages |
 
 - Hover an icon to see its name and shortcut. If icons alone are confusing, turn on **View → Show Button Names**.
-- Zoom with ⌘= / ⌘-; click the percentage to go back to the fitted size.
+- Zoom with ⌘= / ⌘-, or **hold ⌘ (Ctrl on Windows) and turn the mouse wheel**; click the percentage to go back to the fitted size.
+
+- Drag the sidebar's right edge to change its width, also while annotating or cropping.
 
 ### The sidebar's four tabs
 
@@ -86,6 +99,7 @@ The Microsoft Store keeps it **up to date**. To **uninstall**, right-click PDFin
 
 - Choose **File → Open PDF…** (⌘O), or drop PDF files on the window.
 - When the window already has a document, the file opens in a **new window**. Each window has its own pages and its own undo (New Window: ⌘N).
+- **File → Open Recent** lists up to ten recent files. **Clear Menu** empties the list, which is kept only on this computer.
 - Password-protected PDFs ask for the password when opened.
 
 ### Merging (inserting)
@@ -211,20 +225,35 @@ Click the **Add & annotate** tab at the top (⇧⌘A) to show its toolbar.
 | **Removing** | Whiteout, Content eraser (fills with the paper colour), Scan eraser, Mosaic |
 | **Shapes** | Highlight, Pen, Rectangle, Rounded rectangle, Ellipse, Line, Arrow, Bold arrow, Bent arrow |
 | **Emphasis** | Number badge, Spotlight, Magnifier |
+| **Forms** | Make form field ([Making form fields](#making-form-fields)) |
 
 ### Basics
 
 1. Pick a tool, then click or drag on the page.
-2. With **Select**, drag a mark to move it and its bottom-right handle to resize it.
-3. **Double-click** text boxes and notes to edit them.
-4. Press Delete (or Backspace) to remove the selected mark.
+2. A mark you just made shows handles, so you can resize it at once. Its tool stays chosen for the next one (pens and erasers draw on without handles).
+3. For earlier marks, use **Select**: drag a mark to move it and its corner handles to resize it.
+4. **Double-click** text boxes and notes to edit them.
+5. Press Delete (or Backspace) to remove the selected mark.
+
+### My tools
+
+Press the **star** at the start of the bar, then click the tools you use often: they gather at the front of the bar. Click one again to take it out, and press the star once more when you are done.
 
 ### Options
 
 - **Text box**: the top bar sets a background (tick it, then pick a colour), a margin in points, and horizontal and vertical alignment.
+- **Part of the page**: turn this on for a name or date you write into a contract or form (it starts off). The text then stays when annotations are hidden and is always in prints and in a copy to send. A text box without it is an ordinary annotation, like a note.
 - **Font size**: type any size (in half points) and press Enter, or pick a common size from the ▾.
 - **Bold arrow**: when selected it shows a yellow dot in the middle; drag it to bend the arrow.
 - **Stacking order**: select a mark and use Bring to Front, Bring Forward, Send Backward, Send to Back.
+
+### Finding text
+
+Choose **Edit → Find…** (⌘F) or the magnifier button in the view bar and type. Matches are marked on the pages; Enter or ⌘G goes to the next one, ⇧⌘G to the previous. Capital and small letters count as the same. Scanned pages can be searched only after **Recognize Text**.
+
+### Hiding annotations
+
+The **eye button** in the view bar, or the View menu, shows and hides ordinary annotations (notes, shapes, text boxes, pictures, Sign Here flags) and signatures with stamps separately. ⇧⌘H switches only the ordinary annotations. Nothing is deleted; turn them on again to bring them back. Text boxes marked **Part of the page**, whiteouts, erased areas, mosaics, rewritten text and form entries always stay.
 
 ### The removing tools
 
@@ -278,15 +307,29 @@ Rewrite text that is already in the PDF.
 When a PDF has form fields (AcroForm), Add & annotate shows the **Fill form** tool. Click the fields, type or tick, and save.
 XFA forms cannot be filled; PDFiner says so when opening them.
 
+### Making form fields
+
+Make a form for others to fill in.
+
+1. In Add & annotate, click **Make form field** (at the end of the bar) and choose a kind above: **Text**, **Text, several lines**, **Check box**, **Radio button** or **Drop-down list**.
+2. Click where the field goes, or drag its size. Resize it with the handle.
+3. Above, set its **Name** and whether it is **Required**. For a drop-down list, type one option on each line under **Options…**.
+4. Save. In the saved file the fields can be filled in with PDFiner or another PDF app.
+
+- Of the **radio buttons** with the same **Question**, only one can be chosen. Change the question's name to start a new one.
+- Once a saved file is opened again, its fields can only be filled in. Finish moving and resizing them before you close the document.
+- The blue tint and the names show only while you work; the file gets a thin frame.
+
 ### Signatures and stamps
 
 1. In Add & annotate, click **Signature**.
-2. Pick one of your **Saved signatures**, **Draw a new signature** with the mouse or trackpad, or **Use a picture…** of your signature.
+2. Pick one of your **Saved signatures**, **Draw a new signature** with the mouse or trackpad, or **Use a picture…** of your signature. The picture shows in the window; take the paper away with **Remove the background**, then press **Save and use**.
 3. The signature is placed in the middle of the page. Drag it onto the signature line and resize it with the handle.
 
+- **Quick placing**: rest the pointer on the Signature or Stamp button to see the saved ones. Click one and then its place on the page, or drag it there.
 - Signatures are kept only on this computer, ready to reuse.
-- **Stamp**: register a transparent PNG such as a logo or seal and place it.
-- **Sign Here**: click where the signer should sign to put a yellow "Sign Here" flag (it always reads in English).
+- **Stamp**: register a picture such as a logo or seal and place it. A transparent PNG is best; **Remove the background** clears a white one.
+- **Sign Here**: click where the signer should sign to put a yellow "Sign Here" flag (it always reads in English). Drag to choose its size; the next flag takes the same size.
 
 ### Passwords
 
@@ -319,9 +362,23 @@ Asks once more, then changes the original file.
 - Not available when there is no original file, such as a fresh scan.
 - A document opened from a picture is never overwritten with a PDF; Save As opens instead.
 
+### Save a Copy to Send
+
+For sending signed papers. **File → Save a Copy to Send…**, or the same button in the properties panel.
+
+- Signatures and stamps become part of the page and cannot be moved or taken off. Form entries are fixed too.
+- Ordinary annotations are not in the file at all. A text box with a name or date goes in only when it is marked **Part of the page**. If any text box will be left out, the dialog lists its text, so check it.
+- **Include annotations** puts everything in, notes and Sign Here flags too.
+- The file can be read, printed and copied from, but not changed. Only PDF apps that respect the lock enforce this; some editors (PDFiner too) can still open and change it. If you need legally binding tamper protection, use a certificate-based digital signature.
+- The open document and the original stay as they are. The suggested name is `name_final.pdf`.
+
+### Closing without saving
+
+When you close a window with unsaved changes, or quit the app, PDFiner asks first: **Save As New File…**, **Don't Save** (the changes are lost) or **Cancel** (keep working). Exporting, printing and a copy to send do not count as saving this document.
+
 ### Printing
 
-**File → Print…** (⌘P) or the printer button in the toolbar. Every edit (marks, rewritten text, crops) is printed. Choose the printer, copies and page range in the system print dialog. Pages are sent as pictures, so a long document takes a moment to prepare.
+**File → Print…** (⌘P) or the printer button in the toolbar. Every edit (marks, rewritten text, crops) is printed. When the document has annotations or signatures, PDFiner first asks which to print: **Annotations**, **Signatures and stamps**, or both. For example, print the signature but not the notes and Sign Here flags. Text marked **Part of the page** is always printed. Choose the printer, copies and page range in the system print dialog. Pages are sent as pictures, so a long document takes a moment to prepare.
 
 ### Export as pictures
 
@@ -343,6 +400,7 @@ The gear button at the top, or ⌘, (the **PDFiner** menu on a Mac, the **Tools*
 | Show tooltips | Shows names and shortcuts when you hover an icon |
 | Show Button Names | Writes a name next to every icon (also in the View menu) |
 | Language | Same as the computer, 한국어, English |
+| Default PDF app | [Opens PDF files in PDFiner](#make-pdfiner-your-default-pdf-app) |
 | Check for new versions (Mac) | Once a day asks GitHub whether a newer version is out; your documents are never sent |
 | AI connection | Opens the [AI assistant](#14-ai-assistant-mcp) settings |
 
@@ -383,8 +441,8 @@ For the full setup and the list of tools, see [the AI assistant section of the R
 
 1. Open the contract.
 2. In **Add & annotate → Signature**, pick or make a signature and drag it onto the signature line.
-3. Write the date with a **Text box**.
-4. Turn on **Bake marks into the pages** when saving so the recipient cannot move or remove the signature.
+3. Write the date with a **Text box** and turn on **Part of the page** in the top bar.
+4. Choose **File → Save a Copy to Send…**. The signature and the date go in; notes and Sign Here flags are left out. The recipient cannot move the signature or take it off.
 
 ### Combine two PDFs
 
@@ -422,6 +480,8 @@ On Windows press **Ctrl** for ⌘, **Alt** for ⌥ and **Shift** for ⇧.
 | ⌘S | Ctrl+S | Save As |
 | ⌘E | Ctrl+E | Export selected pages |
 | ⌘P | Ctrl+P | Print |
+| ⌘F | Ctrl+F | Find in the document |
+| ⌘G / ⇧⌘G | Ctrl+G / Ctrl+Shift+G | Next / previous match |
 | ⌘Z / ⇧⌘Z | Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
 | ⌘A | Ctrl+A | Select all pages |
 | ⌘[ / ⌘] | Ctrl+[ / Ctrl+] | Turn left / right |
@@ -430,8 +490,10 @@ On Windows press **Ctrl** for ⌘, **Alt** for ⌥ and **Shift** for ⇧.
 | ⇧⌘A | Ctrl+Shift+A | Add & annotate |
 | ⌥⌘S | Ctrl+Alt+S | Open / close the sidebar |
 | ⌥⌘G | Ctrl+Alt+G | All thumbnails |
+| ⇧⌘H | Ctrl+Shift+H | Hide / show ordinary annotations |
 | ⌘0 / ⌘9 | Ctrl+0 / Ctrl+9 | Fit page / fit width |
 | ⌘= / ⌘- | Ctrl+= / Ctrl+- | Zoom in / zoom out |
+| ⌘+mouse wheel | Ctrl+mouse wheel | Zoom in / zoom out |
 | ⌥⌘D | Ctrl+Alt+D | Split view |
 | ⌘, | Ctrl+, | Settings |
 

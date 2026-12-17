@@ -9,3 +9,5 @@ table { border-collapse: collapse; width: 100%; }
 td, th { text-align: left; border-bottom: 1px solid #d2d2d780; padding: 4px 6px; vertical-align: top; }
 .note { background: #0a84ff1a; border-radius: 6px; padding: 8px 12px; }
 pre { white-space: pre-wrap; font-size: 12px; background: #8881; padding: 12px; border-radius: 6px; }
+details { border-bottom: 1px solid #d2d2d780; padding: 4px 0; }
+summary { cursor: pointer; overflow-wrap: anywhere; }

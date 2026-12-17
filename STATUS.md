@@ -1,14 +1,15 @@
 # STATUS — PDFiner (PDF 에디터)
-> 마지막 갱신: 2026-12-15 · PDFiner 1.0.0 맥 출시(GitHub Releases 공개), Windows는 Microsoft Store 심사 중
+> 마지막 갱신: 2026-12-16 22:40 · 1.0.0 출시됨. 다음 버전(1.1.0 예정) 기능을 모두 구현했고 커밋 전. 윈도우 확인이 남음
 
 ## 진행 중
-- Microsoft Store 심사 중(제출서 1, 12-15). 통과하면 바로 공개. 결과는 Partner Center 메일로 옴
+- 다음 버전 기능 묶음(모두 구현·자동 테스트 통과, 설명서·도움말 갱신, 커밋 전): 닫을 때 저장 확인, 찾기, 주석/서명 따로 가리기, 보내기용 PDF, 라이선스 전문 / PDF 기본 앱 지정, ⌘+휠 확대, 새 주석 손잡이, 내 도구, 서명·스탬프 빠르게 넣기·배경 제거, 최근 파일, 새 버전 소식 창, 사이드바 너비, 입력칸(양식) 만들기, 윈도우에서 한 앱으로 모아 열기(tauri-plugin-single-instance, 윈도우 전용)
+- 버전 번호는 아직 1.0.0. 소식 창 내용은 1.1.0 기준으로 써 둠(src/model/whats-new.ts)
 
 ## 남은 일 · 보류
-- [ ] Store 심사 결과 확인, runFullTrust 승인 여부 — Microsoft (12-15)
-- [ ] ccumgol.net PDFiner 페이지: Store 공개 후 Windows 버튼 링크 넣기(Mac은 연결함) (12-15)
+- [ ] 맥 앱에서 직접 확인: ⌘+휠 확대, 기본 앱 지정 버튼, 닫을 때 '새 파일로 저장…' → 닫힘, 창 여러 개일 때 ⌘Q, ⌘F, 실제 인쇄 — 사용자 (12-16)
+- [ ] 윈도우 빌드·확인: 새 Rust 코드는 이 Mac에서 컴파일 못 함 → CI 필요. PDF 더블클릭으로 열기(켜져 있으면 그 앱에서 열리는지), 기본 앱 목록에 나오는지, 닫을 때 저장 확인 (12-16)
+- [ ] 나중 후보: 저장된 주석 다시 고치기, 날짜·이니셜 빨리 넣기, 쪽 번호·워터마크, 용량 줄이기, 빈 쪽, 저장된 입력칸 옮기기 — 사용자 (12-16)
 - [ ] 새 업데이트 키 암호는 비밀번호 관리자에 보관, ~/.tauri/*.old 예전 키는 지워도 됨 — 사용자 (12-15)
-- [ ] 윈도우에서 PDF 더블클릭으로 열기(명령줄 인자 처리) 후 MSIX에 PDF 파일 연결 추가 (12-14)
 - [ ] 맥 앱에서 HEIC 사진 열기, Google 글꼴 경고·굵기 고르기 직접 확인 — 브라우저 미리보기로는 못 봄, 사용자 (12-14)
 - [ ] 윈도우에서 한글 직접 입력(IME) 확인 — VM 키 입력 문제, 사용자 (12-12)
 - [ ] 앱스토어 배포 준비(M8-1~4): 상표 조회, Apple·Microsoft 계정, 맥 App Store는 mupdf 상용 라이선스(Artifex) 필요 가능성 큼 — 사용자 (12-11)
@@ -24,8 +25,8 @@
 - 비공개 저장소의 GitHub Actions: macOS 10배·Windows 2배로 무료 시간(월 2,000분)을 씀 (12-09)
 
 ## 최근 완료
-- 12-15 자세한 사용 설명서 docs/manual/{ko,en}.md + README·사이트 링크
-- 12-15 dmg도 공증·staple: release.yml 단계 + notarize-dmg.yml(v1.0.0 dmg 교체 완료) (687149b)
-- 12-15 v1.0.0 맥 출시: 새 업데이트 키, 서명·공증 빌드, 릴리스 노트 공개 (0e009bc), ccumgol.net 내려받기 버튼 (myweb c57e885)
-- 12-15 Microsoft Store 1.0.0 제출(가격·속성·연령 3+·한/영 등록 정보·패키지)
-- 12-14 버전 1.0.0·Buy Me a Coffee 후원 버튼 (68fb6ba), Store 스크린샷·README 한국어 (88110c2), ccumgol.net/pdfiner 페이지 → 올림
+- 12-16 사용법 영상 제작 스크립트(scripts/video)는 이 Mac에만 두고 .gitignore로 제외 — GitHub 백업 없음 (d14c28f)
+- 12-15 유튜브 두 영상 설명란·README·v1.0.0 릴리스 노트의 "곧 공개"를 스토어 링크로 바꿈 (1c56ef0)
+- 12-15 윈도우판 Microsoft Store 공개 + 출시 소식 SNS 4곳(Threads·X·유튜브 게시물·페이스북)
+- 12-15 ccumgol.net PDFiner 페이지에 스토어 링크·사용법 영상(한/영) (myweb 5bfe0b1)
+- 12-15 사용법 영상 공개: 한국어 youtu.be/61f6Sr4kkEU, 영어 youtu.be/lTWqiXsGKjI (편한IT, App Tips) + Threads·X·유튜브 게시물·페이스북

@@ -74,6 +74,8 @@ pnpm tauri signer generate -w ~/.tauri/pdfiner-updater.key
    - `package.json`
    - `src-tauri/tauri.conf.json`
    - `src-tauri/Cargo.toml`
+   - npm 패키지나 Rust 크레이트가 바뀌었으면 `node scripts/licenses.mjs`로 앱에 넣는 라이선스 전문(`public/help/licenses-full.html`)도 새로 만듭니다.
+   - `src/model/whats-new.ts`의 맨 위에 이번 버전의 소식을 한국어와 영어로 적습니다(업데이트한 뒤 처음 열면 앱이 보여 줍니다). 빠뜨리면 `pnpm test`가 실패합니다.
 2. 커밋하고 올린 뒤, 같은 이름의 태그를 올립니다:
 
    ```bash

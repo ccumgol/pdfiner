@@ -29,6 +29,8 @@
 <ul>
 <li>Choose <b>Open PDF…</b> (<kbd>⌘O</kbd>) or drop PDFs on the window. When the window already has a document, the file opens in a new window.</li>
 <li><b>Insert PDF…</b> (<kbd>⇧⌘I</kbd>) puts the chosen PDF's pages into this document (merging), right after the selected pages, or at the end when none is selected. Dropped files go where the blue line shows.</li>
+<li><b>File → Open Recent</b> lists up to ten recent files, kept only on this computer.</li>
+<li><b>Default PDF app</b>: in Settings you can have PDF files open in PDFiner when you double-click them. On Windows, type <code>.pdf</code> in the Windows settings page that opens and pick PDFiner.</li>
 <li><b>New Window</b> (<kbd>⌘N</kbd> / <kbd>Ctrl+N</kbd>): each window has its own pages and its own undo.</li>
 <li>Password-protected PDFs ask for the password when opened.</li>
 <li><b>Pictures as pages</b>: open, insert or drop PNG, JPEG, GIF, BMP, TIFF, WebP or HEIC (iPhone photo) files like PDFs; each picture becomes one page. The page size follows the picture's resolution, and a large photo is fitted so its long side is 11 inches (Letter length). JPEGs go in as they are, without recompression. Each page of a multi-page TIFF becomes a page; an animated GIF gives its first frame. HEIC opens on a Mac; on Windows, save it as JPEG first.</li>
@@ -38,7 +40,7 @@
 <ul>
 <li><b>Top toolbar</b>: files, the big tools (Straighten &amp; crop, Add &amp; annotate, Scan clean-up), undo, split view and the AI assistant. Hover an icon to see its name and shortcut.</li>
 <li><b>Settings</b> (gear button at the top, <kbd>⌘,</kbd>; the PDFiner menu on a Mac, the Tools menu on Windows): <b>Show tooltips</b>, <b>Show Button Names</b> (names next to all icons) and <b>Language</b> (same as the computer, 한국어, English), plus a way to the AI connection settings. Changes apply to every window at once. Show Button Names is also in the View menu.</li>
-<li><b>Sidebar</b> on the left: open and close it with the leftmost top button (<kbd>⌥⌘S</kbd>); closed, the pages get wider. It has four tabs.
+<li><b>Sidebar</b> on the left: open and close it with the leftmost top button (<kbd>⌥⌘S</kbd>); closed, the pages get wider. Drag its right edge to change its width (also while annotating or cropping). It has four tabs.
 <ul>
 <li><b>Pages</b>: thumbnails.</li>
 <li><b>Contents</b>: PDF bookmarks. Go to a page, press Add Bookmark and type a name. Double-click to rename; the buttons below indent, outdent and remove. Click an entry to go to its page. Bookmarks move with their pages and are saved in the PDF.</li>
@@ -46,7 +48,9 @@
 <li><b>Tags</b>: select pages and click a colour to tag them; click again to untag. Tagged pages are listed by colour, one click away. Tags are saved in the PDF and come back when PDFiner opens it again.</li>
 </ul></li>
 <li><b>All Thumbnails</b> (leftmost view bar button, <kbd>⌥⌘G</kbd>): all pages as a thumbnail grid in the middle.</li>
-<li><b>Middle</b>: the pages themselves. The view bar picks Fit Page, Fit Width, Continuous and Two Pages. Zoom with <kbd>⌘=</kbd> and <kbd>⌘-</kbd>, the View menu or the magnifier buttons in the top bar and view bar; click the percentage or a fit button to go back to the fitted size.</li>
+<li><b>Find text</b> (<kbd>⌘F</kbd>, the magnifier button in the view bar): matches are marked on the pages. <kbd>Enter</kbd> or <kbd>⌘G</kbd> goes to the next, <kbd>⇧⌘G</kbd> to the previous. Scanned pages can be searched only after Recognize Text.</li>
+<li><b>Hide or show annotations</b> (the eye button in the view bar, the View menu): ordinary annotations (notes, shapes, text boxes, pictures, Sign Here flags) and signatures with stamps are switched separately. <kbd>⇧⌘H</kbd> switches only the ordinary ones. Nothing is deleted; turn them on again to bring them back. Text boxes marked Part of the page, whiteouts, erased areas, mosaics, rewritten text and form entries always stay.</li>
+<li><b>Middle</b>: the pages themselves. The view bar picks Fit Page, Fit Width, Continuous and Two Pages. Zoom with <kbd>⌘=</kbd> and <kbd>⌘-</kbd>, <kbd>⌘</kbd> (<kbd>Ctrl</kbd>) + mouse wheel, the View menu or the magnifier buttons in the top bar and view bar; click the percentage or a fit button to go back to the fitted size.</li>
 <li><b>Properties panel</b> on the right: what you can do with the selected pages, and the options of the command in use.</li>
 </ul>
 
@@ -81,15 +85,19 @@
 <tr><td>Removing</td><td>Whiteout, Content eraser (fills with the paper colour), Scan eraser, Mosaic</td></tr>
 <tr><td>Shapes</td><td>Highlight, Pen, Rectangle, Rounded rectangle, Ellipse, Line, Arrow, Bold arrow, Bent arrow</td></tr>
 <tr><td>Emphasis</td><td>Number badge, Spotlight, Magnifier</td></tr>
+<tr><td>Forms</td><td>Make form field</td></tr>
 </table>
 <ul>
-<li>With <b>Select</b>, drag a mark to move it and its bottom-right handle to resize it. Double-click text boxes and notes to edit them.</li>
+<li>A mark you just made can be resized by its handle at once, without changing tools.</li>
+<li><b>My tools</b>: press the star at the start of the bar and click the tools you use often to gather them at the front. Press the star again when done.</li>
+<li>With <b>Select</b>, drag a mark to move it and its corner handles to resize it. Double-click text boxes and notes to edit them.</li>
 <li>A selected bold arrow shows a yellow dot in its middle; drag it to bend the arrow.</li>
 <li>For text boxes the top bar sets a <b>Background</b> (tick it, then pick a colour), a <b>Margin</b> in points, horizontal alignment (left, centre, right) and vertical alignment (top, middle, bottom). While you type, the text stays at the top; it moves into place when you finish.</li>
+<li><b>Part of the page</b>: turn this on for a text box with a name or date you write into a contract. It stays when annotations are hidden and is always in prints and in a copy to send. Without it, a text box is an ordinary annotation, like a note.</li>
 <li>Type any font size (in half points) and press <kbd>Enter</kbd>, or pick a common size from the ▾ beside it.</li>
 <li>With a mark selected, the order buttons (Bring to Front, Bring Forward, Send Backward, Send to Back) change which marks lie on top. Content eraser, paper colour, mosaic and edited text become part of the page when saved, so they always end up under the other marks.</li>
 <li>Marks are saved as standard PDF annotations; <b>Bake marks into the pages on save</b> merges them into the page. Content eraser and mosaic really remove what is under them when saved. A whiteout only covers while it is an annotation (the text under it can still be copied); when saving asks whether to bake the marks, choose to bake to erase what is under it.</li>
-<li>Signatures and stamps (logos, seals as transparent PNG) are kept for reuse.</li>
+<li>Signatures and stamps (logos, seals) are kept for reuse. Rest the pointer on the button to see the saved ones, then click one and its place on the page, or drag it there. When making one from a picture, <b>Remove the background</b> clears the white paper.</li>
 </ul>
 
 <h2 id="edittext">8. Edit text</h2>
@@ -107,6 +115,7 @@
 <h2 id="forms">9. Forms and passwords</h2>
 <ul>
 <li>Fill AcroForm fields with the Fill form tool. XFA forms cannot be filled; PDFiner says so when opening them.</li>
+<li><b>Make form field</b>, at the end of the annotate bar: choose a kind (text, text with several lines, check box, radio button, drop-down list), then click or drag where it goes. Set its name, options and whether it is required above. Of the radio buttons with the same question, only one can be chosen. In the saved file the fields can be filled in, but not moved or resized.</li>
 <li><b>Password…</b> sets a new password for the saved file, or keeps the one the file was opened with.</li>
 </ul>
 
@@ -118,7 +127,9 @@
 <li><b>Save As…</b> (<kbd>⌘S</kbd>) is the default; the original stays as it was. After saving, choose <b>Continue with New File</b> or <b>Continue with Old File</b>. With the new file, the window title and Overwrite Original point at it.</li>
 <li><b>Overwrite original</b> asks once more before changing the original. Documents without an original file (such as fresh scans) cannot be overwritten.</li>
 <li>A document opened from a picture is never overwritten with a PDF: <b>Overwrite</b> opens Save As instead.</li>
-<li><b>Print…</b> (File menu, the printer button in the toolbar, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>P</kbd>): prints all pages with every edit (marks, rewritten text, crops). The system print dialog opens, where you choose the printer, copies and page range. Pages are sent as pictures, so a long document takes a moment to prepare.</li>
+<li><b>Save a Copy to Send…</b> (File menu, properties panel): for sending signed papers. Signatures and stamps become part of the page and cannot be moved or taken off; ordinary annotations are left out of the file. A text box with a name or date goes in only when it is marked <b>Part of the page</b>; the dialog lists any text that will be left out. Changes are locked, though editors that ignore the lock can still make them. This document stays as it is.</li>
+<li><b>Closing without saving</b>: when you close a window with unsaved changes, or quit the app, choose <b>Save As New File…</b>, <b>Don't Save</b> or <b>Cancel</b>. Exporting, printing and a copy to send do not count as saving this document.</li>
+<li><b>Print…</b> (File menu, the printer button in the toolbar, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>P</kbd>): prints all pages with every edit (marks, rewritten text, crops). When the document has annotations or signatures, PDFiner first asks which to print: <b>Annotations</b>, <b>Signatures and stamps</b>, or both. The system print dialog opens, where you choose the printer, copies and page range. Pages are sent as pictures, so a long document takes a moment to prepare.</li>
 <li><b>Export as Pictures…</b> (File menu, or Document in the right panel): saves all pages, the selected pages or this page as one PNG or JPEG each, at 72 dpi (screen), 150 dpi or 300 dpi (print), with all edits (marks, rewritten text, crops). Files are named in page order, like <code>name_p01.png</code>; an existing file is never overwritten.</li>
 </ul>
 
@@ -137,6 +148,8 @@
 <tr><td><kbd>⇧⌘I</kbd></td><td>Insert PDF</td></tr>
 <tr><td><kbd>⌘S</kbd></td><td>Save As</td></tr>
 <tr><td><kbd>⌘E</kbd></td><td>Export selected pages</td></tr>
+<tr><td><kbd>⌘F</kbd></td><td>Find in the document</td></tr>
+<tr><td><kbd>⌘G</kbd> / <kbd>⇧⌘G</kbd></td><td>Next / previous match</td></tr>
 <tr><td><kbd>⌘Z</kbd> / <kbd>⇧⌘Z</kbd></td><td>Undo / redo</td></tr>
 <tr><td><kbd>⌘A</kbd></td><td>Select all pages</td></tr>
 <tr><td><kbd>⌘[</kbd> / <kbd>⌘]</kbd></td><td>Turn left / right</td></tr>
@@ -147,9 +160,11 @@
 <tr><td><kbd>⌥⌘G</kbd></td><td>All thumbnails</td></tr>
 <tr><td><kbd>⌘0</kbd> / <kbd>⌘9</kbd></td><td>Fit page / fit width</td></tr>
 <tr><td><kbd>⌘=</kbd> / <kbd>⌘-</kbd></td><td>Zoom in / zoom out</td></tr>
+<tr><td><kbd>⌘</kbd> + mouse wheel</td><td>Zoom in / zoom out</td></tr>
 <tr><td><kbd>⌥⌘D</kbd></td><td>Split view</td></tr>
 </table>
 
+<p id="support" hidden>If PDFiner helps you, you can support it at <a href="https://buymeacoffee.com/ccumgol">☕ Buy Me a Coffee</a>.</p>
 <p class="note">Privacy: PDFiner sends no analytics or tracking. The only network use is fetching the Google Fonts list and font files when you search for or pick a font, and, on a Mac, asking GitHub once a day whether a new version is out (can be turned off in Settings); nothing from your documents is sent. On Windows, the Microsoft Store handles updates.</p>
 </body>
 </html>
