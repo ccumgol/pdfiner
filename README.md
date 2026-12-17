@@ -95,10 +95,12 @@ pnpm typecheck
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE). PDFiner uses [MuPDF](https://mupdf.com/) (AGPL) through
+[AGPL-3.0-or-later](LICENSE). PDFiner is built on [MuPDF](https://mupdf.com/),
+© Artifex Software, Inc., used under the AGPL through
 [mupdf.js](https://github.com/ArtifexSoftware/mupdf.js). Every release is built from a
 tagged version of this repository, so its complete source is always here.
-Third-party licences: Help → Licenses in the app ([public/help/licenses.html](public/help/licenses.html)).
+Third-party licences: Help → Licenses in the app ([public/help/licenses.html](public/help/licenses.html);
+full texts in [licenses-full.html](public/help/licenses-full.html)).
 
 ---
 
@@ -148,5 +150,7 @@ Node 22 이상, pnpm 10 이상, Rust(stable), 운영체제별 [Tauri 준비물](
 
 ### 라이선스
 
-[AGPL-3.0-or-later](LICENSE). PDF 엔진으로 [MuPDF](https://mupdf.com/)(AGPL)를 씁니다.
+[AGPL-3.0-or-later](LICENSE). PDF 엔진으로 [MuPDF](https://mupdf.com/)(© Artifex Software, Inc.)를
+AGPL 조건으로, [mupdf.js](https://github.com/ArtifexSoftware/mupdf.js)를 통해 씁니다.
 모든 출시본은 이 저장소의 태그에서 만들어지므로 전체 소스가 늘 여기에 있습니다.
+함께 쓰는 다른 소프트웨어의 라이선스: 앱의 도움말 → 라이선스([전문](public/help/licenses-full.html)).
