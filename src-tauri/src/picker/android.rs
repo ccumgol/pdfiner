@@ -148,3 +148,8 @@ pub fn share(app: &AppHandle, bytes: &[u8], name: &str) -> Result<(), String> {
     let _ = fs::remove_file(&path);
     shared
 }
+
+/// Closes the app (the Back button, after asking about unsaved work).
+pub fn leave(app: &AppHandle) -> Result<(), String> {
+    call::<Empty>(app, "leave", serde_json::json!({})).map(|_| ())
+}

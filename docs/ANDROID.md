@@ -118,6 +118,8 @@ PATH=$HOME/.cargo/bin:$PATH pnpm tauri android build --apk
 
 ## 배포 1: Google Play
 
+스토어에 붙여 넣을 글, 정책 설문 답, 그림 파일, 비공개 테스트(12명·14일) 순서는 [PLAY-LISTING.md](PLAY-LISTING.md)에 있습니다.
+
 1. play.google.com/console에서 개발자 계정을 만듭니다(한 번 $25). 신원 확인이 끝나야 앱을 만들 수 있습니다.
 2. **앱 만들기** → 이름 PDFiner, 무료. 패키지 이름은 첫 AAB를 올릴 때 `app.pdfiner.android`로 정해집니다.
 3. 개인 계정이면 프로덕션 전에 **비공개 테스트에 테스터 12명 이상이 14일 연속** 참여해야 합니다.
@@ -151,7 +153,6 @@ APK판은 자동 업데이트가 없습니다. 새 버전은 릴리스에서 다
   Rust의 `RunEvent::Opened`로 오는 `content://` 주소를 `FilesPlugin.kt`에서 앱 폴더로 복사해 열면 됩니다.
   (Tauri는 연결이 비어도 매니페스트의 옛 블록을 지우지 않으니, 그때 `AndroidManifest.xml`도 함께 봅니다)
 - 앱 안의 인쇄 버튼(지금은 공유 창의 '인쇄'로 대신)
-- 휴대폰에서 주석 도구 상자가 화면을 많이 차지함(접기 버튼 후보)
 - 텍스트 인식(OCR), Google Fonts
 - 휴대폰 화면에 맞춘 도움말
 

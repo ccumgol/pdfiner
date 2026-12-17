@@ -66,6 +66,13 @@ pub async fn share_pdf(request: Request<'_>, app: AppHandle) -> Result<(), Strin
     platform::share(&app, &bytes, &name)
 }
 
+/// Closes the app after Android's Back button and the unsaved-work question
+/// (src/platform/back.ts). Android only.
+#[tauri::command]
+pub async fn leave_app(app: AppHandle) -> Result<(), String> {
+    platform::leave(&app)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

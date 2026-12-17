@@ -63,3 +63,8 @@ pub fn deliver_in_folder(_app: &AppHandle, _written: &Path, _tree: &str, _name: 
 pub fn share(_app: &AppHandle, _bytes: &[u8], _name: &str) -> Result<(), String> {
     Err("sharing is not available on this system".into())
 }
+
+/// Leaving through the Back button is for Android; a desktop window closes itself.
+pub fn leave(_app: &AppHandle) -> Result<(), String> {
+    Err("leaving the app this way is not available on this system".into())
+}

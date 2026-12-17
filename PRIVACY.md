@@ -1,6 +1,6 @@
 # PDFiner 개인정보 처리방침 / Privacy Policy
 
-마지막 수정 / Last updated: 2026-12-14
+마지막 수정 / Last updated: 2026-12-17
 
 ## 한국어
 
@@ -13,6 +13,7 @@ PDFiner은 무료 오픈소스 PDF 편집기입니다. 개인정보를 모으지
   - **새 버전 확인(맥 앱)**: 하루 한 번 GitHub(github.com)에서 최신 버전 정보를 받습니다. 설정에서 끌 수 있습니다. 윈도우 앱은 Microsoft Store가 업데이트합니다.
 - **AI 연결(선택)**: 켜면 같은 컴퓨터의 Claude 같은 AI 앱이 PDFiner에 열린 문서를 다룰 수 있습니다. 연결은 컴퓨터 안(127.0.0.1)에서만 이루어지며, 그 AI 앱이 받은 내용을 어떻게 처리하는지는 그 앱의 방침을 따릅니다.
 - 설정(언어, 표시 방식 등)은 컴퓨터 안에만 저장합니다.
+- **안드로이드 앱**: 문서와 설정은 그 기기 안에서만 다룹니다. 안드로이드 앱은 인터넷을 쓰지 않습니다(Google 글꼴, 새 버전 확인, AI 연결이 없습니다). 파일은 안드로이드의 파일 선택 창으로 열고 저장하며, 공유 버튼을 누르면 사용자가 고른 앱으로만 PDF를 보냅니다. Google Play를 통해 설치하면 Google Play가 설치·오류 정보를 따로 다룰 수 있습니다([Google 개인정보처리방침](https://policies.google.com/privacy)).
 
 문의: <https://github.com/ccumgol/pdfiner/issues>
 
@@ -27,5 +28,6 @@ PDFiner is a free, open-source PDF editor. It does not collect personal data.
   - **New-version check (Mac app)**: once a day the app downloads the latest version information from GitHub (github.com). You can turn this off in Settings. The Microsoft Store updates the Windows app.
 - **AI connection (optional)**: when turned on, an AI app on the same computer, such as Claude, can work with documents open in PDFiner. The connection stays on your computer (127.0.0.1); what that AI app does with what it receives follows its own policy.
 - Settings (language, display) are kept only on your computer.
+- **Android app**: documents and settings stay on the device. The Android app does not go online (it has no Google Fonts, no new-version check and no AI connection). Files are opened and saved through Android's file picker, and the Share button sends a PDF only to the app you choose. When installed from Google Play, Google Play may handle install and crash information on its own ([Google Privacy Policy](https://policies.google.com/privacy)).
 
 Contact: <https://github.com/ccumgol/pdfiner/issues>

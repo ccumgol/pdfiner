@@ -1,7 +1,8 @@
-// Keeps unsaved work from being lost when the window closes, the app quits
-// or (in a browser) the page is left. Covers both documents of a window.
+// Keeps unsaved work from being lost when the window closes, the app quits,
+// Android's Back button would close the app, or (in a browser) the page is left. Covers both documents of a window.
 import { useEffect, useRef, useState } from "react";
 import { onWindowClose, reportUnsaved, showThisWindow, warnBeforeLeaving } from "../platform/closing";
+import { onAndroidBack } from "../platform/back";
 import { mayClose, type CloseAnswer } from "./may-close";
 import type { Doc } from "./useDocument";
 
@@ -16,6 +17,10 @@ export function useCloseGuard(docs: readonly Doc[], onError: (err: unknown) => v
   // An open tool may hold an edit that is not in the page list yet, so it counts too.
   const unsaved = docs.some((d) => d.ws.unsaved || d.editing);
 
+  // One way of asking, for closing the window and (on Android) the Back button.
+  const askAll = useRef<() => Promise<boolean>>(async () => true);
+  const unsavedNow = useRef(false);
+  unsavedNow.current = unsaved;
   useEffect(() => {
     const ask = (i: number) =>
       new Promise<CloseAnswer>((resolve) => {
@@ -26,7 +31,7 @@ export function useCloseGuard(docs: readonly Doc[], onError: (err: unknown) => v
         setQuestion({ name: latest.current[i].io.workingName ?? "", answer });
         showThisWindow().catch(onError);
       });
-    return onWindowClose(async () => {
+    askAll.current = async () => {
       // Closing again while the question is open changes nothing.
       if (asking.current) return false;
       asking.current = true;
@@ -38,7 +43,13 @@ export function useCloseGuard(docs: readonly Doc[], onError: (err: unknown) => v
       } finally {
         asking.current = false;
       }
-    });
+    };
+    const stopClose = onWindowClose(() => askAll.current());
+    const stopBack = onAndroidBack({ hasUnsaved: () => unsavedNow.current, mayLeave: () => askAll.current(), onError });
+    return () => {
+      stopClose();
+      stopBack();
+    };
   }, [onError]);
 
   useEffect(() => {

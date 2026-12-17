@@ -213,6 +213,13 @@ class FilesPlugin(private val activity: Activity) : Plugin(activity) {
     }
   }
 
+  /** Closes the app once the web side has asked about unsaved work (the Back button). */
+  @Command
+  fun leave(invoke: Invoke) {
+    activity.runOnUiThread { activity.finish() }
+    invoke.resolve()
+  }
+
   /** Only files in cache/share can be shared (res/xml/file_paths.xml). */
   private fun intoShareFolder(source: File): File {
     val folder = File(activity.cacheDir, SHARE_FOLDER).apply { mkdirs() }

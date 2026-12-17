@@ -65,6 +65,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   /* Dialogs fit the screen. */
   dialog { max-width: calc(100vw - 24px); box-sizing: border-box; }
   .split-dialog { min-width: 0; }
+  /* Buttons that do not fit go to a second row instead of breaking their words letter by letter. */
+  .dialog-actions { flex-wrap: wrap; }
+  .dialog-actions > button, .dialog-actions > label { white-space: nowrap; }
 }
 
 /* A phone held sideways: little height, plenty of width. One toolbar row, and the tool's panel beside the page. */
