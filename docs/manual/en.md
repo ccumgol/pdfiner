@@ -2,7 +2,7 @@
 
 > For version 1.1.0 · [한국어](ko.md)
 >
-> **(v.1.1.0)** marks what is new in 1.1.0. The Mac app is on 1.1.0 and has all of it; the Windows app (Microsoft Store) is still on 1.0.0 and gets these with its next Store update. See your version in **PDFiner → About PDFiner** on a Mac, or at the bottom of the **Window** menu on Windows.
+> **(v.1.1.0)** marks what is new in 1.1.0. The Mac app and the Windows app (Microsoft Store) are both on 1.1.0. Still on 1.0? Update it (on Windows, Store app → **Library → Get updates**). See your version in **PDFiner → About PDFiner** on a Mac, or at the bottom of the **Window** menu on Windows.
 >
 > **Android app (coming soon)**: phones and tablets set some limits, so a few features are left out; they are marked **(not on Android)**. There is no printing, text recognition (OCR), scanner, AI assistant link, Google Fonts, Open Recent, default-app setting, extra windows or drag and drop, menu bar or shortcuts. Menu commands are in the top toolbar and the page actions button, and **Share** sends a saved PDF to another app. Split view works on tablets only.
 
