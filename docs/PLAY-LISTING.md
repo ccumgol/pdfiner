@@ -40,24 +40,24 @@ Play Console의 각 칸에 그대로 붙여 넣으면 됩니다. 기본 언어�
 PDFiner
 
 **간단한 설명** (80자 이내)
-스캔한 문서를 반듯하게 펴고, 자르고, 합치고, 나누는 무료 PDF 편집기
+합치기·나누기·Crop·서명·주석·양식까지, PDF 일을 한 앱에서
 
 **자세한 설명** (4000자 이내)
-PDFiner은 무료 오픈소스 PDF 편집기입니다. 문서는 휴대전화 밖으로 나가지 않습니다.
+PDFiner은 무료 오픈소스 PDF 편집기입니다. PDF로 하는 일을 한 앱에서 다 할 수 있고, 문서는 휴대전화 밖으로 나가지 않습니다.
 
-스캔한 종이 문서를 깔끔하게 정리하는 데 특히 좋습니다. 비뚤어진 페이지를 바로 세우고, A4·레터 같은 종이 크기에 맞춰 자르고, 여러 파일을 하나로 합치거나 필요한 페이지만 골라 나눌 수 있습니다.
+여러 파일을 하나로 합치거나 필요한 페이지만 골라 나누고, 페이지를 돌리고 지우고 순서를 바꿉니다. 글 상자·형광펜·도형·화살표로 메모하고, 서명과 스탬프를 넣고, 양식을 채우고, 기존 글자를 고칠 수 있습니다.
 
-글 상자·형광펜·도형·화살표로 메모하고, 서명과 스탬프를 넣고, 양식을 채우고, 기존 글자를 고칠 수 있습니다. 다 고친 PDF는 원래 파일에 저장하거나, 새 파일로 저장하거나, 메일·메신저·드라이브로 바로 공유합니다.
+스캔한 종이 문서 정리도 잘합니다. 비뚤어진 페이지를 바로 세우고, A4·레터 같은 종이 크기에 맞춰 자릅니다. 다 고친 PDF는 원래 파일에 저장하거나, 새 파일로 저장하거나, 메일·메신저·드라이브로 바로 공유합니다.
 
 광고, 계정, 사용 통계가 없고 인터넷도 쓰지 않습니다. 같은 앱이 맥과 윈도우에도 있으며, 소스 코드는 GitHub에 공개되어 있습니다(AGPL-3.0).
 
 주요 기능
-• 비뚤어진 스캔 페이지 바로 세우기
-• 종이 크기에 맞춰 자르기
 • PDF 합치기, 페이지 범위로 나누기
 • 페이지 돌리기·지우기·순서 바꾸기
 • 글 상자, 형광펜, 도형, 화살표, 서명, 스탬프
 • 양식 채우기와 글자 고치기
+• 비뚤어진 스캔 페이지 바로 세우기
+• 종이 크기에 맞춰 자르기(Crop)
 • 사진을 PDF로 만들기
 • 휴대전화와 태블릿, 세로·가로 화면
 • 한국어·영어
@@ -73,24 +73,24 @@ PDFiner 안드로이드판의 첫 버전입니다. 열기·저장·공유, 기�
 PDFiner
 
 **Short description**
-A free PDF editor that straightens, crops, merges and splits your scans
+Merge, split, crop, sign, annotate and fill forms, all in one PDF app
 
 **Full description**
-PDFiner is a free, open-source PDF editor. Your documents never leave your phone.
+PDFiner is a free, open-source PDF editor. Everything you do with PDFs, in one app, and your documents never leave your phone.
 
-It is made for tidying up scanned paper: straighten crooked pages, crop them to paper sizes such as A4 or Letter, merge several files into one, or split out just the pages you need.
+Merge several files into one or split out just the pages you need, then rotate, delete and reorder pages. Add text boxes, highlights, shapes and arrows, put in signatures and stamps, fill in forms and fix existing text.
 
-Add text boxes, highlights, shapes and arrows, put in signatures and stamps, fill in forms and fix existing text. Save the finished PDF over the original or as a new file, or share it straight to mail, chat or Drive.
+It is also great for tidying up scanned paper: straighten crooked pages and crop them to paper sizes such as A4 or Letter. Save the finished PDF over the original or as a new file, or share it straight to mail, chat or Drive.
 
 No ads, no account, no analytics, and it never goes online. The same app runs on Mac and Windows, and the source code is on GitHub (AGPL-3.0).
 
 Features
-• Straighten crooked scanned pages
-• Crop to paper sizes
 • Merge PDFs and split by page ranges
 • Rotate, delete and reorder pages
 • Text boxes, highlights, shapes, arrows, signatures and stamps
 • Fill forms and edit text
+• Straighten crooked scanned pages
+• Crop to paper sizes
 • Turn photos into PDFs
 • Phones and tablets, upright or sideways
 • English and Korean
