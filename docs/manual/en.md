@@ -1,6 +1,10 @@
 # PDFiner User Guide
 
-> For version 1.0 · [한국어](ko.md)
+> For version 1.1.0 · [한국어](ko.md)
+>
+> **(v.1.1.0)** marks what is new in 1.1.0. The Mac app is on 1.1.0 and has all of it; the Windows app (Microsoft Store) is still on 1.0.0 and gets these with its next Store update. See your version in **PDFiner → About PDFiner** on a Mac, or at the bottom of the **Window** menu on Windows.
+>
+> **Android app (coming soon)**: phones and tablets set some limits, so a few features are left out; they are marked **(not on Android)**. There is no printing, text recognition (OCR), scanner, AI assistant link, Google Fonts, Open Recent, default-app setting, extra windows or drag and drop, menu bar or shortcuts. Menu commands are in the top toolbar and the page actions button, and **Share** sends a saved PDF to another app. Split view works on tablets only.
 
 PDFiner is a **free, open-source PDF editor** for macOS and Windows. It is best at straightening scanned
 pages and cropping them to real paper sizes such as B5 or A5, and it also merges, splits, annotates, signs,
@@ -45,6 +49,10 @@ A short version of this guide is in the app under **Help → PDFiner Help**. Thi
 
 **Uninstall**: move PDFiner from Applications to the Trash.
 
+### Android (coming soon)
+
+In closed testing before it comes to Google Play. Tester sign-up and news are at [ccumgol.net/pdfiner](https://ccumgol.net/en/pdfiner/). Installed from Play, it is kept up to date by Play.
+
 ### Windows (Windows 10 and 11)
 
 1. Click **Get / Install** on [PDFiner in the Microsoft Store](https://apps.microsoft.com/detail/9NF4Q7HPPR1W).
@@ -54,14 +62,14 @@ The Microsoft Store keeps it **up to date**. To **uninstall**, right-click PDFin
 
 ---
 
-### Make PDFiner your default PDF app
+### Make PDFiner your default PDF app (v.1.1.0)
 
-PDF files can open in PDFiner when you double-click them.
+PDF files can open in PDFiner when you double-click them. (not on Android)
 
 - **Mac**: [Settings](#13-settings) → **Make PDFiner the Default**. Or in Finder, right-click a PDF → **Get Info** → **Open with**, pick PDFiner and click **Change All…**.
 - **Windows**: Settings → **Open Windows Settings**, then type `.pdf` in the page that opens and pick PDFiner. Windows does not let an app make itself the default, so the choice is yours to make.
 
-The first time a new version starts, a window lists what it added. See it again with **Help → What's New**.
+The first time a new version starts, a window lists what it added. See it again with **Help → What's New**. (v.1.1.0)
 
 ---
 
@@ -75,12 +83,12 @@ The first time a new version starts, a window lists what it added. See it again 
 | **Sidebar (left)** | Four tabs: **Pages** (thumbnails), **Contents** (bookmarks), **Marks** (what you added), **Tags** (colour tags). Open and close it with ⌥⌘S |
 | **Middle** | The pages themselves; scroll to move through them |
 | **Properties panel (right)** | What you can do with the selected pages, and the options of the command in use |
-| **View bar (bottom)** | All thumbnails (⌥⌘G), hide / show annotations (⇧⌘H), page navigation, zoom, Fit Page / Fit Width, Continuous / Two Pages |
+| **View bar (bottom)** | All thumbnails (⌥⌘G), hide / show annotations (⇧⌘H) (v.1.1.0), page navigation, zoom, Fit Page / Fit Width, Continuous / Two Pages |
 
 - Hover an icon to see its name and shortcut. If icons alone are confusing, turn on **View → Show Button Names**.
-- Zoom with ⌘= / ⌘-, or **hold ⌘ (Ctrl on Windows) and turn the mouse wheel**; click the percentage to go back to the fitted size.
+- Zoom with ⌘= / ⌘-, or **hold ⌘ (Ctrl on Windows) and turn the mouse wheel** (v.1.1.0); click the percentage to go back to the fitted size.
 
-- Drag the sidebar's right edge to change its width, also while annotating or cropping.
+- Drag the sidebar's right edge to change its width, also while annotating or cropping. (v.1.1.0)
 
 ### The sidebar's four tabs
 
@@ -97,15 +105,16 @@ The first time a new version starts, a window lists what it added. See it again 
 
 ### Opening
 
-- Choose **File → Open PDF…** (⌘O), or drop PDF files on the window.
-- When the window already has a document, the file opens in a **new window**. Each window has its own pages and its own undo (New Window: ⌘N).
-- **File → Open Recent** lists up to ten recent files. **Clear Menu** empties the list, which is kept only on this computer.
+- Choose **File → Open PDF…** (⌘O), or drop PDF files on the window (dropping is not on Android).
+- When the window already has a document, the file opens in a **new window**. Each window has its own pages and its own undo (New Window: ⌘N). (not on Android)
+- **File → Open Recent** lists up to ten recent files. **Clear Menu** empties the list, which is kept only on this computer. (v.1.1.0) (not on Android)
+- On Windows, a PDF you double-click while PDFiner is running opens in a new window of that PDFiner instead of starting a second copy. (v.1.1.0)
 - Password-protected PDFs ask for the password when opened.
 
 ### Merging (inserting)
 
 - **File → Insert PDF…** (⇧⌘I): the chosen PDF's pages go **right after the selected pages**, or at the end when nothing is selected.
-- Drag and drop: drag a file between the thumbnails; a **blue line** shows where it goes.
+- Drag and drop: drag a file between the thumbnails; a **blue line** shows where it goes. (not on Android)
 - You can drop several files at once.
 
 ### Pictures as pages
@@ -138,7 +147,7 @@ Open, insert or drop PNG, JPEG, GIF, BMP, TIFF, WebP or HEIC (iPhone photo) file
 ### Taking out a few pages
 
 - Select the pages and choose **Export selected…** (⌘E) to save just those pages as a new PDF.
-- Or drag the thumbnails out of the window (Finder, Explorer, the desktop, another PDFiner window) to make a PDF of just those pages.
+- Or drag the thumbnails out of the window (Finder, Explorer, the desktop, another PDFiner window) to make a PDF of just those pages. (not on Android)
 
 ### Splitting into several files
 
@@ -152,7 +161,7 @@ Open, insert or drop PNG, JPEG, GIF, BMP, TIFF, WebP or HEIC (iPhone photo) file
 
 ## 5. Split view
 
-Turn on **Split view** (⌥⌘D, the split button at the top right) to show two documents side by side in one window.
+Turn on **Split view** (⌥⌘D, the split button at the top right) to show two documents side by side in one window. (On Android, tablets only.)
 
 - Each document has its own save and its own undo.
 - Drag thumbnails to the other side to **copy** those pages, which is a quick way to collect pages from two documents.
@@ -204,7 +213,7 @@ Cleans a long document such as a double-sided scan **step by step**. Open it wit
 
 ### Scanning right in the wizard
 
-In the Import step, **Scan from a scanner…** looks for scanners connected to the computer or on the same network.
+In the Import step, **Scan from a scanner…** looks for scanners connected to the computer or on the same network. (not on Android)
 
 - **Paper from**: Glass (flatbed) or Document feeder, and **Both sides**
 - **Resolution** (dpi) and **Colour** (Colour, Grey, Black and white)
@@ -225,33 +234,33 @@ Click the **Add & annotate** tab at the top (⇧⌘A) to show its toolbar.
 | **Removing** | Whiteout, Content eraser (fills with the paper colour), Scan eraser, Mosaic |
 | **Shapes** | Highlight, Pen, Rectangle, Rounded rectangle, Ellipse, Line, Arrow, Bold arrow, Bent arrow |
 | **Emphasis** | Number badge, Spotlight, Magnifier |
-| **Forms** | Make form field ([Making form fields](#making-form-fields)) |
+| **Forms** | Make form field (v.1.1.0) ([Making form fields](#making-form-fields-v110)) |
 
 ### Basics
 
 1. Pick a tool, then click or drag on the page.
-2. A mark you just made shows handles, so you can resize it at once. Its tool stays chosen for the next one (pens and erasers draw on without handles).
+2. A mark you just made shows handles, so you can resize it at once. Its tool stays chosen for the next one (pens and erasers draw on without handles). (v.1.1.0)
 3. For earlier marks, use **Select**: drag a mark to move it and its corner handles to resize it.
 4. **Double-click** text boxes and notes to edit them.
 5. Press Delete (or Backspace) to remove the selected mark.
 
-### My tools
+### My tools (v.1.1.0)
 
 Press the **star** at the start of the bar, then click the tools you use often: they gather at the front of the bar. Click one again to take it out, and press the star once more when you are done.
 
 ### Options
 
 - **Text box**: the top bar sets a background (tick it, then pick a colour), a margin in points, and horizontal and vertical alignment.
-- **Part of the page**: turn this on for a name or date you write into a contract or form (it starts off). The text then stays when annotations are hidden and is always in prints and in a copy to send. A text box without it is an ordinary annotation, like a note.
+- **Part of the page** (v.1.1.0): turn this on for a name or date you write into a contract or form (it starts off). The text then stays when annotations are hidden and is always in prints and in a copy to send. A text box without it is an ordinary annotation, like a note.
 - **Font size**: type any size (in half points) and press Enter, or pick a common size from the ▾.
 - **Bold arrow**: when selected it shows a yellow dot in the middle; drag it to bend the arrow.
 - **Stacking order**: select a mark and use Bring to Front, Bring Forward, Send Backward, Send to Back.
 
-### Finding text
+### Finding text (v.1.1.0)
 
 Choose **Edit → Find…** (⌘F) or the magnifier button in the view bar and type. Matches are marked on the pages; Enter or ⌘G goes to the next one, ⇧⌘G to the previous. Capital and small letters count as the same. Scanned pages can be searched only after **Recognize Text**.
 
-### Hiding annotations
+### Hiding annotations (v.1.1.0)
 
 The **eye button** in the view bar, or the View menu, shows and hides ordinary annotations (notes, shapes, text boxes, pictures, Sign Here flags) and signatures with stamps separately. ⇧⌘H switches only the ordinary annotations. Nothing is deleted; turn them on again to bring them back. Text boxes marked **Part of the page**, whiteouts, erased areas, mosaics, rewritten text and form entries always stay.
 
@@ -291,12 +300,12 @@ Rewrite text that is already in the PDF.
 - The right panel sets **size, colour, serif and Keep the original font**, and shows the original text.
 - When the line's own font (embedded in the file) has every new character, that font is used and the line looks the same; for example changing "2024" to "2042".
 - If a character is missing from the original font, a note under the line names it, and the whole line is written in NanumGothic or NanumMyeongjo instead. Embedded fonts usually hold only the characters the document uses.
-- **Google Fonts…**: search about 1,900 free fonts by name (Korean ones only by default). Each font is downloaded once and kept on this computer. Pick a **Weight** when the family has several; **Built-in font** goes back.
+- **Google Fonts…** (not on Android): search about 1,900 free fonts by name (Korean ones only by default). Each font is downloaded once and kept on this computer. Pick a **Weight** when the family has several; **Built-in font** goes back.
 
 ### Good to know
 
 - Only horizontal lines can be edited.
-- On scanned pages, run [Recognize text](#11-recognize-text-ocr) first; the old line is covered with the paper colour and the new text written over it.
+- On scanned pages, run [Recognize text](#11-recognize-text-ocr) first; the old line is covered with the paper colour and the new text written over it. (not on Android)
 
 ---
 
@@ -307,7 +316,7 @@ Rewrite text that is already in the PDF.
 When a PDF has form fields (AcroForm), Add & annotate shows the **Fill form** tool. Click the fields, type or tick, and save.
 XFA forms cannot be filled; PDFiner says so when opening them.
 
-### Making form fields
+### Making form fields (v.1.1.0)
 
 Make a form for others to fill in.
 
@@ -326,9 +335,9 @@ Make a form for others to fill in.
 2. Pick one of your **Saved signatures**, **Draw a new signature** with the mouse or trackpad, or **Use a picture…** of your signature. The picture shows in the window; take the paper away with **Remove the background**, then press **Save and use**.
 3. The signature is placed in the middle of the page. Drag it onto the signature line and resize it with the handle.
 
-- **Quick placing**: rest the pointer on the Signature or Stamp button to see the saved ones. Click one and then its place on the page, or drag it there.
+- **Quick placing** (v.1.1.0): rest the pointer on the Signature or Stamp button to see the saved ones. Click one and then its place on the page, or drag it there.
 - Signatures are kept only on this computer, ready to reuse.
-- **Stamp**: register a picture such as a logo or seal and place it. A transparent PNG is best; **Remove the background** clears a white one.
+- **Stamp**: register a picture such as a logo or seal and place it. A transparent PNG is best; **Remove the background** clears a white one. (v.1.1.0)
 - **Sign Here**: click where the signer should sign to put a yellow "Sign Here" flag (it always reads in English). Drag to choose its size; the next flag takes the same size.
 
 ### Passwords
@@ -339,7 +348,7 @@ Make a form for others to fill in.
 
 ## 11. Recognize text (OCR)
 
-In a scanned PDF the text is only a picture, so you cannot search or copy it. **Recognize text**:
+In a scanned PDF the text is only a picture, so you cannot search or copy it. **Recognize text** (not on Android):
 
 - reads Korean and English with the system's own OCR (Vision on macOS, Windows OCR), without the internet;
 - saves it as an **invisible text layer**, so the page looks the same but can be searched and copied;
@@ -362,7 +371,7 @@ Asks once more, then changes the original file.
 - Not available when there is no original file, such as a fresh scan.
 - A document opened from a picture is never overwritten with a PDF; Save As opens instead.
 
-### Save a Copy to Send
+### Save a Copy to Send (v.1.1.0)
 
 For sending signed papers. **File → Save a Copy to Send…**, or the same button in the properties panel.
 
@@ -372,13 +381,13 @@ For sending signed papers. **File → Save a Copy to Send…**, or the same butt
 - The file can be read, printed and copied from, but not changed. Only PDF apps that respect the lock enforce this; some editors (PDFiner too) can still open and change it. If you need legally binding tamper protection, use a certificate-based digital signature.
 - The open document and the original stay as they are. The suggested name is `name_final.pdf`.
 
-### Closing without saving
+### Closing without saving (v.1.1.0)
 
 When you close a window with unsaved changes, or quit the app, PDFiner asks first: **Save As New File…**, **Don't Save** (the changes are lost) or **Cancel** (keep working). Exporting, printing and a copy to send do not count as saving this document.
 
 ### Printing
 
-**File → Print…** (⌘P) or the printer button in the toolbar. Every edit (marks, rewritten text, crops) is printed. When the document has annotations or signatures, PDFiner first asks which to print: **Annotations**, **Signatures and stamps**, or both. For example, print the signature but not the notes and Sign Here flags. Text marked **Part of the page** is always printed. Choose the printer, copies and page range in the system print dialog. Pages are sent as pictures, so a long document takes a moment to prepare.
+**File → Print…** (⌘P) or the printer button in the toolbar. (not on Android) Every edit (marks, rewritten text, crops) is printed. When the document has annotations or signatures, PDFiner first asks which to print: **Annotations**, **Signatures and stamps**, or both. For example, print the signature but not the notes and Sign Here flags. Text marked **Part of the page** is always printed. Choose the printer, copies and page range in the system print dialog. Pages are sent as pictures, so a long document takes a moment to prepare.
 
 ### Export as pictures
 
@@ -400,9 +409,9 @@ The gear button at the top, or ⌘, (the **PDFiner** menu on a Mac, the **Tools*
 | Show tooltips | Shows names and shortcuts when you hover an icon |
 | Show Button Names | Writes a name next to every icon (also in the View menu) |
 | Language | Same as the computer, 한국어, English |
-| Default PDF app | [Opens PDF files in PDFiner](#make-pdfiner-your-default-pdf-app) |
+| Default PDF app (v.1.1.0) (not on Android) | [Opens PDF files in PDFiner](#make-pdfiner-your-default-pdf-app-v110) |
 | Check for new versions (Mac) | Once a day asks GitHub whether a newer version is out; your documents are never sent |
-| AI connection | Opens the [AI assistant](#14-ai-assistant-mcp) settings |
+| AI connection (not on Android) | Opens the [AI assistant](#14-ai-assistant-mcp) settings |
 
 Changes apply to every open window at once.
 
@@ -410,7 +419,7 @@ Changes apply to every open window at once.
 
 ## 14. AI assistant (MCP)
 
-Let an AI assistant on this computer, such as Claude Desktop, Claude Code, Cursor, Gemini CLI or Codex CLI, use PDFiner.
+Let an AI assistant on this computer, such as Claude Desktop, Claude Code, Cursor, Gemini CLI or Codex CLI, use PDFiner. (not on Android)
 For example: "Delete the blank pages in this PDF and straighten the rest."
 
 1. Open the **AI assistant…** window (top bar or Settings).
@@ -442,7 +451,7 @@ For the full setup and the list of tools, see [the AI assistant section of the R
 1. Open the contract.
 2. In **Add & annotate → Signature**, pick or make a signature and drag it onto the signature line.
 3. Write the date with a **Text box** and turn on **Part of the page** in the top bar.
-4. Choose **File → Save a Copy to Send…**. The signature and the date go in; notes and Sign Here flags are left out. The recipient cannot move the signature or take it off.
+4. Choose **File → Save a Copy to Send…**. The signature and the date go in; notes and Sign Here flags are left out. The recipient cannot move the signature or take it off. (v.1.1.0)
 
 ### Combine two PDFs
 
@@ -470,7 +479,7 @@ For the full setup and the list of tools, see [the AI assistant section of the R
 
 ## 16. Keyboard shortcuts
 
-On Windows press **Ctrl** for ⌘, **Alt** for ⌥ and **Shift** for ⇧.
+On Windows press **Ctrl** for ⌘, **Alt** for ⌥ and **Shift** for ⇧. The Android app has no shortcuts.
 
 | Mac | Windows | Action |
 |---|---|---|
@@ -480,8 +489,8 @@ On Windows press **Ctrl** for ⌘, **Alt** for ⌥ and **Shift** for ⇧.
 | ⌘S | Ctrl+S | Save As |
 | ⌘E | Ctrl+E | Export selected pages |
 | ⌘P | Ctrl+P | Print |
-| ⌘F | Ctrl+F | Find in the document |
-| ⌘G / ⇧⌘G | Ctrl+G / Ctrl+Shift+G | Next / previous match |
+| ⌘F | Ctrl+F | Find in the document (v.1.1.0) |
+| ⌘G / ⇧⌘G | Ctrl+G / Ctrl+Shift+G | Next / previous match (v.1.1.0) |
 | ⌘Z / ⇧⌘Z | Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
 | ⌘A | Ctrl+A | Select all pages |
 | ⌘[ / ⌘] | Ctrl+[ / Ctrl+] | Turn left / right |
@@ -490,10 +499,10 @@ On Windows press **Ctrl** for ⌘, **Alt** for ⌥ and **Shift** for ⇧.
 | ⇧⌘A | Ctrl+Shift+A | Add & annotate |
 | ⌥⌘S | Ctrl+Alt+S | Open / close the sidebar |
 | ⌥⌘G | Ctrl+Alt+G | All thumbnails |
-| ⇧⌘H | Ctrl+Shift+H | Hide / show ordinary annotations |
+| ⇧⌘H | Ctrl+Shift+H | Hide / show ordinary annotations (v.1.1.0) |
 | ⌘0 / ⌘9 | Ctrl+0 / Ctrl+9 | Fit page / fit width |
 | ⌘= / ⌘- | Ctrl+= / Ctrl+- | Zoom in / zoom out |
-| ⌘+mouse wheel | Ctrl+mouse wheel | Zoom in / zoom out |
+| ⌘+mouse wheel | Ctrl+mouse wheel | Zoom in / zoom out (v.1.1.0) |
 | ⌥⌘D | Ctrl+Alt+D | Split view |
 | ⌘, | Ctrl+, | Settings |
 
