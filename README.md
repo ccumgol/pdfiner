@@ -10,7 +10,7 @@ size (B5, A5, …). It also merges, splits, annotates, fills forms and edits tex
 
 ## Download
 
-- **macOS** (11 or later): the signed `.dmg` from [Releases](https://github.com/ccumgol/pdfiner/releases). The app updates itself.
+- **macOS** (11 or later): the `.dmg` from [Releases](https://github.com/ccumgol/pdfiner/releases), signed and notarized by Apple: it opens without the "unidentified developer" warning, so there is nothing to allow in Privacy & Security. The app updates itself.
 - **Windows** (10 or 11): from the [Microsoft Store](https://apps.microsoft.com/detail/9NF4Q7HPPR1W). The Store keeps it up to date.
 
 ## User guide
@@ -128,7 +128,7 @@ PDFiner은 macOS와 Windows에서 쓰는 **무료 오픈소스 PDF 편집기**�
 
 ### 내려받기
 
-- **맥**(macOS 11 이상): [Releases](https://github.com/ccumgol/pdfiner/releases)의 `.dmg`. Apple 공증을 받아 경고 없이 열리고, 새 버전이 나오면 앱이 알려 주고 스스로 업데이트합니다.
+- **맥**(macOS 11 이상): [Releases](https://github.com/ccumgol/pdfiner/releases)의 `.dmg`. Apple의 서명·공증을 받아 "확인되지 않은 개발자" 경고 없이 바로 열리므로 보안 설정에서 따로 허용할 필요가 없고, 새 버전이 나오면 앱이 알려 주고 스스로 업데이트합니다.
 - **윈도우**(10·11): [Microsoft Store](https://apps.microsoft.com/detail/9NF4Q7HPPR1W). 업데이트는 Store가 합니다.
 
 ### 개인정보

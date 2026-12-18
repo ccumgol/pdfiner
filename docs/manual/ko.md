@@ -42,7 +42,9 @@ B5·A5 같은 정규 용지 크기로 잘라 내는 일을 가장 잘하고, 합
 1. [Releases 페이지](https://github.com/ccumgol/pdfiner/releases/latest)에서 `PDFiner_x.y.z_universal.dmg`를 내려받습니다. 애플 실리콘(M 칩)과 인텔 맥 모두에서 돌아갑니다.
 2. dmg를 열면 라이선스(AGPL) 안내가 나옵니다. **동의**를 누릅니다.
 3. 열린 창에서 **PDFiner**를 **응용 프로그램(Applications)** 폴더로 끌어 놓습니다.
-4. 응용 프로그램 폴더나 Launchpad에서 PDFiner를 엽니다. Apple 공증을 받은 앱이라 경고 없이 열립니다.
+4. 응용 프로그램 폴더나 Launchpad에서 PDFiner를 엽니다. Apple의 확인(공증)을 받은 앱이라 "확인되지 않은 개발자" 경고 없이 바로 열립니다. 시스템 설정 → 개인정보 보호 및 보안에서 '그래도 열기'를 누르는 일도 필요 없습니다.
+
+> **공증**(Notarization)은 애플이 앱에 악성 코드가 없는지 검사하고 확인해 주는 절차입니다. 관리자 암호와는 별개입니다. 개인 맥(관리자 계정)은 보통 암호를 묻지 않지만, 회사·학교의 일반 계정은 응용 프로그램 폴더에 넣을 때 관리자 암호를 물을 수 있습니다.
 
 **업데이트**: 맥 앱은 하루 한 번 새 버전이 있는지 확인하고, 있으면 **"PDFiner x.y.z이 나왔습니다"** 창을 띄웁니다.
 **업데이트하고 다시 시작**을 누르면 내려받아 설치한 뒤 다시 켜집니다. 이 확인은 [설정](#13-설정)의 **새 버전 확인**에서 끌 수 있습니다.
@@ -511,7 +513,7 @@ Claude Desktop, Claude Code, Cursor, Gemini CLI, Codex CLI 같은 AI 도우미�
 ## 17. 문제 해결과 자주 묻는 질문
 
 **맥에서 "확인되지 않은 개발자" 경고가 떠요.**
-[Releases](https://github.com/ccumgol/pdfiner/releases/latest)에서 받은 정식 dmg는 Apple 공증을 받아 경고가 뜨지 않습니다. 경고가 뜨면 다른 곳에서 받은 파일일 수 있으니 Releases에서 다시 받으세요.
+[Releases](https://github.com/ccumgol/pdfiner/releases/latest)에서 받은 정식 dmg는 Apple의 확인(공증)을 받아 이 경고가 뜨지 않고, 보안 설정에서 따로 허용할 필요도 없습니다. 경고가 뜨면 다른 곳에서 받은 파일일 수 있으니 Releases에서 다시 받으세요.
 
 **정보 창의 버전이 이상해요(예: 0.1.0).**
 직접 빌드한 개발용 앱을 열었을 수 있습니다. 응용 프로그램 폴더의 PDFiner를 여세요. **PDFiner → PDFiner에 관하여**에서 버전을 확인할 수 있습니다.

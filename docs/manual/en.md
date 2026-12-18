@@ -42,7 +42,9 @@ A short version of this guide is in the app under **Help → PDFiner Help**. Thi
 1. Download `PDFiner_x.y.z_universal.dmg` from the [Releases page](https://github.com/ccumgol/pdfiner/releases/latest). It runs on both Apple silicon and Intel Macs.
 2. Opening the dmg shows the licence (AGPL). Click **Agree**.
 3. Drag **PDFiner** into the **Applications** folder.
-4. Open PDFiner from Applications or Launchpad. It is notarized by Apple, so it opens without warnings.
+4. Open PDFiner from Applications or Launchpad. It is notarized by Apple, so it opens without the "unidentified developer" warning, and there is no need to click **Open Anyway** in System Settings → Privacy & Security.
+
+> **Notarization** means Apple has checked the app for malicious code. It is separate from the administrator password: a personal Mac (an administrator account) usually asks for none, but a standard account at work or school may ask for one when you copy the app into Applications.
 
 **Updates**: once a day the Mac app checks for a new version and, when there is one, shows **"PDFiner x.y.z is available"**.
 **Update and Restart** downloads and installs it, then reopens the app. Turn this off with **Check for new versions** in [Settings](#13-settings).
@@ -511,7 +513,7 @@ On Windows press **Ctrl** for ⌘, **Alt** for ⌥ and **Shift** for ⇧. The An
 ## 17. Troubleshooting and FAQ
 
 **My Mac says the app is from an unidentified developer.**
-The dmg from [Releases](https://github.com/ccumgol/pdfiner/releases/latest) is notarized by Apple and opens without warnings. If you see one, the file may have come from somewhere else; download it again from Releases.
+The dmg from [Releases](https://github.com/ccumgol/pdfiner/releases/latest) is notarized by Apple, so this warning does not appear and nothing needs to be allowed in the security settings. If you see one, the file may have come from somewhere else; download it again from Releases.
 
 **The About window shows an odd version (such as 0.1.0).**
 You may have opened a development build. Open PDFiner from the Applications folder, and check the version with **PDFiner → About PDFiner**.
