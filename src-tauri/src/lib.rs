@@ -62,6 +62,7 @@ pub fn run() {
         .on_window_event(on_window_event)
         .invoke_handler(tauri::generate_handler![
             files::open_pdf_dialog,
+            files::viewed_files,
             files::read_opened,
             files::pick_save_target,
             files::overwrite_target,

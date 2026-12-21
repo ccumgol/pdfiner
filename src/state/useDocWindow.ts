@@ -32,15 +32,17 @@ export function useDocWindow({ names, add, onDrop, appName, menuKeys, onError, e
   }, []);
 
   // Files opened from Finder or Explorer: each is a document of its own; the
-  // first one comes here when this window is still empty.
+  // first one comes here when this window is still empty. Android has one
+  // window, so its "Open with" PDFs come here as the Open button's files do.
   useEffect(
     () =>
       onFilesToOpen((files) => {
+        if (!hasWindows) return void add(files).catch(onError);
         const [first, ...rest] = files;
         const others = empty ? rest : files;
         if (empty && first) add([first]).catch(onError);
         for (const f of others) newWindow([f.id]).catch(onError);
-      }),
+      }, onError),
     [add, empty, onError],
   );
 

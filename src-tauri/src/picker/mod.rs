@@ -23,7 +23,7 @@ mod platform;
 
 #[cfg(target_os = "android")]
 pub use platform::init;
-pub use platform::{deliver, deliver_in_folder, pick_folder, pick_open, pick_save};
+pub use platform::{deliver, deliver_in_folder, pick_folder, pick_open, pick_save, take_viewed};
 
 /// A file or folder the user chose: where the app reads and writes it, and
 /// on Android the document it stands for.

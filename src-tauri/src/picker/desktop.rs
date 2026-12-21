@@ -31,6 +31,11 @@ pub fn pick_open(app: &AppHandle) -> Result<Vec<Picked>, String> {
         .collect()
 }
 
+/// The desktop gets "Open with" files at start and from the system (doc_window), never here.
+pub fn take_viewed(_app: &AppHandle) -> Result<Vec<Picked>, String> {
+    Ok(Vec::new())
+}
+
 /// The save dialog for a PDF, suggesting `name` in `dir`.
 pub fn pick_save(app: &AppHandle, name: &str, dir: Option<PathBuf>) -> Result<Option<Picked>, String> {
     let mut dialog = app.dialog().file().add_filter("PDF", &["pdf"]).set_file_name(name);

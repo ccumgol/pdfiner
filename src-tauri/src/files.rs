@@ -297,6 +297,13 @@ pub async fn open_pdf_dialog(
     Ok(register_picked(&mut *lock(&registry)?, picked))
 }
 
+/// PDFs another Android app sent with "Open with", registered (empty elsewhere).
+#[tauri::command]
+pub async fn viewed_files(app: AppHandle, registry: State<'_, FileRegistry>) -> Result<Vec<OpenedFile>, String> {
+    let picked = picker::take_viewed(&app)?;
+    Ok(register_picked(&mut *lock(&registry)?, picked))
+}
+
 /// Returns the bytes of a file chosen earlier, as a raw binary response.
 #[tauri::command]
 pub fn read_opened(id: u32, registry: State<'_, FileRegistry>) -> Result<Response, String> {

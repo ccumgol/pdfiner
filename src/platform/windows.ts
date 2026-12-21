@@ -2,11 +2,21 @@
 // this calls the Rust commands (src-tauri/src/doc_window.rs, dragout.rs);
 // a plain browser has one window and no file drags, so these are off there.
 import { invoke } from "@tauri-apps/api/core";
-import { isDesktopApp } from "./os";
+import { isAndroidApp, isDesktopApp } from "./os";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { OpenedFile } from "./files";
 
 const OPEN_EVENT = "open-files";
+
+declare global {
+  interface Window {
+    /** Called by FilesPlugin.kt when another Android app sends PDFiner a PDF. */
+    __pdfinerViewed?: () => void;
+  }
+}
+
+/** PDFs another Android app sent with "Open with" (FilesPlugin.kt copies them in). */
+const viewedFiles = () => invoke<OpenedFile[]>("viewed_files");
 
 /** True where new windows and dragging pages out are available. */
 export const hasWindows = isDesktopApp;
@@ -15,7 +25,11 @@ export const hasWindows = isDesktopApp;
 export const isFirstWindow = () => !hasWindows || getCurrentWindow().label === "main";
 
 /** Files the system asked to open while this window runs ("Open with", double-click). */
-export const onFilesToOpen = (handler: (files: OpenedFile[]) => void): (() => void) => {
+export const onFilesToOpen = (handler: (files: OpenedFile[]) => void, onError: (err: unknown) => void): (() => void) => {
+  if (isAndroidApp) {
+    window.__pdfinerViewed = () => void viewedFiles().then((files) => files.length > 0 && handler(files)).catch(onError);
+    return () => void delete window.__pdfinerViewed;
+  }
   if (!hasWindows) return () => undefined;
   const unlisten = getCurrentWindow().listen<OpenedFile[]>(OPEN_EVENT, ({ payload }) => handler(payload));
   return () => void unlisten.then((fn) => fn());
@@ -24,9 +38,11 @@ export const onFilesToOpen = (handler: (files: OpenedFile[]) => void): (() => vo
 /** Opens a new window, empty or opening already chosen files. */
 export const newWindow = (fileIds: readonly number[] = []) => invoke<void>("new_window", { files: fileIds });
 
-/** The files this window was opened with (empty for the first window). */
-export const startFiles = (): Promise<OpenedFile[]> =>
-  hasWindows ? invoke<OpenedFile[]>("start_files") : Promise.resolve([]);
+/** The files this window was opened with (on Android: the PDF the app was started with). */
+export const startFiles = (): Promise<OpenedFile[]> => {
+  if (isAndroidApp) return viewedFiles();
+  return hasWindows ? invoke<OpenedFile[]>("start_files") : Promise.resolve([]);
+};
 
 export const setWindowTitle = (title: string): Promise<void> =>
   hasWindows ? getCurrentWindow().setTitle(title) : Promise.resolve(void (document.title = title));

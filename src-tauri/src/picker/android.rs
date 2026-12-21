@@ -78,6 +78,13 @@ pub fn pick_open(app: &AppHandle) -> Result<Vec<Picked>, String> {
     Ok(result.files.into_iter().map(|f| Picked { path: f.path, uri: Some(f.uri) }).collect())
 }
 
+/// PDFs other apps sent with "Open with", copied into the cache (empty when none).
+pub fn take_viewed(app: &AppHandle) -> Result<Vec<Picked>, String> {
+    let dir = fresh_folder(app, "opened")?;
+    let result: PickFilesResult = call(app, "takeViewed", serde_json::json!({ "dir": dir.to_string_lossy() }))?;
+    Ok(result.files.into_iter().map(|f| Picked { path: f.path, uri: Some(f.uri) }).collect())
+}
+
 #[derive(Serialize)]
 struct CreateDocumentArgs<'a> {
     name: &'a str,

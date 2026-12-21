@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.webkit.WebView
 import androidx.activity.result.ActivityResult
 import androidx.core.content.FileProvider
 import app.tauri.annotation.ActivityCallback
@@ -28,6 +29,11 @@ import java.util.concurrent.Executors
 class PickFilesArgs {
   lateinit var dir: String
   lateinit var mimeTypes: Array<String>
+}
+
+@InvokeArg
+class TakeViewedArgs {
+  lateinit var dir: String
 }
 
 @InvokeArg
@@ -59,11 +65,66 @@ class ShareArgs {
 private const val FALLBACK_NAME = "document.pdf"
 private const val PROVIDER_SUFFIX = ".fileprovider"
 private const val SHARE_FOLDER = "share"
+/** Tells the page that PDFs came in through "Open with" (src/platform/windows.ts). */
+private const val VIEWED_HOOK = "window.__pdfinerViewed && window.__pdfinerViewed()"
 
 @TauriPlugin
 class FilesPlugin(private val activity: Activity) : Plugin(activity) {
   private val io = Executors.newSingleThreadExecutor()
   private var pickDir: String? = null
+  private var webView: WebView? = null
+  /** PDFs other apps sent PDFiner ("Open with", "Share"), not taken in yet. */
+  private val viewed = mutableListOf<Uri>()
+  private var launchTaken = false
+
+  override fun load(webView: WebView) {
+    this.webView = webView
+    takeLaunchIntent()
+  }
+
+  /** PDFiner was already running when another app sent it a PDF. */
+  override fun onNewIntent(intent: Intent) {
+    if (!noteViewed(intent)) return
+    activity.runOnUiThread { webView?.evaluateJavascript(VIEWED_HOOK, null) }
+  }
+
+  /** The PDF PDFiner was started with, once (the page may ask before `load`). */
+  private fun takeLaunchIntent() {
+    synchronized(viewed) {
+      if (launchTaken) return
+      launchTaken = true
+    }
+    noteViewed(activity.intent)
+  }
+
+  /** Notes the PDFs an "Open with" (VIEW) or "Share" (SEND) intent carries. */
+  private fun noteViewed(intent: Intent?): Boolean {
+    val uris = if (intent == null) emptyList() else sentUris(intent)
+    if (uris.isEmpty()) return false
+    synchronized(viewed) { viewed.addAll(uris) }
+    return true
+  }
+
+  @Suppress("DEPRECATION") // The typed getParcelableExtra needs Android 13.
+  private fun sentUris(intent: Intent): List<Uri> = when (intent.action) {
+    Intent.ACTION_VIEW -> listOfNotNull(intent.data)
+    Intent.ACTION_SEND -> listOfNotNull(intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+    Intent.ACTION_SEND_MULTIPLE -> intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+    else -> emptyList()
+  }
+
+  /** Copies the PDFs sent with "Open with" into `dir` and forgets them. */
+  @Command
+  fun takeViewed(invoke: Invoke) {
+    val args = invoke.parseArgs(TakeViewedArgs::class.java)
+    takeLaunchIntent()
+    val uris = synchronized(viewed) { viewed.toList().also { viewed.clear() } }
+    inBackground(invoke) {
+      val files = JSArray()
+      uris.forEachIndexed { index, uri -> files.put(copyIn(uri, File(args.dir, "${System.currentTimeMillis()}-$index"))) }
+      JSObject().put("files", files)
+    }
+  }
 
   /** Runs file copying off the main thread and answers the call when done. */
   private fun inBackground(invoke: Invoke, work: () -> JSObject) {

@@ -5,6 +5,19 @@ export type News = { readonly version: string; readonly items: { readonly ko: re
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "1.1.1",
+    items: {
+      ko: [
+        "안드로이드: 파일·메일·메신저 앱의 PDF를 'PDFiner로 열기'와 '공유'로 열고, PDF 기본 앱으로 정할 수 있습니다",
+        "글자 고치기에서 고친 줄 아래에 원래 글자의 아랫부분이 밑줄처럼 비치던 문제를 고쳤습니다",
+      ],
+      en: [
+        "Android: open PDFs from file, mail and chat apps with Open with or Share, and make PDFiner your default PDF app",
+        "Edit text: the bottoms of the old letters no longer show under a rewritten line like an underline",
+      ],
+    },
+  },
+  {
     version: "1.1.0",
     items: {
       ko: [
