@@ -84,6 +84,20 @@ export function newEditTextMark(id: string, line: TextLine, found: PageLines, pa
   };
 }
 
+/**
+ * How far below the baseline glyphs reach, as a share of the font size.
+ * Some files give a line's box only down to the baseline (Type 3 fonts from
+ * a browser's print), so its letters' bottoms and the full stop peek out
+ * under a cover of the box alone.
+ */
+const COVER_DESCENT_EM = 0.25;
+
+/** The area painted over an old line: its box, reaching at least down past its letters' bottoms. */
+export function coverArea({ rect: r, baseline, size }: Pick<TextLine, "rect" | "baseline" | "size">): CropRect {
+  const bottom = Math.max(r.y + r.height, baseline + size * COVER_DESCENT_EM);
+  return { ...r, height: bottom - r.y };
+}
+
 /** The line under point (x, y), if any. */
 export function lineAt(lines: readonly TextLine[], x: number, y: number): TextLine | undefined {
   return lines.find(({ rect: r }) => x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height);

@@ -6,6 +6,7 @@ import { useEffect, type CSSProperties } from "react";
 import { loadWebFontFace, webFontCss } from "../../platform/fonts";
 import { fontLabel, keepsFont } from "../../model/font-reuse";
 import { rgbToHex, type EditTextMark } from "../../model/marks";
+import { coverArea } from "../../model/text-edit";
 
 /** CSS font families declared in App.css from the bundled Nanum fonts. */
 const FAMILY = { sans: '"PDFiner Sans", "Apple SD Gothic Neo", sans-serif', serif: '"PDFiner Serif", AppleMyungjo, serif' };
@@ -59,7 +60,7 @@ export function EditTextCover({ m }: { m: EditTextMark }) {
   useWebFontFace(m.webFont);
   // A line added below others covers nothing.
   if (m.addedLine) return null;
-  const { x, y, width, height } = m.rect;
+  const { x, y, width, height } = coverArea(m);
   return <div className="edit-text-cover" style={{ position: "absolute", left: x, top: y, width, height, background: rgbToHex(m.paper) }} />;
 }
 

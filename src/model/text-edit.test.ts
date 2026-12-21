@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PageRef } from "./pages";
-import { lineAt, newEditTextMark, sameArea, usedFonts, type TextLine } from "./text-edit";
+import { coverArea, lineAt, newEditTextMark, sameArea, usedFonts, type TextLine } from "./text-edit";
 
 const line: TextLine = { text: "주일 예배", rect: { x: 100, y: 200, width: 120, height: 16 }, baseline: 213, size: 14, serif: true };
 
@@ -43,5 +43,17 @@ describe("text edits", () => {
     };
     expect([...usedFonts([page])].sort()).toEqual(["sans", "serif"]);
     expect(usedFonts([{ ...page, marks: undefined }]).size).toBe(0);
+  });
+});
+
+describe("coverArea", () => {
+  it("reaches below a box that ends on the baseline, so letters' bottoms are covered", () => {
+    const line = { rect: { x: 60, y: 352, width: 443, height: 10 }, baseline: 362, size: 12 };
+    expect(coverArea(line)).toEqual({ x: 60, y: 352, width: 443, height: 13 });
+  });
+
+  it("keeps a box that already reaches below the letters", () => {
+    const line = { rect: { x: 10, y: 100, width: 50, height: 16 }, baseline: 112, size: 12 };
+    expect(coverArea(line)).toEqual(line.rect);
   });
 });

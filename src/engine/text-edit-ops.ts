@@ -6,7 +6,7 @@
 // font, which is cut down to the glyphs used when the file is saved.
 import * as mupdf from "mupdf";
 import type { EditTextMark, Mark } from "../model/marks";
-import { baseFontOf, fontAsset, fontOf, webFamily, type FontFamily, type PageLines, type TextLine } from "../model/text-edit";
+import { baseFontOf, coverArea, fontAsset, fontOf, webFamily, type FontFamily, type PageLines, type TextLine } from "../model/text-edit";
 import { charsOf, keepsFont, keptTextArray } from "../model/font-reuse";
 import { PdfOpsError } from "./errors";
 import { pageFonts, type PageFont } from "./font-reuse-ops";
@@ -172,7 +172,11 @@ const textBand = (m: EditTextMark): Box => [
   m.rect.x + m.rect.width,
   Math.min(m.rect.y + m.rect.height, m.baseline - m.size * BAND_BOTTOM_EM),
 ];
-const wholeBox = ({ rect: r }: EditTextMark): Box => [r.x, r.y, r.x + r.width, r.y + r.height];
+/** The area a scan's old line is painted over, as the screen shows it. */
+const wholeBox = (m: EditTextMark): Box => {
+  const r = coverArea(m);
+  return [r.x, r.y, r.x + r.width, r.y + r.height];
+};
 
 /** Applies redactions over `boxes`: text only, or (`pixels`) picture pixels and covered line art only. */
 function redact(page: mupdf.PDFPage, boxes: readonly Box[], pixels: boolean): void {
@@ -272,7 +276,7 @@ export function bakeTextEdits(
   const ops = edits.flatMap((m) => {
     const w = written.get(m);
     return [
-      ...(m.cover ? [`q ${m.paper.map(fmt).join(" ")} rg ${rectPath(m.rect, toPdf)} f Q`] : []),
+      ...(m.cover ? [`q ${m.paper.map(fmt).join(" ")} rg ${rectPath(coverArea(m), toPdf)} f Q`] : []),
       ...(w ? [textOp(m, w.resource, w.shown, toPdf)] : []),
     ];
   });

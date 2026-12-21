@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMessages } from "../../i18n/context";
 import { rgbToHex } from "../../model/marks";
 import { blockArea, lineStep } from "../../model/text-block";
+import { coverArea } from "../../model/text-edit";
 import type { BlockEditing } from "../../state/useAnnotate";
 
 /** keyCode browsers report for keys taken by an input method. */
@@ -37,9 +38,10 @@ export function BlockEditor({ block, onDone }: Props) {
   const paper = rgbToHex(block.paper);
   return (
     <>
-      {block.lines.map((l, k) => (
-        <div key={k} className="edit-text-cover" style={{ position: "absolute", left: l.rect.x, top: l.rect.y, width: l.rect.width, height: l.rect.height, background: paper }} />
-      ))}
+      {block.lines.map((l, k) => {
+        const r = coverArea(l);
+        return <div key={k} className="edit-text-cover" style={{ position: "absolute", left: r.x, top: r.y, width: r.width, height: r.height, background: paper }} />;
+      })}
       <textarea
         ref={ref}
         className="mark-editor block-editor"
