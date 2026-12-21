@@ -5,6 +5,13 @@ export type News = { readonly version: string; readonly items: { readonly ko: re
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "1.1.2",
+    items: {
+      ko: ["안드로이드: 홈 화면과 앱 목록에 PDFiner 아이콘이 제대로 보입니다"],
+      en: ["Android: the home screen and app list show the PDFiner icon"],
+    },
+  },
+  {
     version: "1.1.1",
     items: {
       ko: [

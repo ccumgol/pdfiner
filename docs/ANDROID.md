@@ -146,12 +146,18 @@ PATH=$HOME/.cargo/bin:$PATH pnpm tauri android build --apk
 
 APK판은 자동 업데이트가 없습니다. 새 버전은 릴리스에서 다시 받아 설치합니다.
 
+## 앱 아이콘
+
+홈 화면 아이콘은 `src-tauri/gen/android/app/src/main/res/`에 있습니다. 맥·윈도우 아이콘을 바꿀 때 함께
+바꾸지 않으면 Tauri 기본 아이콘이 남습니다(1.1.1까지 그랬음).
+
+- `mipmap-*/ic_launcher.png`, `ic_launcher_round.png`: 옛 방식 아이콘(48dp). 원본 `design/icon/final/master-tight.png`를 꽉 차게.
+- `mipmap-*/ic_launcher_foreground.png` + `mipmap-anydpi-v26/*.xml`: 적응형 아이콘(108dp). 기기가 동그라미·둥근 사각형으로
+  자르므로 그림은 가운데 54%에 두고, 배경색은 `values/colors.xml`의 `ic_launcher_background`(맥 아이콘 바탕과 같은 회청색).
+- `pnpm tauri icon`은 맥·윈도우 아이콘까지 덮어쓰므로 안드로이드만 바꿀 때는 쓰지 않습니다.
+
 ## 알려진 한계 (다음 버전 후보)
 
-- 다른 앱에서 'PDFiner로 열기'·'PDFiner로 공유' 받기. 지금은 받아도 열지 못하므로 안드로이드에서는
-  파일 연결을 꺼 두었습니다(`tauri.android.conf.json`의 `"fileAssociations": null`). 만들 때는 이 줄을 지우고,
-  Rust의 `RunEvent::Opened`로 오는 `content://` 주소를 `FilesPlugin.kt`에서 앱 폴더로 복사해 열면 됩니다.
-  (Tauri는 연결이 비어도 매니페스트의 옛 블록을 지우지 않으니, 그때 `AndroidManifest.xml`도 함께 봅니다)
 - 앱 안의 인쇄 버튼(지금은 공유 창의 '인쇄'로 대신)
 - 텍스트 인식(OCR), Google Fonts
 - 휴대폰 화면에 맞춘 도움말

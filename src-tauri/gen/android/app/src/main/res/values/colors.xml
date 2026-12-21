@@ -2,4 +2,6 @@
 <resources>
     <!-- The c-bg colour in src/App.css. -->
     <color name="app_background">#FFF5F5F7</color>
+    <!-- Launcher icon backdrop, the same grey-blue as the Mac icon's canvas. -->
+    <color name="ic_launcher_background">#FFD2DCE0</color>
 </resources>
