@@ -5,6 +5,25 @@ export type News = { readonly version: string; readonly items: { readonly ko: re
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "1.2.0",
+    items: {
+      ko: [
+        "썸네일 크기를 바꾸고 여러 칸으로 펼쳐 봅니다: '페이지' 제목 옆 돋보기 버튼",
+        "썸네일 옆 빈 곳에서 마우스를 끌어 여러 페이지를 한 번에 선택합니다",
+        "페이지를 오른쪽 클릭하면 회전, 잘라내기·복사·붙여넣기, 이동, 삭제, 분리, 내보내기, 인쇄를 바로 할 수 있습니다",
+        "오른쪽 속성 패널을 버튼으로 보이고 가립니다",
+        "형광펜(긋기): 진짜 형광펜처럼 색과 굵기를 골라 손으로 긋습니다",
+      ],
+      en: [
+        "Change the thumbnail size and see pages in several columns: the magnifier buttons beside the Pages title",
+        "Drag from the empty space beside the thumbnails to select several pages at once",
+        "Right-click a page to rotate, cut, copy, paste, move, delete, separate, export or print it",
+        "Show or hide the properties panel on the right with a button",
+        "Highlighter: draw freely like a real one, in any colour and thickness",
+      ],
+    },
+  },
+  {
     version: "1.1.2",
     items: {
       ko: ["안드로이드: 홈 화면과 앱 목록에 PDFiner 아이콘이 제대로 보입니다"],

@@ -2,7 +2,7 @@
 import {
   ArrowBigRight, ArrowUpRight, Circle, CornerDownRight, Eraser, Flag, Flashlight, FormInput, Grid3x3, Hash, Highlighter,
   Image, MessageSquare, MousePointer2, PaintRoller, Pencil, RectangleEllipsis, RectangleHorizontal, Signature, Slash, Square,
-  SquareRoundCorner, Stamp, StickyNote, TextCursorInput, Type, ZoomIn, type LucideIcon,
+  SquareRoundCorner, Stamp, StickyNote, TextCursorInput, TextSelect, Type, ZoomIn, type LucideIcon,
 } from "lucide-react";
 import type { MarkTool } from "../../i18n/marks-messages";
 
@@ -21,7 +21,8 @@ export const TOOL_ICONS: Record<MarkTool, LucideIcon> = {
   paper: PaintRoller,
   erase: Eraser,
   mosaic: Grid3x3,
-  highlight: Highlighter,
+  highlight: TextSelect,
+  marker: Highlighter,
   ink: Pencil,
   rect: Square,
   roundrect: SquareRoundCorner,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { en } from "../i18n/messages";
 import { DEFAULT_VIEW } from "../model/view";
 import { allCommands, buildMenus, menuSignature, type Command, type MenuApp } from "./menu-commands";
+import { pageContextMenu } from "./page-commands";
 import type { Doc } from "./useDocument";
 
 const noop = () => undefined;
@@ -10,11 +11,14 @@ const noop = () => undefined;
 function fakeDoc(pages: number, selected: number, inTool = false, annots = true): Doc {
   const keys = new Set(Array.from({ length: selected }, (_, i) => `k${i}`));
   return {
-    ws: { pages: Array.from({ length: pages }), selection: { keys }, canUndo: true, canRedo: false, undo: noop, redo: noop, selectAll: noop, clearSelection: noop, rotate: noop, duplicate: noop, remove: noop },
-    io: { openDialog: noop, insertDialog: noop, saveAs: noop, exportSelection: noop },
+    ws: { pages: Array.from({ length: pages }), selection: { keys }, canUndo: true, canRedo: false, undo: noop, redo: noop, selectAll: noop, clearSelection: noop, rotate: noop, duplicate: noop, remove: noop, moveTo: noop },
+    io: { openDialog: noop, insertDialog: noop, saveAs: noop, exportSelection: noop, extractSelection: noop, exportEach: noop, selectionInNewWindow: noop },
+    clipboard: { full: false, copy: noop, cut: noop, paste: noop },
+    printSelection: noop,
+    askSelectedPictures: noop,
     print: noop,
     zoom: pages > 0 ? { level: 1, step: noop } : null,
-    views: { view: DEFAULT_VIEW, setView: noop, zoom: noop, toolZoom: { level: 1, step: noop, by: noop, reset: noop }, page: noop, togglePanel: noop, shown: { annots, signed: true }, toggleShown: noop },
+    views: { view: DEFAULT_VIEW, setView: noop, zoom: noop, toolZoom: { level: 1, step: noop, by: noop, reset: noop }, page: noop, togglePanel: noop, toggleProps: noop, stepThumbs: noop, thumbPx: 152, shown: { annots, signed: true }, toggleShown: noop },
     find: { open: false, count: 0, show: noop, next: noop, prev: noop },
     ocr: { start: noop, state: { kind: "idle" } },
     busy: false,
@@ -38,6 +42,11 @@ describe("the menu bar", () => {
     expect(find(fakeDoc(3, 0), "rotate-left")?.enabled).toBe(false);
     expect(find(fakeDoc(3, 2), "rotate-left")?.enabled).toBe(true);
     expect(find(fakeDoc(3, 2, true), "rotate-left")?.enabled).toBe(false);
+  });
+
+  it("shows and hides the properties panel, except in split view", () => {
+    expect(find(fakeDoc(2, 0), "props")).toMatchObject({ enabled: true, checked: true });
+    expect(find(fakeDoc(2, 0), "props", { ...app, split: true })?.enabled).toBe(false);
   });
 
   it("follows undo, view and split state", () => {
@@ -137,5 +146,34 @@ describe("the menu bar", () => {
     const a = menuSignature(buildMenus(en, fakeDoc(3, 1), app));
     expect(menuSignature(buildMenus(en, fakeDoc(3, 1), app))).toBe(a);
     expect(menuSignature(buildMenus(en, fakeDoc(3, 0), app))).not.toBe(a);
+  });
+});
+
+describe("the menu of the right mouse button", () => {
+  const item = (doc: Doc, id: string) => allCommands(pageContextMenu(en, doc)).find((c) => c.id === id);
+
+  it("has everything that can be done with the selected pages", () => {
+    const ids = allCommands(pageContextMenu(en, fakeDoc(3, 1))).map((c) => c.id);
+    expect(ids).toEqual(expect.arrayContaining(["rotate-left", "rotate-half", "page-cut", "page-copy", "page-paste", "duplicate", "move-first", "move-last", "delete", "page-extract", "page-window", "export-one", "export-each", "export-pictures", "page-print"]));
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("offers Paste only once pages were copied", () => {
+    expect(item(fakeDoc(3, 1), "page-paste")?.enabled).toBe(false);
+    const doc = { ...fakeDoc(3, 0), clipboard: { full: true, copy: noop, cut: noop, paste: noop } } as unknown as Doc;
+    expect(item(doc, "page-paste")?.enabled).toBe(true);
+  });
+
+  it("neither moves nor separates every page of the document", () => {
+    expect(item(fakeDoc(3, 1), "move-first")?.enabled).toBe(true);
+    expect(item(fakeDoc(3, 3), "move-first")?.enabled).toBe(false);
+    expect(item(fakeDoc(3, 3), "page-extract")?.enabled).toBe(false);
+  });
+
+  it("leaves out what the device cannot do", () => {
+    const base = fakeDoc(3, 1);
+    const doc = { ...base, io: { ...base.io, selectionInNewWindow: undefined }, printSelection: undefined } as unknown as Doc;
+    expect(item(doc, "page-window")).toBeUndefined();
+    expect(item(doc, "page-print")).toBeUndefined();
   });
 });

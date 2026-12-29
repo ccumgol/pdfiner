@@ -1,7 +1,7 @@
 // The pages themselves in the middle of the window (with the page sidebar):
 // fitted to the window, one spread at a time or all of them scrolling, one
 // or two pages side by side. Images load only for spreads near the screen.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { displaySize, type PageRef } from "../model/pages";
 import { fitScale, spreadOf, spreads, type ViewSettings } from "../model/view";
 import type { Workspace } from "../state/useWorkspace";
@@ -26,6 +26,7 @@ type Props = {
   jump: number;
   /** Zooms by a factor (the wheel with Cmd/Ctrl). */
   onZoomBy: (factor: number) => void;
+  onContextMenu: (e: MouseEvent) => void;
 };
 
 function ViewPage({ ws, page, scale, root }: { ws: Workspace; page: PageRef; scale: number; root: Element | null }) {
@@ -47,7 +48,7 @@ function ViewPage({ ws, page, scale, root }: { ws: Workspace; page: PageRef; sca
   }, [root]);
 
   return (
-    <div ref={boxRef} className="view-page">
+    <div ref={boxRef} className="view-page" data-view-key={page.key}>
       <PageImage page={page} url={url} widthPx={widthPx} showCrop pageOverlay={<FindMarks pageKey={page.key} />} />
     </div>
   );
@@ -63,7 +64,7 @@ function spreadInView(root: HTMLElement): number | null {
   return null;
 }
 
-export function PageView({ ws, view, currentKey, onCurrent, jump, onZoomBy }: Props) {
+export function PageView({ ws, view, currentKey, onCurrent, jump, onZoomBy, onContextMenu }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const size = useElementSize(rootRef);
   const groups = spreads(ws.pages.length, view.twoUp);
@@ -90,7 +91,7 @@ export function PageView({ ws, view, currentKey, onCurrent, jump, onZoomBy }: Pr
   };
 
   return (
-    <div ref={rootRef} className={`page-view ${view.continuous ? "continuous" : ""}`} onScroll={onScroll}>
+    <div ref={rootRef} className={`page-view ${view.continuous ? "continuous" : ""}`} onScroll={onScroll} onContextMenu={onContextMenu}>
       {shown.map((g) => {
         const pages = groups[g].map((i) => ws.pages[i]);
         const scale = fitScale(pages.map(displaySize), room, view.fit, GAP_PX) * view.zoom;

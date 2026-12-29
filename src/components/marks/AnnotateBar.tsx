@@ -3,7 +3,7 @@ import { BringToFront, ChevronDown, ChevronUp, SendToBack, Trash2, type LucideIc
 import type { ReactElement } from "react";
 import { useMessages } from "../../i18n/context";
 import type { MarkTool } from "../../i18n/marks-messages";
-import { colorGroup } from "../../model/mark-draft";
+import { colorGroup, toolOf } from "../../model/mark-draft";
 import { canRestack, type Restack } from "../../model/mark-order";
 import { hexToRgb, rgbToHex } from "../../model/marks";
 import { IconButton } from "../ui/IconButton";
@@ -65,7 +65,7 @@ export function AnnotateBar({ st, place, withSaved, hasForm }: Props) {
     else if (tool === "stamp") place.setStamping(true);
     else st.setTool(tool);
   };
-  const kind = st.selected?.kind;
+  const kind = st.selected ? toolOf(st.selected) : undefined;
   const usesColor = colorGroup(st.tool) !== null || (kind !== undefined && colorGroup(kind) !== null);
   const uses = (kinds: readonly string[]) => kinds.some((k) => st.tool === k || kind === k);
   const usesText = uses(TEXT_SIZE_KINDS);

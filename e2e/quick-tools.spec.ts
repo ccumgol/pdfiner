@@ -107,7 +107,7 @@ test("chosen tools stand at the front of the bar, also after a restart", async (
   const mine = page.getByRole("group", { name: "내 도구" });
   await bar(page).getByRole("button", { name: "내 도구 고르기" }).click();
   await bar(page).getByRole("button", { name: "화살표", exact: true }).click();
-  await bar(page).getByRole("button", { name: "형광펜", exact: true }).click();
+  await bar(page).getByRole("button", { name: "형광펜(영역)", exact: true }).click();
   await bar(page).getByRole("button", { name: "내 도구 고르기" }).click();
   await mine.getByRole("button", { name: "화살표", exact: true }).click();
   await expect(mine.getByRole("button", { name: "화살표", exact: true })).toHaveAttribute("aria-pressed", "true");

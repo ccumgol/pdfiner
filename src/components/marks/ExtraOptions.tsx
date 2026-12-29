@@ -7,13 +7,15 @@ import { fontLabel, missingChars } from "../../model/font-reuse";
 import { WebFontTip } from "./WebFontTip";
 import { WebFontWeight } from "./WebFontWeight";
 import { parseWebFont } from "../../model/web-font";
+import { toolOf } from "../../model/mark-draft";
 import type { EditTextMark, MosaicEffect, PenKind } from "../../model/marks";
 import type { AnnotateState } from "../../state/useAnnotate";
 import { canUseGoogleFonts } from "../../platform/files";
+import { MarkerOptions } from "./MarkerOptions";
 import { FontSizeField } from "./FontSizeField";
 import { GoogleFontDialog } from "./GoogleFontDialog";
 
-const PENS: readonly PenKind[] = ["pen", "brush", "pencil", "marker"];
+const PENS: readonly PenKind[] = ["pen", "brush", "pencil"];
 const MOSAICS: readonly MosaicEffect[] = ["pixelate", "blur"];
 const STRENGTHS = [4, 6, 8, 12, 16, 24];
 const ZOOMS = [1.5, 2, 3, 4];
@@ -69,15 +71,16 @@ function FontNote({ m }: { m: EditTextMark }) {
 
 export function ExtraOptions({ st }: { st: AnnotateState }) {
   const t = useMessages();
-  const kind = st.selected?.kind;
+  const kind = st.selected ? toolOf(st.selected) : undefined;
   const uses = (k: string) => st.tool === k || kind === k;
-  const pen = st.selected?.kind === "ink" ? (st.selected.pen ?? "pen") : st.style.pen;
+  const pen = kind === "ink" && st.selected?.kind === "ink" ? (st.selected.pen ?? "pen") : st.style.pen;
   const mosaic = st.selected?.kind === "mosaic" ? st.selected : null;
   const spotlight = st.selected?.kind === "spotlight" ? st.selected : null;
   const magnifier = st.selected?.kind === "magnifier" ? st.selected : null;
   return (
     <>
       {st.selected?.kind === "edittext" && <EditTextOptions st={st} m={st.selected} />}
+      {uses("marker") && <MarkerOptions st={st} />}
       {uses("ink") && (
         <label className="annotate-field">
           {t.markPen}

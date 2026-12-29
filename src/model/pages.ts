@@ -129,3 +129,39 @@ export function insertBeforeKey(order: readonly string[], activeKey: string, ove
   if (from < 0 || to < 0) return null;
   return from < to ? (order[to + 1] ?? null) : overKey;
 }
+
+/** Where "Move" puts the selected pages. */
+export type MoveTo = "first" | "back" | "forward" | "last";
+
+/**
+ * The page the selected pages go before (null: the end). "back" is one page
+ * nearer the start than the first selected page, "forward" one nearer the
+ * end than the last. Pages picked here and there end up together.
+ */
+export function moveBeforeKey(order: readonly string[], keys: ReadonlySet<string>, to: MoveTo): string | null {
+  const rest = order.filter((k) => !keys.has(k));
+  if (to === "first") return rest[0] ?? null;
+  if (to === "last") return null;
+  if (to === "back") {
+    const before = order.slice(0, order.findIndex((k) => keys.has(k)));
+    return before.at(-1) ?? rest[0] ?? null;
+  }
+  const last = order.reduce((at, k, i) => (keys.has(k) ? i : at), -1);
+  return order[last + 2] ?? null;
+}
+
+/**
+ * Puts copied or cut pages before the page `beforeKey` (null: the end), as
+ * new pages. Table of contents entries come along only when the page they
+ * were on is gone (cut), so none is there twice; form entries are the
+ * document's latest.
+ */
+export function pastePages(list: readonly PageRef[], copied: readonly PageRef[], beforeKey: string | null): { pages: PageRef[]; keys: string[] } {
+  const there = new Set(list.flatMap((p) => (p.bookmarks ?? []).map((b) => b.id)));
+  const added = copied.map((p): PageRef => {
+    const kept = p.bookmarks?.some((b) => there.has(b.id)) ? withoutBookmarks(p) : p;
+    const sibling = list.find((q) => q.docId === p.docId);
+    return { ...kept, key: newKey(), fields: sibling ? sibling.fields : p.fields };
+  });
+  return { pages: insertPages(list, added, beforeKey), keys: added.map((p) => p.key) };
+}

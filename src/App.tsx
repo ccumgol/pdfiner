@@ -26,6 +26,7 @@ import { isAndroidApp } from "./platform/os";
 import { hasMenu, useMenuBar } from "./state/useMenuBar";
 import { useRecent } from "./state/useRecent";
 import { useWhatsNew } from "./state/useWhatsNew";
+import { usePageClipboardKeys } from "./state/usePageClipboard";
 import { useSplit } from "./state/useSplit";
 import "./App.css";
 import "./narrow.css";
@@ -58,7 +59,7 @@ function useShortcuts(doc: Doc, menuKeys: boolean) {
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
       // The webview's own Ctrl+P would print the app's screen: always use ours (the menu's when there is one).
-      if (mod && key === "p") {
+      if (mod && !e.altKey && key === "p") {
         e.preventDefault();
         if (!menuKeys && ws.pages.length > 0 && !doc.busy && enabled && !dialogOpen()) doc.print();
         return;
@@ -72,6 +73,10 @@ function useShortcuts(doc: Doc, menuKeys: boolean) {
         return;
       }
       if (!enabled || isTyping(e) || dialogOpen()) return;
+      if (!menuKeys && mod && e.altKey && e.code === "KeyP" && onPages && ws.pages.length > 0) {
+        e.preventDefault();
+        return doc.views.toggleProps();
+      }
       if (!menuKeys && mod && ZOOM_KEYS[key] && doc.zoom) {
         e.preventDefault();
         return doc.zoom.step(ZOOM_KEYS[key]);
@@ -119,6 +124,7 @@ export default function App() {
   const [topBar, setTopBar] = useState<HTMLDivElement | null>(null);
   const openNewWindow = hasWindows ? () => void newWindow().catch(doc.io.reportError) : undefined;
   useShortcuts(doc, hasMenu);
+  usePageClipboardKeys(doc.clipboard, !doc.inTool && !doc.busy, doc.ws.selection.keys.size > 0);
 
   const names = split.docs
     .flatMap((d) => (d.io.movedOn && d.io.workingName ? [d.io.workingName] : d.ws.sources.map((s) => s.file.name)))
@@ -170,6 +176,8 @@ export default function App() {
           onInsert={doc.io.insertDialog}
           panelOpen={doc.views.panelOpen}
           onTogglePanel={doc.views.togglePanel}
+          propsOpen={doc.views.view.props}
+          onToggleProps={doc.views.toggleProps}
           onNewWindow={openNewWindow}
           onSave={doc.io.saveAs}
           onOverwrite={() => void doc.confirmOverwrite()}

@@ -42,7 +42,7 @@
 <li><b>Settings</b> (gear button at the top, <kbd>⌘,</kbd>; the PDFiner menu on a Mac, the Tools menu on Windows): <b>Show tooltips</b>, <b>Show Button Names</b> (names next to all icons) and <b>Language</b> (same as the computer, 한국어, English), plus a way to the AI connection settings. Changes apply to every window at once. Show Button Names is also in the View menu.</li>
 <li><b>Sidebar</b> on the left: open and close it with the leftmost top button (<kbd>⌥⌘S</kbd>); closed, the pages get wider. Drag its right edge to change its width (also while annotating or cropping). It has four tabs.
 <ul>
-<li><b>Pages</b>: thumbnails.</li>
+<li><b>Pages</b>: thumbnails. The magnifier buttons beside the title change their size. Small ones, or a wider sidebar, stand in several columns (left to right, then the next row).</li>
 <li><b>Contents</b>: PDF bookmarks. Go to a page, press Add Bookmark and type a name. Double-click to rename; the buttons below indent, outdent and remove. Click an entry to go to its page. Bookmarks move with their pages and are saved in the PDF.</li>
 <li><b>Marks</b>: the text, shapes, signatures and other marks, page by page. Click one to go to its page.</li>
 <li><b>Tags</b>: select pages and click a colour to tag them; click again to untag. Tagged pages are listed by colour, one click away. Tags are saved in the PDF and come back when PDFiner opens it again.</li>
@@ -51,13 +51,16 @@
 <li><b>Find text</b> (<kbd>⌘F</kbd>, the magnifier button in the view bar): matches are marked on the pages. <kbd>Enter</kbd> or <kbd>⌘G</kbd> goes to the next, <kbd>⇧⌘G</kbd> to the previous. Scanned pages can be searched only after Recognize Text.</li>
 <li><b>Hide or show annotations</b> (the eye button in the view bar, the View menu): ordinary annotations (notes, shapes, text boxes, pictures, Sign Here flags) and signatures with stamps are switched separately. <kbd>⇧⌘H</kbd> switches only the ordinary ones. Nothing is deleted; turn them on again to bring them back. Text boxes marked Part of the page, whiteouts, erased areas, mosaics, rewritten text and form entries always stay.</li>
 <li><b>Middle</b>: the pages themselves. The view bar picks Fit Page, Fit Width, Continuous and Two Pages. Zoom with <kbd>⌘=</kbd> and <kbd>⌘-</kbd>, <kbd>⌘</kbd> (<kbd>Ctrl</kbd>) + mouse wheel, the View menu or the magnifier buttons in the top bar and view bar; click the percentage or a fit button to go back to the fitted size.</li>
-<li><b>Properties panel</b> on the right: what you can do with the selected pages, and the options of the command in use.</li>
+<li><b>Properties panel</b> on the right: what you can do with the selected pages, and the options of the command in use. Open and close it with the rightmost top button (<kbd>⌥⌘P</kbd>); the button is off in split view and while annotating or cropping.</li>
 </ul>
 
 <h2 id="pages">3. Arranging pages</h2>
 <ul>
 <li>Click a thumbnail to select it; <kbd>⌘</kbd>/<kbd>Ctrl</kbd>-click adds to the selection, <kbd>Shift</kbd>-click selects a range.</li>
-<li>Drag thumbnails to reorder them; the blue line shows where they go.</li>
+<li><b>Select by dragging</b>: drag from the empty space beside the thumbnails, or from a page number, and every page the box touches is selected. With <kbd>Shift</kbd> or <kbd>⌘</kbd>/<kbd>Ctrl</kbd> held you can start on a thumbnail too, and the pages are added to the selection.</li>
+<li>Drag the thumbnail picture itself to reorder pages; the blue line shows where they go.</li>
+<li><b>Right-click menu</b>: right-click a thumbnail or a page in the middle to turn, cut, copy, paste, duplicate, move or delete pages, move them to a separate file, open a copy in a new window, export or print them. Pages moved to a separate file leave this document (Undo brings them back).</li>
+<li>Copied or cut pages go after the selected page, also in the other document of split view. To bring pages to another window, drag the thumbnails there.</li>
 <li>Turn left or right, duplicate, delete and <b>Export selected…</b> from the properties panel or the Page menu.</li>
 <li><b>Split…</b>: into several files by ranges such as <code>1-3, 5, 8-</code>, or every N pages.</li>
 <li>Drag thumbnails out of the window (Finder, Explorer, another PDFiner window) to make a PDF of just those pages.</li>
@@ -83,7 +86,7 @@
 <tr><td>Text</td><td>Select, Edit text, Text box, Callout, Note (Fill form when the PDF has a form)</td></tr>
 <tr><td>Pictures</td><td>Image, Signature, Stamp, Sign Here</td></tr>
 <tr><td>Removing</td><td>Whiteout, Content eraser (fills with the paper colour), Scan eraser, Mosaic</td></tr>
-<tr><td>Shapes</td><td>Highlight, Pen, Rectangle, Rounded rectangle, Ellipse, Line, Arrow, Bold arrow, Bent arrow</td></tr>
+<tr><td>Shapes</td><td>Highlight area, Highlighter, Pen, Rectangle, Rounded rectangle, Ellipse, Line, Arrow, Bold arrow, Bent arrow</td></tr>
 <tr><td>Emphasis</td><td>Number badge, Spotlight, Magnifier</td></tr>
 <tr><td>Forms</td><td>Make form field</td></tr>
 </table>
@@ -154,9 +157,11 @@
 <tr><td><kbd>⌘A</kbd></td><td>Select all pages</td></tr>
 <tr><td><kbd>⌘[</kbd> / <kbd>⌘]</kbd></td><td>Turn left / right</td></tr>
 <tr><td><kbd>⌘D</kbd></td><td>Duplicate</td></tr>
+<tr><td><kbd>⌘X</kbd> / <kbd>⌘C</kbd> / <kbd>⌘V</kbd></td><td>Cut / copy / paste the selected pages</td></tr>
 <tr><td><kbd>⌘K</kbd></td><td>Straighten &amp; crop</td></tr>
 <tr><td><kbd>⇧⌘A</kbd></td><td>Add &amp; annotate</td></tr>
 <tr><td><kbd>⌥⌘S</kbd></td><td>Open / close the sidebar</td></tr>
+<tr><td><kbd>⌥⌘P</kbd></td><td>Open / close the properties panel</td></tr>
 <tr><td><kbd>⌥⌘G</kbd></td><td>All thumbnails</td></tr>
 <tr><td><kbd>⌘0</kbd> / <kbd>⌘9</kbd></td><td>Fit page / fit width</td></tr>
 <tr><td><kbd>⌘=</kbd> / <kbd>⌘-</kbd></td><td>Zoom in / zoom out</td></tr>

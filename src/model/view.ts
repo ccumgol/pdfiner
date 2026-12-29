@@ -3,6 +3,8 @@
 // The pages are fitted to the window, shown one screen at a time or
 // scrolling, one or two side by side.
 
+import { clampThumb } from "./thumb-size";
+
 export type FitMode = "page" | "width";
 /** What the side panel shows: thumbnails, the table of contents, the marks, or page tags. */
 export type PanelTab = "pages" | "outline" | "marks" | "tags";
@@ -21,15 +23,24 @@ export type ViewSettings = {
   readonly tab: PanelTab;
   /** Side panel width in CSS pixels (see clampPanelWidth). */
   readonly panelWidth: number;
+  /** Thumbnail width in the side panel; as many as fit stand side by side. */
+  readonly thumbPx: number;
+  /** Thumbnail width where all thumbnails fill the window. */
+  readonly gridThumbPx: number;
+  /** The properties panel on the right is open. */
+  readonly props: boolean;
 };
 
 /** The narrowest side panel: room for one column of thumbnails and the tab buttons. */
 export const PANEL_MIN_PX = 168;
-export const PANEL_MAX_PX = 480;
+export const PANEL_MAX_PX = 900;
+/** Room around a sidebar thumbnail: padding, the selection ring and the scroll bar. */
+export const THUMB_INSET_PX = 48;
 export const clampPanelWidth = (px: number) => Math.round(Math.max(PANEL_MIN_PX, Math.min(px, PANEL_MAX_PX)));
 
 export const DEFAULT_VIEW: ViewSettings = {
   sidebar: true, fit: "page", continuous: true, twoUp: false, zoom: 1, panel: true, tab: "pages", panelWidth: 200,
+  thumbPx: 152, gridThumbPx: 160, props: true,
 };
 
 /** Zoom steps that Zoom In and Zoom Out move between (shares of the fitted size). */
@@ -99,7 +110,7 @@ export function fitScale(pages: readonly Size[], view: Size, fit: FitMode, gap: 
 }
 
 /** Settings saved before zoom or the panel tabs existed lack them; they get the defaults. */
-const isSettings = (v: unknown): v is Pick<ViewSettings, "sidebar" | "fit" | "continuous" | "twoUp"> & Record<"zoom" | "panel" | "tab" | "panelWidth", unknown> => {
+const isSettings = (v: unknown): v is Pick<ViewSettings, "sidebar" | "fit" | "continuous" | "twoUp"> & Record<"zoom" | "panel" | "tab" | "panelWidth" | "thumbPx" | "gridThumbPx" | "props", unknown> => {
   if (typeof v !== "object" || v === null) return false;
   const s = v as Record<string, unknown>;
   return (
@@ -107,6 +118,8 @@ const isSettings = (v: unknown): v is Pick<ViewSettings, "sidebar" | "fit" | "co
     [s.sidebar, s.continuous, s.twoUp].every((b) => typeof b === "boolean")
   );
 };
+
+const isSize = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 const validZoom = (z: unknown) => (typeof z === "number" && z >= ZOOM_MIN && z <= ZOOM_MAX ? z : 1);
 
@@ -118,13 +131,18 @@ export function loadView(storage: Pick<Storage, "getItem">): ViewSettings {
   try {
     const parsed: unknown = JSON.parse(storage.getItem(VIEW_KEY) ?? "null");
     if (!isSettings(parsed)) return DEFAULT_VIEW;
-    const { sidebar, fit, continuous, twoUp, zoom, panel, tab, panelWidth } = parsed;
+    const { sidebar, fit, continuous, twoUp, zoom, panel, tab, thumbPx, gridThumbPx, props } = parsed;
+    const panelWidth = isSize(parsed.panelWidth) ? clampPanelWidth(parsed.panelWidth) : DEFAULT_VIEW.panelWidth;
     return {
       sidebar, fit, continuous, twoUp,
       zoom: validZoom(zoom),
       panel: typeof panel === "boolean" ? panel : true,
       tab: PANEL_TABS.find((x) => x === tab) ?? "pages",
-      panelWidth: typeof panelWidth === "number" && Number.isFinite(panelWidth) ? clampPanelWidth(panelWidth) : DEFAULT_VIEW.panelWidth,
+      panelWidth,
+      // Before thumbnails had a size of their own, they filled the sidebar.
+      thumbPx: clampThumb(isSize(thumbPx) ? thumbPx : panelWidth - THUMB_INSET_PX),
+      gridThumbPx: clampThumb(isSize(gridThumbPx) ? gridThumbPx : DEFAULT_VIEW.gridThumbPx),
+      props: typeof props === "boolean" ? props : true,
     };
   } catch (err) {
     console.warn("saved view settings are unreadable", err);

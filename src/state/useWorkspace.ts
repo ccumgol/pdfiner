@@ -12,13 +12,16 @@ import {
   insertPages,
   deletePages,
   duplicatePages,
+  moveBeforeKey,
   movePages,
   pagesFromDoc,
   rotatePages,
+  type MoveTo,
   type PageRef,
 } from "../model/pages";
 import { applyFrame, clearCrop, type CropRect } from "../model/crop";
 import { editMarks, type Mark } from "../model/marks";
+import { boxSelect } from "../model/marquee";
 import { setSkews } from "../model/skew";
 import { setOcr, type OcrLine } from "../model/ocr";
 import { setCrops } from "../model/wizard";
@@ -173,13 +176,15 @@ export function useWorkspace(askPassword: AskPassword = noPassword) {
   );
 
   const keys = selection.keys;
-  const rotate = (delta: 90 | -90) => edit("rotate", (l) => rotatePages(l, keys, delta));
+  const rotate = (delta: 90 | -90 | 180) => edit("rotate", (l) => rotatePages(l, keys, delta));
   /** Turns the pages in `targets` by a quarter turn (the paper turns with them). */
   const rotateKeys = (targets: ReadonlySet<string>, delta: 90 | -90) => edit("rotate", (l) => rotatePages(l, targets, delta));
   const remove = () => edit("delete", (l) => deletePages(l, keys));
   const duplicate = () => edit("duplicate", (l) => duplicatePages(l, keys));
   const move = (moving: ReadonlySet<string>, beforeKey: string | null) =>
     edit("move", (l) => movePages(l, moving, beforeKey));
+  /** Moves the selected pages one place, or to the start or the end. */
+  const moveTo = (to: MoveTo) => move(keys, moveBeforeKey(order, keys, to));
 
   /** Applies a crop frame (display space, drawn on `currentKey`) to `targets`. */
   const cropPages = (targets: ReadonlySet<string>, currentKey: string, frame: CropRect, mirror: boolean) =>
@@ -230,6 +235,7 @@ export function useWorkspace(askPassword: AskPassword = noPassword) {
     remove,
     duplicate,
     move,
+    moveTo,
     cropPages,
     uncropPages,
     setCropMap,
@@ -255,6 +261,9 @@ export function useWorkspace(askPassword: AskPassword = noPassword) {
     addAsset,
     click: (key: string, mods: ClickMods) => setSelection((s) => clickSelect(s, order, key, mods)),
     selectAll: () => setSelection(selectAll(order)),
+    /** Selects these pages, dropping any that are gone. */
+    select: (picked: Iterable<string>) => setSelection(() => boxSelect(emptySelection, [...picked])),
+    setSelection,
     clearSelection: () => setSelection(emptySelection),
     undo: () => step(undo),
     redo: () => step(redo),

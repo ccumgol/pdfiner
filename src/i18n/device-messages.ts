@@ -40,6 +40,7 @@ export const deviceEn: DeviceWording = {
     text: "Tap where the text box goes, then type. For a name or date on a form, turn on \"Part of the page\".",
     note: "Tap where the note goes, then type.",
     ink: "Draw with your finger or a stylus.",
+    marker: "Draw over the text like a real highlighter. Choose the colour and thickness above.",
     signature: "Press the button to pick a saved signature or make a new one.",
     signhere: "Tap, or drag to size it, where the signer should sign to put a yellow \"Sign Here\" flag. It always reads in English.",
     stamp: "Press the button to pick a saved stamp or add a new one.",
@@ -61,6 +62,7 @@ export const deviceKo: DeviceWording = {
   placeMoveHint: "화살표를 한 번 누를 때마다 1mm씩 옮깁니다.",
   markHint: {
     ink: "손가락이나 펜으로 그리세요.",
+    marker: "진짜 형광펜처럼 글자 위에 죽 그으세요. 색과 굵기는 위에서 고릅니다.",
     signature: "단추를 눌러 저장한 서명을 고르거나 새로 만드세요.",
     stamp: "단추를 눌러 저장한 스탬프를 고르거나 새로 추가하세요.",
   },

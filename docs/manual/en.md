@@ -1,8 +1,8 @@
 # PDFiner User Guide
 
-> For version 1.1.0 · [한국어](ko.md)
+> For version 1.2.0 · [한국어](ko.md)
 >
-> **(v.1.1.0)** marks what is new in 1.1.0. The Mac app and the Windows app (Microsoft Store) are both on 1.1.0. Still on 1.0? Update it (on Windows, Store app → **Library → Get updates**). See your version in **PDFiner → About PDFiner** on a Mac, or at the bottom of the **Window** menu on Windows.
+> **(v.1.1.0)** and **(v.1.2.0)** mark what came with that version. 1.2.0 reaches Mac, Windows (Microsoft Store) and Android as each review finishes. Is a marked feature missing? Update the app (on Windows, Store app → **Library → Get updates**). See your version in **PDFiner → About PDFiner** on a Mac, or at the bottom of the **Window** menu on Windows.
 >
 > **Android app (coming soon)**: phones and tablets set some limits, so a few features are left out; they are marked **(not on Android)**. There is no printing, text recognition (OCR), scanner, AI assistant link, Google Fonts, Open Recent, default-app setting, extra windows or drag and drop, menu bar or shortcuts. Menu commands are in the top toolbar and the page actions button, and **Share** sends a saved PDF to another app. Split view works on tablets only.
 
@@ -84,13 +84,14 @@ The first time a new version starts, a window lists what it added. See it again 
 | **Top toolbar** | Left: sidebar, open, save, print. Middle: the work tabs (**Pages**, **Add & annotate**, **Straighten & crop**, **Scan clean-up**). Right: zoom, undo/redo, split view, settings, help |
 | **Sidebar (left)** | Four tabs: **Pages** (thumbnails), **Contents** (bookmarks), **Marks** (what you added), **Tags** (colour tags). Open and close it with ⌥⌘S |
 | **Middle** | The pages themselves; scroll to move through them |
-| **Properties panel (right)** | What you can do with the selected pages, and the options of the command in use |
+| **Properties panel (right)** | What you can do with the selected pages, and the options of the command in use. Open and close it with the rightmost top button (⌥⌘P) (v.1.2.0) |
 | **View bar (bottom)** | All thumbnails (⌥⌘G), hide / show annotations (⇧⌘H) (v.1.1.0), page navigation, zoom, Fit Page / Fit Width, Continuous / Two Pages |
 
 - Hover an icon to see its name and shortcut. If icons alone are confusing, turn on **View → Show Button Names**.
 - Zoom with ⌘= / ⌘-, or **hold ⌘ (Ctrl on Windows) and turn the mouse wheel** (v.1.1.0); click the percentage to go back to the fitted size.
 
 - Drag the sidebar's right edge to change its width, also while annotating or cropping. (v.1.1.0)
+- Change the thumbnail size with the magnifier buttons beside the Pages title. Small ones, or a wider sidebar, stand in several columns (left to right, then the next row). (v.1.2.0)
 
 ### The sidebar's four tabs
 
@@ -136,6 +137,19 @@ Open, insert or drop PNG, JPEG, GIF, BMP, TIFF, WebP or HEIC (iPhone photo) file
 
 - Click a thumbnail to select it, **⌘-click** (Ctrl-click on Windows) to add more, **Shift-click** to select a range.
 - ⌘A selects all pages.
+- **Drag** from the empty space beside the thumbnails, or from a page number, to select every page the box touches. With **Shift** or **⌘** (Ctrl on Windows) held you can start on a thumbnail too, and the pages are added to the selection. (v.1.2.0) (Android ✕)
+
+### Right-click menu (v.1.2.0)
+
+Right-click a thumbnail or a page in the middle for everything you can do with the selected pages. (Android ✕)
+
+- **Rotate** left, right or by 180°
+- **Cut, copy, paste** (⌘X, ⌘C, ⌘V): pages go after the selected page, also in the other document of split view. To bring pages to another window, drag the thumbnails there.
+- **Duplicate**, **Move** (to the beginning, one page back, one page forward, to the end), **Delete**
+- **Move to a Separate File…**: saves the pages as a new PDF and takes them out of this document. ⌘Z brings them back.
+- **Open a Copy in a New Window**: a copy of just those pages.
+- **Export**: as one PDF, each page as its own PDF, or as pictures
+- **Print Selected Pages…**
 
 ### Reordering, turning, duplicating, deleting
 
@@ -234,7 +248,7 @@ Click the **Add & annotate** tab at the top (⇧⌘A) to show its toolbar.
 | **Text** | Select, Edit text, Text box, Callout, Note (Fill form when the PDF has a form) |
 | **Pictures** | Image, Signature, Stamp, Sign Here |
 | **Removing** | Whiteout, Content eraser (fills with the paper colour), Scan eraser, Mosaic |
-| **Shapes** | Highlight, Pen, Rectangle, Rounded rectangle, Ellipse, Line, Arrow, Bold arrow, Bent arrow |
+| **Shapes** | Highlight area, Highlighter (v.1.2.0), Pen, Rectangle, Rounded rectangle, Ellipse, Line, Arrow, Bold arrow, Bent arrow |
 | **Emphasis** | Number badge, Spotlight, Magnifier |
 | **Forms** | Make form field (v.1.1.0) ([Making form fields](#making-form-fields-v110)) |
 
@@ -252,6 +266,7 @@ Press the **star** at the start of the bar, then click the tools you use often: 
 
 ### Options
 
+- **Two highlighters** (v.1.2.0): **Highlight area** colours the box you drag. **Highlighter** draws freely like a real one. Pick one of five colours or any other in the colour field, and a thickness from 3 to 36 pt. Hold Shift for a straight line.
 - **Text box**: the top bar sets a background (tick it, then pick a colour), a margin in points, and horizontal and vertical alignment.
 - **Part of the page** (v.1.1.0): turn this on for a name or date you write into a contract or form (it starts off). The text then stays when annotations are hidden and is always in prints and in a copy to send. A text box without it is an ordinary annotation, like a note.
 - **Font size**: type any size (in half points) and press Enter, or pick a common size from the ▾.
@@ -497,9 +512,11 @@ On Windows press **Ctrl** for ⌘, **Alt** for ⌥ and **Shift** for ⇧. The An
 | ⌘A | Ctrl+A | Select all pages |
 | ⌘[ / ⌘] | Ctrl+[ / Ctrl+] | Turn left / right |
 | ⌘D | Ctrl+D | Duplicate |
+| ⌘X / ⌘C / ⌘V | Ctrl+X / Ctrl+C / Ctrl+V | Cut / copy / paste the selected pages (v.1.2.0) |
 | ⌘K | Ctrl+K | Straighten & crop |
 | ⇧⌘A | Ctrl+Shift+A | Add & annotate |
 | ⌥⌘S | Ctrl+Alt+S | Open / close the sidebar |
+| ⌥⌘P | Ctrl+Alt+P | Open / close the properties panel (v.1.2.0) |
 | ⌥⌘G | Ctrl+Alt+G | All thumbnails |
 | ⇧⌘H | Ctrl+Shift+H | Hide / show ordinary annotations (v.1.1.0) |
 | ⌘0 / ⌘9 | Ctrl+0 / Ctrl+9 | Fit page / fit width |

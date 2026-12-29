@@ -7,7 +7,8 @@ import { withTextBoxLook } from "../model/text-box";
 import { restackMark, type Restack } from "../model/mark-order";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { MarkTool } from "../i18n/marks-messages";
-import { colorGroup, DEFAULT_STYLE, DEFAULT_TOOL_COLORS, selectsWhenMade, withFilled, type MarkStyle, type ToolColors } from "../model/mark-draft";
+import { colorGroup, DEFAULT_STYLE, DEFAULT_TOOL_COLORS, selectsWhenMade, toolOf, withFilled, type MarkStyle, type ToolColors } from "../model/mark-draft";
+import { MARKER_WIDEN } from "../model/shapes";
 import { drawnNames } from "../model/field-marks";
 import { addMark, isSideways, newMarkId, removeMark, replaceMark, withShownHeight, type Mark, type Rgb } from "../model/marks";
 import type { Workspace } from "./useWorkspace";
@@ -55,6 +56,7 @@ function restyle(m: Mark, style: Partial<MarkStyle>): Mark {
     case "magnifier":
       return { ...m, color: style.color ?? m.color, width: style.width ?? m.width, zoom: style.zoom ?? m.zoom };
     case "ink": {
+      if (m.pen === "marker") return { ...m, color: style.color ?? m.color, width: style.markerWidth === undefined ? m.width : style.markerWidth / MARKER_WIDEN };
       const pen = style.pen ?? m.pen;
       const base = { ...m, color: style.color ?? m.color, width: style.width ?? m.width };
       return pen && pen !== "pen" ? { ...base, pen } : { ...base, pen: undefined };
@@ -152,7 +154,7 @@ export function useAnnotate(ws: Workspace, startKey: string, firstTool: MarkTool
   /** Changes the style for new marks and for the selected one. */
   const setStyle = (partial: Partial<MarkStyle>) => {
     setStyleState((s) => ({ ...s, ...partial }));
-    const group = colorGroup(tool === "select" && selected ? selected.kind : tool);
+    const group = colorGroup(tool === "select" && selected ? toolOf(selected) : tool);
     const color = partial.color;
     if (color && group) setColors((c) => ({ ...c, [group]: color }));
     if (selected) change(replaceMark(restyle(selected, partial)));

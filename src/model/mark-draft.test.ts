@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { cornersFor, selectsWhenMade, colorGroup, DEFAULT_STYLE, draftMark, hitTest, isUsable, newTextMark, resizeFromCorner } from "./mark-draft";
+import { cornersFor, selectsWhenMade, colorGroup, DEFAULT_STYLE, draftMark, hitTest, isUsable, newTextMark, resizeFromCorner, straightStroke, toolOf } from "./mark-draft";
 import type { Mark } from "./marks";
+import { penLook } from "./shapes";
 
 const a = { x: 50, y: 60 };
 const b = { x: 10, y: 20 };
@@ -20,6 +21,22 @@ describe("draftMark", () => {
     expect(draftMark("arrow", "x", a, b, DEFAULT_STYLE)).toMatchObject({ from: a, to: b });
     const ink = draftMark("ink", "i", a, b, DEFAULT_STYLE, [a, { x: 1, y: 1 }, b]);
     expect(ink.kind === "ink" && ink.strokes[0]).toHaveLength(3);
+  });
+});
+
+describe("the freehand highlighter", () => {
+  it("makes a see-through pen stroke as wide as chosen", () => {
+    const m = draftMark("marker", "m", a, b, { ...DEFAULT_STYLE, markerWidth: 18 }, [a, b]);
+    expect(m).toMatchObject({ kind: "ink", pen: "marker", strokes: [[a, b]] });
+    expect(m.kind === "ink" && penLook(m.pen, m.width)).toMatchObject({ width: 18, multiply: true });
+    expect(toolOf(m)).toBe("marker");
+    expect(toolOf(draftMark("ink", "i", a, b, DEFAULT_STYLE, [a, b]))).toBe("ink");
+  });
+
+  it("draws a straight line with Shift, level or upright when nearly so", () => {
+    expect(straightStroke(a, { x: 250, y: 70 })).toEqual([a, { x: 250, y: 60 }]);
+    expect(straightStroke(a, { x: 55, y: 200 })).toEqual([a, { x: 50, y: 200 }]);
+    expect(straightStroke(a, b)).toEqual([a, b]);
   });
 });
 
@@ -96,6 +113,7 @@ describe("colorGroup", () => {
   it("keeps text, highlights and shapes apart", () => {
     expect(colorGroup("text")).toBe("text");
     expect(colorGroup("highlight")).toBe("highlight");
+    expect(colorGroup("marker")).toBe("marker");
     expect(colorGroup("arrow")).toBe("shape");
     expect(colorGroup("ink")).toBe("shape");
     expect(colorGroup("whiteout")).toBeNull();

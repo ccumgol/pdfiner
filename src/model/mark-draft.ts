@@ -3,6 +3,7 @@
 // page's unrotated space.
 import { DEFAULT_TEXT_BOX, withTextBoxLook, type TextBoxLook } from "./text-box";
 import type { CropRect } from "./crop";
+import { MARKER_WIDEN } from "./shapes";
 import { isToggle, type FieldType } from "./field-marks";
 import type { Rotation } from "./pages";
 import {
@@ -24,6 +25,8 @@ import {
 export type MarkStyle = {
   readonly color: Rgb;
   readonly width: number;
+  /** Width of the freehand highlighter on the page, in points. */
+  readonly markerWidth: number;
   readonly fontSize: number;
   readonly fill: boolean;
   /** Eraser brush width in points. */
@@ -50,15 +53,15 @@ export type MarkStyle = {
   readonly field: FieldType;
 };
 export type DrawTool =
-  | "whiteout" | "rect" | "roundrect" | "ellipse" | "line" | "arrow" | "bigarrow" | "elbow" | "highlight" | "ink" | "erase"
+  | "whiteout" | "rect" | "roundrect" | "ellipse" | "line" | "arrow" | "bigarrow" | "elbow" | "highlight" | "marker" | "ink" | "erase"
   | "paper" | "mosaic" | "spotlight" | "magnifier";
 export const DRAW_TOOLS: readonly string[] = [
-  "whiteout", "rect", "roundrect", "ellipse", "line", "arrow", "bigarrow", "elbow", "highlight", "ink", "erase",
+  "whiteout", "rect", "roundrect", "ellipse", "line", "arrow", "bigarrow", "elbow", "highlight", "marker", "ink", "erase",
   "paper", "mosaic", "spotlight", "magnifier",
 ];
 
 export const DEFAULT_STYLE: MarkStyle = {
-  color: [0.85, 0.1, 0.1], width: 2, fontSize: 14, fill: false, eraserWidth: 12,
+  color: [0.85, 0.1, 0.1], width: 2, markerWidth: 12, fontSize: 14, fill: false, eraserWidth: 12,
   pen: "pen", mosaic: "pixelate", strength: 8, round: false, zoom: 2, serif: false, keepFont: true,
   textBox: DEFAULT_TEXT_BOX, filled: false, field: "text",
 };
@@ -70,15 +73,18 @@ export const TEXT_COLOR: Rgb = [0, 0, 0];
 export const HIGHLIGHT_COLOR: Rgb = [1, 0.9, 0.1];
 
 /** Text, highlights and everything else each remember their own colour. */
-export type ColorGroup = "text" | "highlight" | "shape";
+export type ColorGroup = "text" | "highlight" | "marker" | "shape";
 export type ToolColors = Readonly<Record<ColorGroup, Rgb>>;
-export const DEFAULT_TOOL_COLORS: ToolColors = { text: TEXT_COLOR, highlight: HIGHLIGHT_COLOR, shape: DEFAULT_STYLE.color };
+export const DEFAULT_TOOL_COLORS: ToolColors = { text: TEXT_COLOR, highlight: HIGHLIGHT_COLOR, marker: HIGHLIGHT_COLOR, shape: DEFAULT_STYLE.color };
 
 const SHAPE_COLORED = ["rect", "roundrect", "ellipse", "line", "arrow", "bigarrow", "elbow", "ink", "badge", "callout", "magnifier"];
 
+/** The tool a mark is made with, where its kind does not tell: highlighter strokes are pen strokes too. */
+export const toolOf = (m: Mark): string => (m.kind === "ink" && m.pen === "marker" ? "marker" : m.kind);
+
 /** The colour group of a tool or mark kind; null when it has no colour. */
 export function colorGroup(kind: string): ColorGroup | null {
-  if (kind === "text" || kind === "highlight") return kind;
+  if (kind === "text" || kind === "highlight" || kind === "marker") return kind;
   if (kind === "edittext") return "text";
   return SHAPE_COLORED.includes(kind) ? "shape" : null;
 }
@@ -114,6 +120,8 @@ export function draftMark(tool: DrawTool, id: string, a: Point, b: Point, style:
       return { id, kind: "magnifier", rect: squareFrom(a, b), zoom: style.zoom, color: style.color, width: style.width };
     case "highlight":
       return { id, kind: "highlight", rect, color: style.color };
+    case "marker":
+      return { id, kind: "ink", strokes: [path.length > 0 ? path : [a, b]], color: style.color, width: style.markerWidth / MARKER_WIDEN, pen: "marker" };
     case "ink": {
       const ink = { id, kind: "ink" as const, strokes: [path.length > 0 ? path : [a, b]], color: style.color, width: style.width };
       return style.pen === "pen" ? ink : { ...ink, pen: style.pen };
@@ -257,3 +265,14 @@ export function resizeFromCorner(bounds: CropRect, to: Point, keepAspect: boolea
 
 /** Pictures, pen strokes, flags and round things keep their shape when resized. */
 export const keepsAspect = (m: Mark) => (m.kind === "field" && isToggle(m.field)) || ["image", "ink", "signhere", "badge", "magnifier"].includes(m.kind);
+
+/** A line this close to level or upright (as a slope) is made exactly so. */
+const STRAIGHT_SLOPE = 0.15;
+
+/** The two ends of a straight stroke from `a` to `b` (Shift held), level or upright when it nearly is. */
+export function straightStroke(a: Point, b: Point): [Point, Point] {
+  const [dx, dy] = [Math.abs(b.x - a.x), Math.abs(b.y - a.y)];
+  if (dy <= dx * STRAIGHT_SLOPE) return [a, { x: b.x, y: a.y }];
+  if (dx <= dy * STRAIGHT_SLOPE) return [a, { x: a.x, y: b.y }];
+  return [a, b];
+}

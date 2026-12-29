@@ -17,6 +17,15 @@ function thumbRects(root: ParentNode): ThumbRect[] {
   });
 }
 
+/** The page pictures in `grid`, in page order and in the grid's own space. */
+export function pictureRects(grid: HTMLElement): ThumbRect[] {
+  const g = grid.getBoundingClientRect();
+  return [...grid.querySelectorAll<HTMLElement>(THUMB_SELECTOR)].map((el) => {
+    const r = (el.querySelector(".thumb-box") ?? el).getBoundingClientRect();
+    return { key: el.dataset.pageKey ?? "", left: r.left - g.left, top: r.top - g.top, right: r.right - g.left, bottom: r.bottom - g.top };
+  });
+}
+
 /**
  * The drop slot nearest a point (CSS pixels) among the thumbnails of `root`,
  * by default the pane under the point; the sidebar is a column.

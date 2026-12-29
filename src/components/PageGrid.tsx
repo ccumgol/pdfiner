@@ -1,4 +1,4 @@
-// Thumbnail grid with click selection and drag-to-move. Dragging a selected
+// Thumbnail grid with click and box selection (see useMarquee) and drag-to-move. Dragging a selected
 // page moves the whole selection; a blue line shows where the pages will go,
 // both for pages moved here and for PDFs dragged in from elsewhere. Dragging
 // past the window edge takes the pages out as a PDF (see useDragOut).
@@ -23,7 +23,10 @@ import { firstStill, type DropSlot } from "../model/drop-slot";
 import { insertBeforeKey, type PageRef } from "../model/pages";
 import { onFileDragOver, type DropPoint } from "../platform/files";
 import type { Workspace } from "../state/useWorkspace";
-import { PageThumb } from "./PageThumb";
+import { PageThumb, THUMB_WIDTH_PX } from "./PageThumb";
+import { columnsIn } from "../model/thumb-size";
+import { useElementSize } from "./useElementSize";
+import { useMarquee } from "./useMarquee";
 import { paneAt, slotAt } from "./thumb-slots";
 import { pointerOf, type DragOutHandlers } from "./useDragOut";
 
@@ -32,6 +35,8 @@ const DRAG_START_DISTANCE_PX = 6;
 const TOUCH_HOLD_MS = 250;
 const TOUCH_HOLD_TOLERANCE_PX = 8;
 const touchScreen = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
+/** Between columns in the sidebar (App.css .grid.columns). */
+const SIDEBAR_GAP_PX = 8;
 /** Thumbnails stay put while dragging; the blue line shows the place. */
 const noShift = () => null;
 
@@ -108,8 +113,8 @@ function useIncomingSlot(grid: RefObject<HTMLElement | null>): DropSlot | null {
 type Props = {
   ws: Workspace;
   dragOut?: DragOutHandlers;
-  /** One column (the page sidebar) instead of rows. */
-  vertical?: boolean;
+  /** The page sidebar: closer together, and one column when no more fit. */
+  sidebar?: boolean;
   thumbWidth?: number;
   /** The page shown in the middle (sidebar), outlined. */
   currentKey?: string | null;
@@ -119,7 +124,7 @@ type Props = {
   onSendPages?: (keys: ReadonlySet<string>, at: DropPoint) => void;
 };
 
-export function PageGrid({ ws, dragOut, vertical = false, thumbWidth, currentKey, onActivate, onSendPages }: Props) {
+export function PageGrid({ ws, dragOut, sidebar = false, thumbWidth = THUMB_WIDTH_PX, currentKey, onActivate, onSendPages }: Props) {
   const pointer = useSensor(PointerSensor, { activationConstraint: { distance: DRAG_START_DISTANCE_PX } });
   const mouse = useSensor(MouseSensor, { activationConstraint: { distance: DRAG_START_DISTANCE_PX } });
   const touch = useSensor(TouchSensor, { activationConstraint: { delay: TOUCH_HOLD_MS, tolerance: TOUCH_HOLD_TOLERANCE_PX } });
@@ -130,6 +135,9 @@ export function PageGrid({ ws, dragOut, vertical = false, thumbWidth, currentKey
   const gridRef = useRef<HTMLDivElement>(null);
   const incoming = useIncomingSlot(gridRef);
   const slot = moveSlot ?? incoming;
+  const { width } = useElementSize(gridRef);
+  const vertical = sidebar && columnsIn(width, thumbWidth, SIDEBAR_GAP_PX) === 1;
+  const box = useMarquee(gridRef, ws, vertical);
   // Where the pointer is while it is over the other pane (split view).
   const peerAt = useRef<DropPoint | null>(null);
 
@@ -196,7 +204,7 @@ export function PageGrid({ ws, dragOut, vertical = false, thumbWidth, currentKey
       onDragCancel={finish}
     >
       <SortableContext items={ws.order as string[]} strategy={noShift}>
-        <div ref={gridRef} className={`grid ${vertical ? "vertical" : ""}`} onClick={ws.clearSelection}>
+        <div ref={gridRef} className={`grid ${sidebar ? (vertical ? "vertical" : "columns") : ""}`} onClick={ws.clearSelection}>
           {ws.pages.map((page, i) => (
             <SortableThumb
               key={page.key}
@@ -209,6 +217,7 @@ export function PageGrid({ ws, dragOut, vertical = false, thumbWidth, currentKey
               onActivate={onActivate}
             />
           ))}
+          {box && <div className="marquee" style={{ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top }} />}
         </div>
       </SortableContext>
       <DragOverlay dropAnimation={null} className="drag-overlay">

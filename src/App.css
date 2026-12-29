@@ -86,7 +86,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .empty { flex-direction: column; gap: 4px; display: flex; align-items: center; justify-content: center; }
 .empty p { margin: 0; }
 
-.grid { min-height: 100%; align-content: flex-start; }
+.grid { position: relative; min-height: 100%; align-content: flex-start; }
 .grid > div { touch-action: none; }
 .thumb { cursor: default; user-select: none; border-radius: 8px; padding: 6px; }
 .thumb-selected { background: var(--c-accent-soft); outline: 2px solid var(--c-accent); }
@@ -348,6 +348,9 @@ textarea.form-field { resize: none; line-height: 1.2; }
 .props-panel { width: 230px; border-left-width: 1px; overflow: auto; padding-bottom: 12px; }
 .panel-title { margin: 0; padding: 8px 12px; font-size: 12px; font-weight: 600; color: var(--c-text-muted); border-bottom: 1px solid var(--c-line); }
 .grid-wrap.sidebar { padding: 12px 8px 12px 18px; }
+.grid.columns { gap: 14px 8px; }
+.grid.columns .grid-item.drop-before::before { left: -5.5px; }
+.grid.columns .grid-item.drop-after::after { right: -5.5px; }
 .grid.vertical { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
 .grid.vertical .grid-item.drop-before::before,
 .grid.vertical .grid-item.drop-after::after { left: 0; right: 0; width: auto; height: 3px; }
@@ -604,3 +607,38 @@ textarea.form-field { resize: none; line-height: 1.2; }
 .whats-new-list li { margin: 5px 0; line-height: 1.45; }
 .field-text { width: 110px; }
 .field-options textarea { width: 320px; max-width: 100%; box-sizing: border-box; }
+
+/* Thumbnail size, and the box dragged to select pages. */
+.panel-title.side-title { display: flex; align-items: center; justify-content: space-between; min-height: 24px; padding: 4px 6px 4px 12px; }
+.side-title h2 { margin: 0; font: inherit; }
+.thumb-sizer { display: inline-flex; gap: 2px; }
+.thumb-sizer .icon-button { padding: 2px 5px; border-color: transparent; background: none; }
+.doc-title .thumb-sizer { margin-left: 8px; vertical-align: middle; }
+.grid-wrap { user-select: none; -webkit-user-select: none; }
+.marquee {
+  position: absolute; z-index: 4; pointer-events: none; box-sizing: border-box;
+  border: 1px solid var(--c-accent); background: var(--c-accent-soft); border-radius: 2px;
+}
+
+/* The menu of the right mouse button. */
+.context-menu {
+  position: fixed; z-index: 90; margin: 0; padding: 5px; list-style: none; min-width: 190px; max-width: 360px; max-height: calc(100vh - 12px);
+  overflow-y: auto; box-sizing: border-box; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-surface); color: var(--c-text);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.25); font-size: 13px;
+}
+.context-menu [role="separator"] { height: 1px; margin: 4px 8px; background: var(--c-line-soft); }
+.context-menu button {
+  display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 8px 4px 4px; border: none; border-radius: 5px;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: default; white-space: nowrap;
+}
+.context-menu button:not(:disabled):hover, .context-menu button:focus-visible, .context-menu button[aria-expanded="true"] { background: var(--c-accent); color: var(--c-on-accent); outline: none; }
+.context-check { flex: none; width: 14px; height: 14px; }
+.context-label { flex: 1; }
+.context-menu kbd { margin-left: 18px; font: inherit; font-size: 12px; opacity: 0.6; border: none; background: none; padding: 0; }
+
+/* The freehand highlighter's usual colours. */
+.marker-colors { display: inline-flex; gap: 4px; align-items: center; }
+.annotate-bar .marker-color { width: 20px; height: 20px; min-width: 0; padding: 0; border: 1px solid rgb(0 0 0 / 0.25); border-radius: 50%; }
+.annotate-bar .marker-color[aria-pressed="true"] { outline: 2px solid var(--c-accent); outline-offset: 1px; }
+
+.context-menu button:focus { outline: none; }

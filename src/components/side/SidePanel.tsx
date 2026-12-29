@@ -6,10 +6,11 @@ import { useMessages } from "../../i18n/context";
 import { PANEL_TABS, type PanelTab } from "../../model/view";
 import type { ViewState } from "../../state/useView";
 import type { Workspace } from "../../state/useWorkspace";
+import { ThumbSizer } from "../ThumbSizer";
 import { IconButton } from "../ui/IconButton";
 import { MarksPanel } from "./MarksPanel";
 import { OutlinePanel } from "./OutlinePanel";
-import { THUMB_INSET_PX, usePanelWidth } from "./panel-width";
+import { usePanelWidth } from "./panel-width";
 import { PanelResizer } from "./PanelResizer";
 import { TagsPanel } from "./TagsPanel";
 
@@ -25,7 +26,7 @@ type Props = {
 export function SidePanel({ ws, views, pages }: Props) {
   const t = useMessages();
   const tab = views.view.tab;
-  const { width, resizer } = usePanelWidth(views);
+  const { width, thumbWidth, resizer } = usePanelWidth(views);
   const names: Readonly<Record<PanelTab, string>> = { pages: t.panelPages, outline: t.panelOutline, marks: t.panelMarks, tags: t.panelTags };
   return (
     <aside className={`side-panel side-bar tab-${tab}`} aria-label={names[tab]} style={{ width }}>
@@ -34,8 +35,11 @@ export function SidePanel({ ws, views, pages }: Props) {
           <IconButton key={x} icon={TAB_ICONS[x]} label={names[x]} role="tab" aria-selected={x === tab} pressed={x === tab} onClick={() => views.setView({ tab: x })} />
         ))}
       </div>
-      <h2 className="panel-title">{names[tab]}</h2>
-      {tab === "pages" && pages(width - THUMB_INSET_PX)}
+      <div className="panel-title side-title">
+        <h2>{names[tab]}</h2>
+        {tab === "pages" && <ThumbSizer views={views} />}
+      </div>
+      {tab === "pages" && pages(thumbWidth)}
       {tab === "outline" && <OutlinePanel ws={ws} views={views} />}
       {tab === "marks" && <MarksPanel ws={ws} views={views} />}
       {tab === "tags" && <TagsPanel ws={ws} views={views} />}

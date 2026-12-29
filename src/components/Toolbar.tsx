@@ -2,11 +2,12 @@
 // mode tabs in the middle, view, undo and app commands on the right. Icons
 // carry a tooltip (see IconButton). Page and document commands sit in the
 // properties panel.
-import { AppWindow, PanelLeft, Bot, CircleHelp, Columns2, FilePlus2, FolderOpen, Printer, Redo2, Save, SaveAll, Settings, Share2, SlidersHorizontal, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { AppWindow, PanelLeft, PanelRight, Bot, CircleHelp, Columns2, FilePlus2, FolderOpen, Printer, Redo2, Save, SaveAll, Settings, Share2, SlidersHorizontal, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { useMessages } from "../i18n/context";
 import { canZoom } from "../model/view";
 import type { Mode } from "../state/useDocument";
 import type { Workspace } from "../state/useWorkspace";
+import { PROPS_KEY } from "../state/page-commands";
 import { IconButton } from "./ui/IconButton";
 import { ModeTabs } from "./ui/ModeTabs";
 
@@ -44,6 +45,9 @@ type Props = {
   /** The side panel is open. */
   panelOpen: boolean;
   onTogglePanel: () => void;
+  /** The properties panel on the right is open. */
+  propsOpen: boolean;
+  onToggleProps: () => void;
   /** One zoom step of the pages or the open tool; absent where nothing zooms (thumbnail grid). */
   onZoom?: (direction: 1 | -1) => void;
   zoom: number;
@@ -86,6 +90,7 @@ export function Toolbar(p: Props) {
       {p.onMcp && <IconButton icon={Bot} label={t.mcpButton} pressed={p.mcpOn} onClick={p.onMcp} />}
       <IconButton icon={Settings} label={t.settings} hint={t.settingsHint} shortcut="CmdOrCtrl+," onClick={p.onSettings} />
       <IconButton icon={CircleHelp} label={t.helpManual} onClick={p.onHelp} />
+      <IconButton className="wide-only" icon={PanelRight} label={t.viewProps} hint={t.viewPropsHint} shortcut={PROPS_KEY} pressed={p.propsOpen && !p.splitOn} onClick={p.onToggleProps} disabled={!hasPages || cropping || p.splitOn} />
     </header>
   );
 }

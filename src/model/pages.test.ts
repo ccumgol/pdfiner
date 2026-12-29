@@ -6,8 +6,10 @@ import {
   duplicatePages,
   insertBeforeKey,
   insertPages,
+  moveBeforeKey,
   movePages,
   pagesFromDoc,
+  pastePages,
   rotatePages,
   type PageRef,
 } from "./pages";
@@ -88,5 +90,53 @@ describe("insertBeforeKey", () => {
   });
   it("returns null for unknown keys", () => {
     expect(insertBeforeKey(order, "x", "b")).toBeNull();
+  });
+});
+
+describe("moving by a step or to an end", () => {
+  const all = ["a", "b", "c", "d", "e"];
+  const moved = (keys: string[], to: Parameters<typeof moveBeforeKey>[2]) => {
+    const list = make(5).map((p, i) => ({ ...p, key: all[i] }));
+    const set = new Set(keys);
+    return movePages(list, set, moveBeforeKey(all, set, to)).map((p) => p.key).join("");
+  };
+
+  it("puts the selected pages where asked, together", () => {
+    expect(moved(["c"], "first")).toBe("cabde");
+    expect(moved(["b", "d"], "last")).toBe("acebd");
+    expect(moved(["c", "d"], "back")).toBe("acdbe");
+    expect(moved(["b", "c"], "forward")).toBe("adbce");
+  });
+
+  it("changes nothing at the ends", () => {
+    expect(moved(["a"], "back")).toBe("abcde");
+    expect(moved(["e"], "forward")).toBe("abcde");
+    expect(moved(all, "first")).toBe("abcde");
+  });
+});
+
+describe("pastePages", () => {
+  const withEntry = (p: PageRef): PageRef => ({ ...p, bookmarks: [{ id: "b1", title: "One", level: 1 }] });
+
+  it("adds the pages under new keys, before the given page", () => {
+    const list = make(3);
+    const { pages, keys } = pastePages(list, [list[2]], list[1].key);
+    expect(order(pages)).toEqual([0, 2, 1, 2]);
+    expect(pages[1].key).toBe(keys[0]);
+    expect(new Set(pages.map((p) => p.key)).size).toBe(4);
+  });
+
+  it("keeps contents entries of cut pages, but never has one twice", () => {
+    const [a, b] = make(2);
+    const cut = withEntry(b);
+    const once = pastePages([a], [cut], null).pages;
+    expect(once[1].bookmarks).toHaveLength(1);
+    expect(pastePages(once, [cut], null).pages[2].bookmarks).toBeUndefined();
+  });
+
+  it("takes the form entries the document has now", () => {
+    const [a, b] = make(2).map((p) => ({ ...p, fields: { name: "new" } }));
+    const { pages } = pastePages([a], [{ ...b, fields: { name: "old" } }], null);
+    expect(pages[1].fields).toEqual({ name: "new" });
   });
 });

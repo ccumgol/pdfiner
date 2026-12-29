@@ -16,14 +16,16 @@ const SCOPES: readonly PictureScope[] = ["all", "selected", "current"];
 type FormProps = {
   /** How many pages each scope covers. */
   counts: Record<PictureScope, number>;
+  /** Opened for these pages (the page menu); otherwise all, or the selection when it has several. */
+  scope?: PictureScope;
   onCancel: () => void;
   onExport: (options: PictureOptions) => void;
 };
 
-export function PicturesForm({ counts, onCancel, onExport }: FormProps) {
+export function PicturesForm({ counts, scope, onCancel, onExport }: FormProps) {
   const t = useMessages();
   const [options, setOptions] = useState<PictureOptions>(() =>
-    counts.selected > 1 ? { ...DEFAULT_PICTURE_OPTIONS, scope: "selected" } : DEFAULT_PICTURE_OPTIONS,
+    ({ ...DEFAULT_PICTURE_OPTIONS, scope: scope ?? (counts.selected > 1 ? "selected" : DEFAULT_PICTURE_OPTIONS.scope) }),
   );
   const set = (next: Partial<PictureOptions>) => setOptions((o) => ({ ...o, ...next }));
   const count = counts[options.scope];
@@ -74,7 +76,7 @@ export function PicturesDialog({ open, ...form }: FormProps & { open: boolean })
   const ref = useModal(open);
   return (
     <dialog ref={ref} className="split-dialog" onCancel={(e) => { e.preventDefault(); form.onCancel(); }}>
-      {open && <PicturesForm {...form} />}
+      {open && <PicturesForm key={form.scope} {...form} />}
     </dialog>
   );
 }

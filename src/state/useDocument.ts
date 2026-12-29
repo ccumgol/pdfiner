@@ -5,6 +5,7 @@
 import { useCallback, useRef, useState } from "react";
 import { groupsIn } from "../model/annots-shown";
 import { confirmDialog } from "../platform/files";
+import { isAndroidApp } from "../platform/os";
 import { useDragOut } from "../components/useDragOut";
 import type { Messages } from "../i18n/messages";
 import { finishThen, type FinishTool } from "./leave-tool";
@@ -12,6 +13,7 @@ import type { AskPassword } from "./open-file";
 import { useFileActions } from "./useFileActions";
 import { useFind } from "./useFind";
 import { useOcr } from "./useOcr";
+import { usePageClipboard } from "./usePageClipboard";
 import { useView } from "./useView";
 import { useWorkspace, type Workspace } from "./useWorkspace";
 
@@ -36,7 +38,16 @@ export function useDocument(t: Messages, askPassword: AskPassword) {
   const find = useFind(ws, views, io.reportError);
   const dragOut = useDragOut(ws, io.composeQuiet, io.reportError);
   const [screen, setScreen] = useState<Screen>({ kind: "pages" });
-  const [dialog, setDialog] = useState<DialogName>(null);
+  const clipboard = usePageClipboard(ws, io);
+  const [dialog, showDialog] = useState<DialogName>(null);
+  /** The picture export was opened for the selected pages, not for the document. */
+  const [picturesOfSelected, setPicturesOfSelected] = useState(false);
+  const setDialog = useCallback((name: DialogName) => {
+    setPicturesOfSelected(false);
+    showDialog(name);
+  }, []);
+  /** The pages the print question is about (null: all). */
+  const [printKeys, setPrintKeys] = useState<ReadonlySet<string> | null>(null);
   // The open tool registers how it finishes, so switching modes keeps its pending edit.
   const finishTool = useRef<FinishTool | undefined>(undefined);
   const setFinishTool = useCallback((finish: FinishTool | undefined) => {
@@ -46,10 +57,12 @@ export function useDocument(t: Messages, askPassword: AskPassword) {
 
   const hasPages = ws.pages.length > 0;
   /** Asks before printing only when there is something to leave out. */
-  const print = () => {
-    const found = groupsIn(ws.pages);
+  const printPages = (keys: ReadonlySet<string> | null) => {
+    const pages = keys ? ws.pages.filter((p) => keys.has(p.key)) : ws.pages;
+    const found = groupsIn(pages);
+    setPrintKeys(keys);
     if (found.annots || found.signed) setDialog("print");
-    else void io.print();
+    else void io.print(undefined, pages);
   };
   // A tool whose page went away (undo, delete) falls back to the page view.
   const shown: Screen = screen.kind === "wizard" || (hasPages && screen.kind !== "pages") ? screen : { kind: "pages" };
@@ -108,6 +121,11 @@ export function useDocument(t: Messages, askPassword: AskPassword) {
     setFinishTool,
     dialog,
     setDialog,
+    picturesOfSelected,
+    askSelectedPictures: () => {
+      showDialog("pictures");
+      setPicturesOfSelected(true);
+    },
     /** Asks first, then writes over the first opened file. */
     confirmOverwrite: async () => {
       const name = io.workingName;
@@ -117,7 +135,12 @@ export function useDocument(t: Messages, askPassword: AskPassword) {
       if (!(await confirmDialog(t.confirmOverwrite(name), t.confirmOverwriteTitle, { yes: t.yes, no: t.no }))) return;
       await io.overwrite();
     },
-    print,
+    print: () => printPages(null),
+    /** Absent where printing does not work (Android WebView). */
+    printSelection: isAndroidApp ? undefined : () => printPages(ws.selection.keys),
+    /** What the print question is about. */
+    toPrint: printKeys ? ws.pages.filter((p) => printKeys.has(p.key)) : ws.pages,
+    clipboard,
     busy: io.status.kind === "busy",
     /** A full-screen tool is open, so page commands are off. */
     inTool: shown.kind !== "pages",

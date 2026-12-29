@@ -6,9 +6,10 @@ import type { Messages } from "../i18n/messages";
 import { UNREADABLE_PICTURE } from "../platform/decode-picture";
 import { hasOcr } from "../platform/ocr";
 import { hasWindows } from "../platform/windows";
-import { isAndroidApp, shownPath } from "../platform/os";
+import { isAndroidApp, isNarrowScreen, shownPath } from "../platform/os";
 import type { RangeGroup } from "../model/ranges";
 import type { Protection } from "../model/protection";
+import { pageContextMenu } from "../state/page-commands";
 import type { DialogName, Doc } from "../state/useDocument";
 import type { Status } from "../state/useFileActions";
 import { CropScreen } from "./CropScreen";
@@ -82,6 +83,7 @@ function commandForms(doc: Doc) {
     },
     pictures: {
       counts: pictureCounts(doc),
+      scope: doc.picturesOfSelected ? ("selected" as const) : undefined,
       onCancel: close,
       onExport: ({ scope, ...options }: PictureOptions) => {
         close();
@@ -89,12 +91,12 @@ function commandForms(doc: Doc) {
       },
     },
     print: {
-      found: groupsIn(ws.pages),
+      found: groupsIn(doc.toPrint),
       shown: doc.views.shown,
       onCancel: close,
       onPrint: (shown: Shown) => {
         close();
-        void io.print(shown);
+        void io.print(shown, doc.toPrint);
       },
     },
     final: {
@@ -122,7 +124,7 @@ function CommandOptions({ doc }: { doc: Doc }) {
   const forms = commandForms(doc);
   if (doc.dialog === "protect") return <ProtectForm {...forms.protect} />;
   if (doc.dialog === "split") return <SplitForm {...forms.split} />;
-  if (doc.dialog === "pictures") return <PicturesForm {...forms.pictures} />;
+  if (doc.dialog === "pictures") return <PicturesForm key={forms.pictures.scope} {...forms.pictures} />;
   return null;
 }
 
@@ -131,7 +133,7 @@ const ALWAYS_MODAL: ReadonlySet<DialogName> = new Set<DialogName>(["print", "fin
 
 /** True when the properties panel is on screen, so command options go there instead of a dialog. */
 function hasPanel(doc: Doc, splitView: boolean): boolean {
-  return !splitView && doc.screen.kind === "pages" && doc.ws.pages.length > 0;
+  return !splitView && doc.views.propsOpen && (!isNarrowScreen() || doc.views.actionsShown) && doc.screen.kind === "pages" && doc.ws.pages.length > 0;
 }
 
 function Body({ doc, onSendPages }: Pick<Props, "doc" | "onSendPages">) {
@@ -171,6 +173,7 @@ function Body({ doc, onSendPages }: Pick<Props, "doc" | "onSendPages">) {
       options={hasPanel(doc, Boolean(onSendPages)) && doc.dialog && !ALWAYS_MODAL.has(doc.dialog) ? <CommandOptions doc={doc} /> : null}
       ocrBusy={doc.ocr.state.kind === "running"}
       onSendPages={onSendPages}
+      menu={pageContextMenu(t, doc)}
     />
   );
 }

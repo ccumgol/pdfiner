@@ -10,6 +10,10 @@ import type { FindState } from "../state/useFind";
 import type { ViewState } from "../state/useView";
 import type { Workspace } from "../state/useWorkspace";
 import { AnnotsShownContext } from "./annots-context";
+import type { MenuItemSpec } from "../state/command";
+import { ContextMenu } from "./ui/ContextMenu";
+import { usePageMenu } from "./usePageMenu";
+import { ThumbSizer } from "./ThumbSizer";
 import { FindBar } from "./FindBar";
 import { FoundContext } from "./FindMarks";
 import { PageGrid } from "./PageGrid";
@@ -38,6 +42,8 @@ type Props = {
   options: ReactNode;
   /** Split view: pages dropped on the other pane. */
   find: FindState;
+  /** The menu of the right mouse button on a page or thumbnail. */
+  menu: readonly MenuItemSpec[];
   onSendPages?: (keys: ReadonlySet<string>, at: { x: number; y: number }) => void;
 };
 
@@ -59,10 +65,11 @@ function usePagingKeys(views: ViewState) {
 }
 
 
-export function DocumentArea({ ws, views, find, dragOut, onSendPages, ...panel }: Props) {
+export function DocumentArea({ ws, views, find, dragOut, onSendPages, menu, ...panel }: Props) {
   const t = useMessages();
   const { view, setView, currentKey, goTo } = views;
   usePagingKeys(views);
+  const pageMenu = usePageMenu(ws);
   const count = ws.selection.keys.size;
 
   return (
@@ -75,11 +82,11 @@ export function DocumentArea({ ws, views, find, dragOut, onSendPages, ...panel }
             ws={ws}
             views={views}
             pages={(thumbWidth) => (
-            <div className="grid-wrap sidebar">
+            <div className="grid-wrap sidebar" onContextMenu={pageMenu.onContextMenu}>
               <PageGrid
                 ws={ws}
                 dragOut={dragOut}
-                vertical
+                sidebar
                 thumbWidth={thumbWidth}
                 currentKey={currentKey}
                 onActivate={(key) => {
@@ -95,17 +102,19 @@ export function DocumentArea({ ws, views, find, dragOut, onSendPages, ...panel }
         {view.sidebar ? (
           <main className="center page-center">
             {find.open && <FindBar find={find} />}
-            <PageView ws={ws} view={view} currentKey={currentKey} onCurrent={views.follow} jump={views.jump} onZoomBy={views.zoomBy} />
+            <PageView onContextMenu={pageMenu.onContextMenu} ws={ws} view={view} currentKey={currentKey} onCurrent={views.follow} jump={views.jump} onZoomBy={views.zoomBy} />
           </main>
         ) : (
-          <main className="center grid-wrap">
+          <main className="center grid-wrap" onContextMenu={pageMenu.onContextMenu}>
             <p className="doc-title">
               {ws.sources.map((s) => s.file.name).join(" + ")} · {t.pages(ws.pages.length)}
               {count > 0 && ` · ${t.selectedCount(count)}`}
+              <ThumbSizer views={views} />
             </p>
             <PageGrid
               ws={ws}
               dragOut={dragOut}
+              thumbWidth={view.gridThumbPx}
               onSendPages={onSendPages}
               onActivate={(key, open) => {
                 if (!open) return;
@@ -115,7 +124,7 @@ export function DocumentArea({ ws, views, find, dragOut, onSendPages, ...panel }
             />
           </main>
         )}
-        {!onSendPages && <PropertiesPanel ws={ws} {...panel} />}
+        {!onSendPages && views.propsOpen && <PropertiesPanel ws={ws} {...panel} />}
       </div>
       {onSendPages ? (
         <InTopBar>
@@ -124,6 +133,7 @@ export function DocumentArea({ ws, views, find, dragOut, onSendPages, ...panel }
       ) : (
         <ViewBar view={view} onChange={setView} onZoom={views.zoom} page={views.index + 1} total={ws.pages.length} onPage={views.page} shown={views.shown} onToggleShown={views.toggleShown} onFind={find.show} />
       )}
+      {pageMenu.at && <ContextMenu key={`${pageMenu.at.x},${pageMenu.at.y}`} items={menu} at={pageMenu.at} label={t.menuPage} onClose={pageMenu.close} />}
     </div>
     </FoundContext.Provider>
     </AnnotsShownContext.Provider>

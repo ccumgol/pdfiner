@@ -17,6 +17,7 @@ import {
   newTextMark,
   nextBadgeNumber,
   resizeFromCorner,
+  straightStroke,
   type Corner,
   type DrawTool,
   type EndedMark,
@@ -36,6 +37,8 @@ import { readPaperColor, usePagePicture, type PagePicture } from "./page-picture
 import { BlockEditor } from "./BlockEditor";
 import { TextEditor } from "./TextEditor";
 
+/** Tools that follow the pointer. */
+const FREEHAND: readonly DrawTool[] = ["ink", "marker", "erase"];
 const WHITE: Rgb = [1, 1, 1];
 
 type Drag =
@@ -213,7 +216,10 @@ export function MarkCanvas({ st, size, scale, toPage, lines }: Props) {
     const d = drag.current;
     if (!d) return;
     const p = point(e);
-    if (d.kind === "draw" && (d.tool === "ink" || d.tool === "erase")) d.path.push(p);
+    if (d.kind === "draw" && FREEHAND.includes(d.tool)) {
+      if (d.tool === "marker" && e.shiftKey) d.path = straightStroke(d.from, p);
+      else d.path.push(p);
+    }
     setDraft(dragResult(d, p, st, draftId.current, t));
   };
 

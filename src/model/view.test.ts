@@ -73,7 +73,7 @@ describe("zoom steps", () => {
 
   it("reads views saved before zoom existed at the fitted size", () => {
     const old = { sidebar: true, fit: "width", continuous: false, twoUp: false };
-    expect(loadView({ getItem: () => JSON.stringify(old) })).toEqual({ ...old, zoom: 1, panel: true, tab: "pages", panelWidth: DEFAULT_VIEW.panelWidth });
+    expect(loadView({ getItem: () => JSON.stringify(old) })).toEqual({ ...old, zoom: 1, panel: true, tab: "pages", panelWidth: DEFAULT_VIEW.panelWidth, thumbPx: 152, gridThumbPx: 160, props: true });
     expect(loadView({ getItem: () => JSON.stringify({ ...old, zoom: 99 }) }).zoom).toBe(1);
   });
 });
@@ -88,6 +88,20 @@ describe("side panel width", () => {
   it("keeps a saved width within the limits", () => {
     const saved = { ...DEFAULT_VIEW, panelWidth: 20 };
     expect(loadView({ getItem: () => JSON.stringify(saved) }).panelWidth).toBe(PANEL_MIN_PX);
+  });
+});
+
+describe("thumbnail size and the properties panel", () => {
+  const load = (saved: object) => loadView({ getItem: () => JSON.stringify(saved) });
+
+  it("keeps thumbnails as they looked before they had a size of their own", () => {
+    const { thumbPx: _, ...old } = { ...DEFAULT_VIEW, panelWidth: 300 };
+    expect(load(old).thumbPx).toBe(252);
+  });
+
+  it("remembers sizes and a hidden properties panel, ignoring broken values", () => {
+    expect(load({ ...DEFAULT_VIEW, thumbPx: 64, props: false })).toMatchObject({ thumbPx: 64, props: false });
+    expect(load({ ...DEFAULT_VIEW, gridThumbPx: "big", props: "no" })).toMatchObject({ gridThumbPx: 160, props: true });
   });
 });
 

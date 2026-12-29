@@ -14,7 +14,7 @@ const TOOL_GROUPS: readonly (readonly MarkTool[])[] = [
   ["form", "select", "edittext", "text", "callout", "note"],
   ["image", "signature", "stamp", "signhere"],
   ["whiteout", "paper", "erase", "mosaic"],
-  ["highlight", "ink", "rect", "roundrect", "ellipse", "line", "arrow", "bigarrow", "elbow"],
+  ["highlight", "marker", "ink", "rect", "roundrect", "ellipse", "line", "arrow", "bigarrow", "elbow"],
   ["badge", "spotlight", "magnifier"],
   ["field"],
 ];

@@ -6,7 +6,7 @@ import type { ViewState } from "../state/useView";
 import type { Workspace } from "../state/useWorkspace";
 import { PageGrid } from "./PageGrid";
 import { PanelResizer } from "./side/PanelResizer";
-import { THUMB_INSET_PX, usePanelWidth } from "./side/panel-width";
+import { usePanelWidth } from "./side/panel-width";
 
 type Props = {
   ws: Workspace;
@@ -18,7 +18,7 @@ type Props = {
 
 export function ToolPagesPanel({ ws, views, currentKey, onGo }: Props) {
   const t = useMessages();
-  const { width, resizer } = usePanelWidth(views);
+  const { width, thumbWidth, resizer } = usePanelWidth(views);
   const go = (key: string) => {
     const from = ws.order.indexOf(currentKey ?? "");
     const to = ws.order.indexOf(key);
@@ -28,7 +28,7 @@ export function ToolPagesPanel({ ws, views, currentKey, onGo }: Props) {
     <aside className="side-panel side-bar tool-pages" aria-label={t.panelPages} style={{ width }}>
       <h2 className="panel-title">{t.panelPages}</h2>
       <div className="grid-wrap sidebar">
-        <PageGrid ws={ws} vertical thumbWidth={width - THUMB_INSET_PX} currentKey={currentKey} onActivate={(key) => go(key)} />
+        <PageGrid ws={ws} sidebar thumbWidth={thumbWidth} currentKey={currentKey} onActivate={(key) => go(key)} />
       </div>
       <PanelResizer {...resizer} />
     </aside>

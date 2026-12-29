@@ -117,6 +117,9 @@ export function arrowWings(back: Point, tip: Point, width: number): [Point, Poin
 /** Where a pen kind's stroke differs from the plain pen. */
 export type PenLook = { readonly width: number; readonly opacity: number; readonly multiply: boolean };
 
+/** How much wider a highlighter draws than its stored width. */
+export const MARKER_WIDEN = 3;
+
 /** Width factor, opacity and blending of each pen kind. */
 export function penLook(kind: PenKind | undefined, width: number): PenLook {
   switch (kind) {
@@ -125,7 +128,7 @@ export function penLook(kind: PenKind | undefined, width: number): PenLook {
     case "pencil":
       return { width: width * 0.6, opacity: 0.75, multiply: false };
     case "marker":
-      return { width: width * 3, opacity: 0.4, multiply: true };
+      return { width: width * MARKER_WIDEN, opacity: 0.4, multiply: true };
     default:
       return { width, opacity: 1, multiply: false };
   }

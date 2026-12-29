@@ -1,7 +1,8 @@
 // The view settings (remembered on this computer) and which page is in view.
 import { useCallback, useMemo, useState } from "react";
 import { ALL_SHOWN, type AnnotGroup, type Shown } from "../model/annots-shown";
-import { loadView, scaleZoom, startView, stepZoom, storeView, type ViewSettings } from "../model/view";
+import { clampPanelWidth, loadView, scaleZoom, startView, THUMB_INSET_PX, stepZoom, storeView, type ViewSettings } from "../model/view";
+import { stepThumb } from "../model/thumb-size";
 import { isNarrowScreen } from "../platform/os";
 import type { Workspace } from "./useWorkspace";
 
@@ -60,6 +61,15 @@ export function useView(ws: Workspace) {
     setView(view.sidebar ? { panel: !view.panel } : { sidebar: true, panel: true });
   }, [setView, view.sidebar, view.panel]);
 
+  // The sidebar's thumbnails and the ones filling the window each have their own size.
+  const thumbPx = view.sidebar ? Math.min(view.thumbPx, view.panelWidth - THUMB_INSET_PX) : view.gridThumbPx;
+  /** Larger (1) or smaller (-1) thumbnails, from the size on screen; the sidebar widens when they need it. */
+  const stepThumbs = (direction: 1 | -1) => {
+    const next = stepThumb(thumbPx, direction);
+    setView(view.sidebar ? { thumbPx: next, panelWidth: clampPanelWidth(Math.max(view.panelWidth, next + THUMB_INSET_PX)) } : { gridThumbPx: next });
+  };
+  const toggleProps = useCallback(() => setView({ props: !view.props }), [setView, view.props]);
+
   const currentKey = current !== null && ws.order.includes(current) ? current : (ws.order[0] ?? null);
   const index = currentKey === null ? -1 : ws.order.indexOf(currentKey);
 
@@ -77,7 +87,7 @@ export function useView(ws: Workspace) {
     if (next !== index && ws.order[next]) goTo(ws.order[next]);
   };
 
-  return { view, setView, zoom, zoomBy, toolZoom, togglePanel, panelOpen: view.sidebar && view.panel, actionsShown, toggleActions, currentKey, index, jump, goTo, follow: setCurrent, page, shown, showAll: () => setShown(ALL_SHOWN), toggleShown: (group: AnnotGroup) => setShown((s) => ({ ...s, [group]: !s[group] })) };
+  return { view, setView, thumbPx, stepThumbs, toggleProps, propsOpen: view.props || actionsShown, zoom, zoomBy, toolZoom, togglePanel, panelOpen: view.sidebar && view.panel, actionsShown, toggleActions, currentKey, index, jump, goTo, follow: setCurrent, page, shown, showAll: () => setShown(ALL_SHOWN), toggleShown: (group: AnnotGroup) => setShown((s) => ({ ...s, [group]: !s[group] })) };
 }
 
 export type ViewState = ReturnType<typeof useView>;

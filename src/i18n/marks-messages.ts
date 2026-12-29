@@ -2,7 +2,7 @@
 // catalogs in messages.ts. Add a key to `marksEn` first; `marksKo` must match it.
 import type { MarkKind } from "../model/marks";
 
-export type MarkTool = "select" | Exclude<MarkKind, "image"> | "image" | "signature" | "stamp" | "form" | "roundrect";
+export type MarkTool = "select" | Exclude<MarkKind, "image"> | "image" | "signature" | "stamp" | "form" | "roundrect" | "marker";
 
 export const marksEn = {
   annotate: "Add & annotate…",
@@ -20,7 +20,8 @@ export const marksEn = {
     ellipse: "Ellipse",
     line: "Line",
     arrow: "Arrow",
-    highlight: "Highlight",
+    highlight: "Highlight area",
+    marker: "Highlighter",
     note: "Note",
     ink: "Pen",
     signature: "Signature",
@@ -42,6 +43,8 @@ export const marksEn = {
   markColor: "Colour",
   markWidth: "Line width",
   markEraserWidth: "Eraser size",
+  markerWidth: "Thickness",
+  markerColors: { yellow: "Yellow", green: "Green", blue: "Blue", pink: "Pink", orange: "Orange" },
   markFontSize: "Text size",
   markFill: "Fill",
   markDelete: "Delete",
@@ -111,6 +114,7 @@ export const marksEn = {
     line: "Drag to draw a line.",
     arrow: "Drag from the tail to the head of the arrow.",
     highlight: "Drag over the text to highlight.",
+    marker: "Draw over the text like a real highlighter. Hold Shift for a straight line. Choose the colour and thickness above.",
     note: "Click where the note goes, then type.",
     ink: "Draw with the mouse or a pen.",
     signature: "Rest the pointer on the button to pick a saved signature, or press it to make one.",
@@ -170,7 +174,8 @@ export const marksKo: MarksMessages = {
     ellipse: "타원",
     line: "선",
     arrow: "화살표",
-    highlight: "형광펜",
+    highlight: "형광펜(영역)",
+    marker: "형광펜(긋기)",
     note: "메모",
     ink: "펜",
     signature: "서명",
@@ -191,6 +196,8 @@ export const marksKo: MarksMessages = {
   },
   markColor: "색",
   markWidth: "선 굵기",
+  markerWidth: "굵기",
+  markerColors: { yellow: "노랑", green: "연두", blue: "하늘", pink: "분홍", orange: "주황" },
   markEraserWidth: "지우개 크기",
   markFontSize: "글자 크기",
   markFill: "채우기",
@@ -261,6 +268,7 @@ export const marksKo: MarksMessages = {
     line: "끌어서 선을 그리세요.",
     arrow: "화살표 꼬리에서 머리 쪽으로 끄세요.",
     highlight: "강조할 글자 위를 끄세요.",
+    marker: "진짜 형광펜처럼 글자 위에 죽 그으세요. Shift를 누른 채 그으면 곧은 줄이 됩니다. 색과 굵기는 위에서 고릅니다.",
     note: "메모를 놓을 곳을 누르고 내용을 입력하세요.",
     ink: "마우스나 펜으로 그리세요.",
     signature: "단추에 마우스를 올려 저장한 서명을 고르거나, 눌러서 새로 만드세요.",

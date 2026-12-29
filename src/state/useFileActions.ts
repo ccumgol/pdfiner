@@ -6,7 +6,7 @@ import type { ComposeRef } from "../engine/protocol";
 import { ALL_SHOWN, type Shown } from "../model/annots-shown";
 import { hasWhiteout, usedAssets } from "../model/marks";
 import { savePassword } from "../model/protection";
-import type { PageRef } from "../model/pages";
+import { deletePages, type PageRef } from "../model/pages";
 import { samePages } from "../model/unsaved";
 import type { Messages } from "../i18n/messages";
 import type { RangeGroup } from "../model/ranges";
@@ -17,6 +17,7 @@ import {
   canKeepSaved,
   canShare,
   chooseDialog,
+  keepPdf,
   keepSaved,
   overwriteTarget,
   pickOutputFolder,
@@ -30,7 +31,7 @@ import {
 } from "../platform/files";
 import { fontsFor } from "../platform/fonts";
 import { printPictures } from "../platform/print";
-import { pdfFileName } from "../model/page-file-name";
+import { pagesFileName, pdfFileName } from "../model/page-file-name";
 import { printDpi } from "../model/print";
 import { noteRecent } from "../platform/recent";
 import { hasWindows, newWindow } from "../platform/windows";
@@ -297,20 +298,20 @@ export function useFileActions(ws: Workspace, t: Messages) {
     [compose, workingFile, run, ws],
   );
 
-  /** Prints all pages with every edit, through the system print dialog; only the `shown` annotations. */
+  /** Prints pages (all unless said) with every edit, through the system print dialog; only the `shown` annotations. */
   const print = useCallback(
-    (shown: Shown = ALL_SHOWN) =>
+    (shown: Shown = ALL_SHOWN, pages: readonly PageRef[] = ws.pages) =>
       run("print", async () => {
-        if (ws.pages.length === 0) return null;
-        const [pdf] = await compose([ws.pages], { quiet: true, shown });
+        if (pages.length === 0) return null;
+        const [pdf] = await compose([[...pages]], { quiet: true, shown });
         const engine = ws.engine();
         const { docId } = await engine.call("open", { bytes: pdf, password: savePassword(ws.protection, ws.sources) });
         let files: Uint8Array[];
         try {
           ({ files } = await engine.call("pictures", {
             docId,
-            indices: ws.pages.map((_, i) => i),
-            dpi: printDpi(ws.pages.length),
+            indices: pages.map((_, i) => i),
+            dpi: printDpi(pages.length),
             format: "png",
           }));
         } finally {
@@ -335,6 +336,34 @@ export function useFileActions(ws: Workspace, t: Messages) {
   );
 
   const selectedPages = ws.pages.filter((p) => ws.selection.keys.has(p.key));
+  const selectedNumbers = ws.pages.flatMap((p, i) => (ws.selection.keys.has(p.key) ? [i + 1] : []));
+
+  /** Saves the selected pages as a file of their own, then takes them out of this document (Undo brings them back). */
+  const extractSelection = () => {
+    const taken = new Set(selectedPages.map((p) => p.key));
+    /** Written over an open file, the pages taken out would be all that is left of it. */
+    const pickOther = async (sourceId: number) => {
+      const target = await pickSaveTarget(sourceId);
+      const open = [...ws.sources.map((s) => s.file.path), workingFile?.path];
+      if (target && open.includes(target.path)) throw new Error(t.pageExtractSame);
+      return target;
+    };
+    return writeOne(selectedPages, pickOther, { after: () => ws.editPages("delete", (list) => deletePages(list, taken)) });
+  };
+
+  /** Each selected page as its own file, in a chosen folder. */
+  const exportEach = () => split(selectedNumbers.map((n) => ({ label: String(n), indices: [n - 1] })));
+
+  /** A copy of the selected pages in a window of their own. */
+  const selectionInNewWindow = async () => {
+    try {
+      const bytes = await composeQuiet(selectedPages);
+      const file = await keepPdf(bytes, pagesFileName(stemOf(workingFile?.name ?? ""), selectedNumbers));
+      await newWindow([file.id]);
+    } catch (err) {
+      reportError(err);
+    }
+  };
 
   return {
     status,
@@ -356,6 +385,10 @@ export function useFileActions(ws: Workspace, t: Messages) {
     movedOn: working !== null,
     overwrite: () => writeAll(overwriteTarget),
     exportSelection: () => writeOne(selectedPages, pickSaveTarget),
+    extractSelection: () => void extractSelection(),
+    exportEach: () => void exportEach(),
+    /** Absent where there is only one window. */
+    selectionInNewWindow: hasWindows ? () => void selectionInNewWindow() : undefined,
     split,
     exportPictures,
     print,
@@ -364,3 +397,5 @@ export function useFileActions(ws: Workspace, t: Messages) {
     saveTo,
   };
 }
+
+export type FileActions = ReturnType<typeof useFileActions>;

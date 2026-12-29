@@ -3,26 +3,14 @@
 // Windows; accelerators use Tauri's "CmdOrCtrl+…" form.
 import type { Messages } from "../i18n/messages";
 import { canZoom, type ViewSettings } from "../model/view";
+import { check, cmd, submenu, type Command, type MenuItemSpec } from "./command";
+import { pageCommands, PROPS_KEY } from "./page-commands";
 import type { Doc } from "./useDocument";
 import type { RecentFile } from "../platform/recent";
 import type { Recent } from "./useRecent";
 
-export type Command = {
-  readonly id: string;
-  readonly label: string;
-  readonly accel?: string;
-  readonly enabled: boolean;
-  /** Present for check items. */
-  readonly checked?: boolean;
-  readonly run: () => void;
-  /** Present for a submenu: its own commands ("run" does nothing). */
-  readonly items?: readonly MenuItemSpec[];
-};
-export type MenuItemSpec = Command | "-";
-
-/** Every command of the menus, also those in submenus. */
-export const allCommands = (items: readonly MenuItemSpec[]): Command[] =>
-  items.flatMap((i) => (i === "-" ? [] : [i, ...allCommands(i.items ?? [])]));
+export { allCommands } from "./command";
+export type { Command, MenuItemSpec } from "./command";
 export type MenuSection = {
   readonly title: string;
   readonly items: readonly MenuItemSpec[];
@@ -55,12 +43,6 @@ export type MenuApp = {
 /** Settings…: macOS keeps it in the app menu (see platform/menu.ts), Windows at the end of Tools. */
 export const settingsCommand = (t: Messages, app: MenuApp): Command => cmd("settings", t.settings, app.openSettings, true, "CmdOrCtrl+,");
 
-const cmd = (id: string, label: string, run: () => void, enabled = true, accel?: string): Command => ({ id, label, run, enabled, accel });
-const check = (id: string, label: string, checked: boolean, run: () => void, enabled = true, accel?: string): Command => ({
-  ...cmd(id, label, run, enabled, accel),
-  checked,
-});
-
 /** "Open Recent" with the files and a way to empty the list. */
 function recentMenu(t: Messages, recent: Recent, idle: boolean): Command {
   const names = recent.files.map((f) => f.name);
@@ -71,7 +53,7 @@ function recentMenu(t: Messages, recent: Recent, idle: boolean): Command {
     "-",
     cmd("recent-clear", t.recentClear, recent.clear),
   ];
-  return { ...cmd("recent", t.recentMenu, () => undefined, recent.files.length > 0), items: recent.files.length > 0 ? items : [] };
+  return submenu("recent", t.recentMenu, recent.files.length > 0 ? items : [], recent.files.length > 0);
 }
 
 function fileMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
@@ -128,7 +110,7 @@ function editMenu(t: Messages, doc: Doc): MenuSection {
 export const ANNOTS_KEY = "CmdOrCtrl+Shift+H";
 
 function viewMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
-  const { view, setView, toolZoom, page, togglePanel, shown, toggleShown } = doc.views;
+  const { view, setView, toolZoom, page, togglePanel, toggleProps, shown, toggleShown } = doc.views;
   const on = !doc.inTool && doc.ws.pages.length > 0;
   const paged = on && view.sidebar;
   const { zoom } = doc;
@@ -140,6 +122,7 @@ function viewMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
     title: t.menuView,
     items: [
       check("panel", t.viewPanel, view.sidebar && view.panel, togglePanel, on, "CmdOrCtrl+Alt+S"),
+      check("props", t.viewProps, view.props, toggleProps, on && !app.split, PROPS_KEY),
       check("grid", t.viewGrid, !view.sidebar, set({ sidebar: !view.sidebar }), on, "CmdOrCtrl+Alt+G"),
       check("annots", t.annotsMenu, shown.annots, () => toggleShown("annots"), on, ANNOTS_KEY),
       check("signed", t.signedMenu, shown.signed, () => toggleShown("signed"), on),
@@ -160,19 +143,7 @@ function viewMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
   };
 }
 
-function pageMenu(t: Messages, doc: Doc): MenuSection {
-  const { ws } = doc;
-  const some = !doc.inTool && ws.selection.keys.size > 0;
-  return {
-    title: t.menuPage,
-    items: [
-      cmd("rotate-left", t.rotateLeft, () => void ws.rotate(-90), some, "CmdOrCtrl+["),
-      cmd("rotate-right", t.rotateRight, () => void ws.rotate(90), some, "CmdOrCtrl+]"),
-      cmd("duplicate", t.duplicate, () => void ws.duplicate(), some, "CmdOrCtrl+D"),
-      cmd("delete", t.delete, () => void ws.remove(), some),
-    ],
-  };
-}
+const pageMenu = (t: Messages, doc: Doc): MenuSection => ({ title: t.menuPage, items: pageCommands(t, doc) });
 
 function toolsMenu(t: Messages, doc: Doc, app: MenuApp): MenuSection {
   const ready = !doc.inTool && doc.ws.pages.length > 0;
